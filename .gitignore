@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.forbidden-terms.local
+.husky/_/
+coverage/
+playwright-report/
+test-results/
+*.log
+.pnpm-store/
