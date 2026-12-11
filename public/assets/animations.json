@@ -1,0 +1,222 @@
+{
+  "idle-0": {
+    "start": 0,
+    "end": 5,
+    "duration": 3000
+  },
+  "idle-1": {
+    "start": 6,
+    "end": 11,
+    "duration": 3000
+  },
+  "idle-2": {
+    "start": 12,
+    "end": 17,
+    "duration": 3000
+  },
+  "idle-3": {
+    "start": 18,
+    "end": 23,
+    "duration": 3000
+  },
+  "walk-0": {
+    "start": 24,
+    "end": 29,
+    "duration": 650
+  },
+  "walk-1": {
+    "start": 30,
+    "end": 35,
+    "duration": 650
+  },
+  "walk-2": {
+    "start": 36,
+    "end": 41,
+    "duration": 650
+  },
+  "walk-3": {
+    "start": 42,
+    "end": 47,
+    "duration": 650
+  },
+  "plow-0": {
+    "start": 48,
+    "end": 53,
+    "duration": 3000
+  },
+  "plow-1": {
+    "start": 54,
+    "end": 59,
+    "duration": 3000
+  },
+  "plow-2": {
+    "start": 60,
+    "end": 65,
+    "duration": 3000
+  },
+  "plow-3": {
+    "start": 66,
+    "end": 71,
+    "duration": 3000
+  },
+  "plant-0": {
+    "start": 72,
+    "end": 77,
+    "duration": 3000
+  },
+  "plant-1": {
+    "start": 78,
+    "end": 83,
+    "duration": 3000
+  },
+  "plant-2": {
+    "start": 84,
+    "end": 89,
+    "duration": 3000
+  },
+  "plant-3": {
+    "start": 90,
+    "end": 95,
+    "duration": 3000
+  },
+  "water-0": {
+    "start": 96,
+    "end": 101,
+    "duration": 3000
+  },
+  "water-1": {
+    "start": 102,
+    "end": 107,
+    "duration": 3000
+  },
+  "water-2": {
+    "start": 108,
+    "end": 113,
+    "duration": 3000
+  },
+  "water-3": {
+    "start": 114,
+    "end": 119,
+    "duration": 3000
+  },
+  "weed-0": {
+    "start": 120,
+    "end": 125,
+    "duration": 3000
+  },
+  "weed-1": {
+    "start": 126,
+    "end": 131,
+    "duration": 3000
+  },
+  "weed-2": {
+    "start": 132,
+    "end": 137,
+    "duration": 3000
+  },
+  "weed-3": {
+    "start": 138,
+    "end": 143,
+    "duration": 3000
+  },
+  "spray-0": {
+    "start": 144,
+    "end": 149,
+    "duration": 3000
+  },
+  "spray-1": {
+    "start": 150,
+    "end": 155,
+    "duration": 3000
+  },
+  "spray-2": {
+    "start": 156,
+    "end": 161,
+    "duration": 3000
+  },
+  "spray-3": {
+    "start": 162,
+    "end": 167,
+    "duration": 3000
+  },
+  "harvest-0": {
+    "start": 168,
+    "end": 173,
+    "duration": 3000
+  },
+  "harvest-1": {
+    "start": 174,
+    "end": 179,
+    "duration": 3000
+  },
+  "harvest-2": {
+    "start": 180,
+    "end": 185,
+    "duration": 3000
+  },
+  "harvest-3": {
+    "start": 186,
+    "end": 191,
+    "duration": 3000
+  },
+  "feed-0": {
+    "start": 192,
+    "end": 197,
+    "duration": 3000
+  },
+  "feed-1": {
+    "start": 198,
+    "end": 203,
+    "duration": 3000
+  },
+  "feed-2": {
+    "start": 204,
+    "end": 209,
+    "duration": 3000
+  },
+  "feed-3": {
+    "start": 210,
+    "end": 215,
+    "duration": 3000
+  },
+  "celebrate-0": {
+    "start": 216,
+    "end": 221,
+    "duration": 3000
+  },
+  "celebrate-1": {
+    "start": 222,
+    "end": 227,
+    "duration": 3000
+  },
+  "celebrate-2": {
+    "start": 228,
+    "end": 233,
+    "duration": 3000
+  },
+  "celebrate-3": {
+    "start": 234,
+    "end": 239,
+    "duration": 3000
+  },
+  "sleep-0": {
+    "start": 240,
+    "end": 245,
+    "duration": 3000
+  },
+  "sleep-1": {
+    "start": 246,
+    "end": 251,
+    "duration": 3000
+  },
+  "sleep-2": {
+    "start": 252,
+    "end": 257,
+    "duration": 3000
+  },
+  "sleep-3": {
+    "start": 258,
+    "end": 263,
+    "duration": 3000
+  }
+}

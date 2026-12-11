@@ -1,7 +1,9 @@
 pnpm-lock.yaml
 dist
 node_modules
+node_modules.pnpm-backup
 .forbidden-terms.local
 .husky/_
 test-results
 playwright-report
+public/assets

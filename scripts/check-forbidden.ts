@@ -11,6 +11,7 @@ const source =
 const excluded = new Set([
   '.git',
   'node_modules',
+  'node_modules.pnpm-backup',
   '.pnpm-store',
   '.env',
   '.forbidden-terms.local',

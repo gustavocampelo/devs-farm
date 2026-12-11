@@ -1,0 +1,517 @@
+.login-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#d0e2cb 0 52%, #a6b86b 52% 54%, #91ad6a 54%);
+  padding: 24px;
+}
+.login-card {
+  width: min(460px, 100%);
+  text-align: center;
+  background: #f7f4e8;
+  padding: 32px;
+  border: 4px solid #d3d9bd;
+  box-shadow: 8px 8px 0 #37583c33;
+}
+.login-card h1 {
+  margin: 18px 0;
+  font-size: 58px;
+}
+.login-card p {
+  line-height: 1.6;
+  color: #65745e;
+}
+.login-card small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.7;
+  margin: 16px 0;
+}
+.login-card nav {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  font-size: 11px;
+}
+.login-card a {
+  color: #365b46;
+}
+.mascot {
+  width: 96px;
+  height: 96px;
+  image-rendering: pixelated;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  color: #214f3c;
+  background: #f7f4e8;
+  border: 2px solid #c0caa9;
+  padding: 10px 14px;
+  min-height: 44px;
+  box-shadow: 0 3px 0 #a8b491;
+  transition:
+    background 0.12s,
+    transform 0.12s;
+}
+button:hover {
+  background: #e3e9d2;
+}
+button:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #a4784d;
+  outline-offset: 2px;
+}
+.google {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+  background: white;
+  border-color: #a7b09d;
+  font-weight: bold;
+}
+.google span {
+  font-size: 22px;
+  color: #427e8c;
+}
+.dev-label {
+  color: #795438;
+}
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+.game-shell {
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  position: relative;
+  padding-top: 76px;
+}
+.hud {
+  height: 76px;
+  min-height: 0;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 10;
+  padding: 10px 22px;
+  background: #f7f4e8;
+  border-bottom: 4px solid #b5c497;
+  display: flex;
+}
+.farm-brand {
+  display: grid;
+  gap: 3px;
+  min-width: 140px;
+}
+.farm-brand strong {
+  font-size: 16px;
+}
+.farm-brand span {
+  font-size: 11px;
+}
+progress {
+  width: 130px;
+  height: 8px;
+  accent-color: #768649;
+}
+.wallet {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-weight: bold;
+  margin-left: auto;
+}
+.wallet small {
+  font-size: 10px;
+  font-weight: normal;
+}
+#farm-canvas {
+  position: absolute;
+  inset: 76px 0 64px;
+  touch-action: none;
+}
+.tool-rail {
+  position: absolute;
+  z-index: 4;
+  top: 100px;
+  left: 18px;
+  width: 110px;
+  padding: 10px;
+  background: #f7f4e8ee;
+  border: 3px solid #b5c497;
+  display: grid;
+  gap: 8px;
+}
+.rail-title {
+  font-size: 9px;
+}
+.tool-rail button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px;
+  text-align: left;
+}
+.tool-rail button > span {
+  font-size: 21px;
+}
+.tool-rail small {
+  font-size: 9px;
+}
+.tool-rail select {
+  width: 100%;
+  font-size: 10px;
+  min-height: 44px;
+  background: #f7f4e8;
+  border: 1px solid #b5c497;
+}
+.selected,
+.primary {
+  background: #365b46;
+  color: #f7f4e8;
+  border-color: #203b36;
+}
+.daily-panel {
+  position: absolute;
+  top: 100px;
+  right: 20px;
+  z-index: 3;
+  background: #f7f4e8ed;
+  padding: 20px;
+  width: 220px;
+  border: 3px solid #b5c497;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.daily-panel h2 {
+  margin-top: 14px;
+}
+.daily-panel .eyebrow {
+  font-size: 8px;
+}
+.daily-panel .hint {
+  font-size: 10px;
+  color: #65745e;
+}
+#queue-status {
+  margin: 18px 0 10px;
+  font-weight: bold;
+}
+.game-tabs {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #f7f4e8;
+  border-top: 3px solid #b5c497;
+  padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+}
+.game-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 120px;
+}
+.save-status {
+  position: absolute;
+  bottom: 80px;
+  left: 150px;
+  background: #f7f4e8d9;
+  padding: 6px 10px;
+  font-size: 10px;
+}
+dialog {
+  background: #f7f4e8;
+  color: #203b36;
+  border: 4px solid #acb98e;
+  width: min(850px, 92vw);
+  max-height: 85dvh;
+  padding: 0;
+  box-shadow: 8px 8px 0 #203b3644;
+}
+dialog::backdrop {
+  background: #203b3666;
+}
+dialog header {
+  min-height: 64px;
+  padding: 12px 20px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f7f4e8;
+}
+dialog h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.modal-body {
+  padding: 20px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.creator {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 28px;
+}
+.character-preview {
+  width: 128px;
+  height: 192px;
+  position: sticky;
+  top: 90px;
+  margin-top: 20px;
+  background: #d8dfbf;
+  image-rendering: pixelated;
+}
+.character-preview span {
+  position: absolute;
+  inset: 0;
+  background-size: 3072px 2112px;
+  background-position: -1536px 0;
+  image-rendering: pixelated;
+}
+.creator form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+label {
+  display: grid;
+  gap: 5px;
+  font-size: 11px;
+}
+input,
+select {
+  min-height: 44px;
+  border: 2px solid #c0caa9;
+  background: #fffdf3;
+  padding: 8px;
+  color: #203b36;
+  min-width: 0;
+}
+.creator .primary {
+  grid-column: 1/-1;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.catalog article {
+  border: 1px solid #c0caa9;
+  padding: 12px;
+  text-align: center;
+}
+.catalog h3 {
+  font-size: 12px;
+  min-height: 34px;
+}
+.catalog p {
+  font-size: 10px;
+}
+.catalog button {
+  font-size: 11px;
+  width: 100%;
+}
+.item-icon {
+  width: 32px;
+  height: 32px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  margin: 10px auto;
+  transform: scale(1.5);
+}
+.inventory-list article,
+.quest {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid #c0caa9;
+  padding: 14px 0;
+}
+.settings-list {
+  display: grid;
+  gap: 12px;
+}
+#toasts {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 100px;
+  z-index: 10000;
+  width: min(420px, 90vw);
+  pointer-events: none;
+}
+#toasts p {
+  padding: 12px 18px;
+  background: #203b36;
+  color: #f3dda0;
+  border: 2px solid #a6b86b;
+  font-size: 12px;
+  box-shadow: 3px 3px 0 #203b3655;
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  .daily-panel {
+    display: none;
+  }
+  .tool-rail {
+    top: auto;
+    bottom: 84px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    display: flex;
+    gap: 5px;
+    padding: 6px;
+    overflow-x: auto;
+  }
+  .tool-rail button {
+    min-width: 52px;
+    display: grid;
+    justify-items: center;
+    gap: 0;
+  }
+  .tool-rail select {
+    min-width: 90px;
+    width: 100px;
+  }
+  .rail-title {
+    display: none;
+  }
+  .save-status {
+    left: 12px;
+    bottom: 176px;
+  }
+  .game-tabs {
+    gap: 0;
+    justify-content: space-around;
+  }
+  .game-tabs button {
+    min-width: 0;
+    flex: 1;
+    display: grid;
+    gap: 3px;
+    justify-items: center;
+    border: 0;
+    box-shadow: none;
+    padding: 6px;
+  }
+  .game-tabs span {
+    font-size: 10px;
+  }
+  .hud {
+    padding: 8px 12px;
+  }
+  .wallet {
+    gap: 12px;
+  }
+  .wallet small {
+    display: none;
+  }
+}
+@media (max-width: 599px) {
+  .game-shell {
+    padding-top: 70px;
+  }
+  .hud {
+    height: 70px;
+    gap: 8px;
+  }
+  .farm-brand {
+    min-width: 100px;
+  }
+  .farm-brand strong {
+    font-size: 11px;
+    max-width: 120px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wallet {
+    gap: 6px;
+    max-width: 150px;
+    font-size: 11px;
+  }
+  progress {
+    width: 100px;
+  }
+  #farm-canvas {
+    top: 70px;
+  }
+  .hud button {
+    padding: 8px;
+  }
+  .tool-rail small {
+    font-size: 8px;
+  }
+  .tool-rail button {
+    min-width: 44px;
+    padding: 5px;
+  }
+  .creator {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .character-preview {
+    position: relative;
+    top: 0;
+    margin: 0 auto;
+    transform: scale(0.75);
+    height: 144px;
+  }
+  .creator form {
+    gap: 8px;
+  }
+  dialog {
+    width: 100vw;
+    max-height: 90dvh;
+    margin: auto 0 0;
+    border-bottom: 0;
+  }
+  .modal-body {
+    padding: 14px;
+  }
+  .login-card {
+    padding: 24px;
+  }
+  .login-card h1 {
+    font-size: 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

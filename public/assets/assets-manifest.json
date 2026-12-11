@@ -1,0 +1,2949 @@
+[
+  {
+    "id": "body-0",
+    "path": "assets/body-0.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "body-1",
+    "path": "assets/body-1.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-0",
+    "path": "assets/hair-0.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-1",
+    "path": "assets/hair-1.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-2",
+    "path": "assets/hair-2.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-3",
+    "path": "assets/hair-3.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-4",
+    "path": "assets/hair-4.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-5",
+    "path": "assets/hair-5.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-6",
+    "path": "assets/hair-6.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-7",
+    "path": "assets/hair-7.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-8",
+    "path": "assets/hair-8.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-9",
+    "path": "assets/hair-9.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-10",
+    "path": "assets/hair-10.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-11",
+    "path": "assets/hair-11.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-12",
+    "path": "assets/hair-12.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hair-13",
+    "path": "assets/hair-13.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "top-0",
+    "path": "assets/top-0.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "top-1",
+    "path": "assets/top-1.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "top-2",
+    "path": "assets/top-2.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "top-3",
+    "path": "assets/top-3.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "top-4",
+    "path": "assets/top-4.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "top-5",
+    "path": "assets/top-5.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "top-6",
+    "path": "assets/top-6.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "top-7",
+    "path": "assets/top-7.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "top-8",
+    "path": "assets/top-8.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "top-9",
+    "path": "assets/top-9.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "bottom-0",
+    "path": "assets/bottom-0.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "bottom-1",
+    "path": "assets/bottom-1.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "bottom-2",
+    "path": "assets/bottom-2.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "bottom-3",
+    "path": "assets/bottom-3.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "bottom-4",
+    "path": "assets/bottom-4.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "bottom-5",
+    "path": "assets/bottom-5.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "bottom-6",
+    "path": "assets/bottom-6.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "bottom-7",
+    "path": "assets/bottom-7.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "dress-0",
+    "path": "assets/dress-0.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "dress-1",
+    "path": "assets/dress-1.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "dress-2",
+    "path": "assets/dress-2.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "dress-3",
+    "path": "assets/dress-3.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "dress-4",
+    "path": "assets/dress-4.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "dress-5",
+    "path": "assets/dress-5.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "dress-6",
+    "path": "assets/dress-6.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "shoes-0",
+    "path": "assets/shoes-0.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "shoes-1",
+    "path": "assets/shoes-1.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "shoes-2",
+    "path": "assets/shoes-2.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "shoes-3",
+    "path": "assets/shoes-3.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "shoes-4",
+    "path": "assets/shoes-4.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "shoes-5",
+    "path": "assets/shoes-5.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hat-0",
+    "path": "assets/hat-0.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hat-1",
+    "path": "assets/hat-1.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hat-2",
+    "path": "assets/hat-2.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hat-3",
+    "path": "assets/hat-3.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hat-4",
+    "path": "assets/hat-4.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hat-5",
+    "path": "assets/hat-5.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hat-6",
+    "path": "assets/hat-6.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hat-7",
+    "path": "assets/hat-7.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "hat-8",
+    "path": "assets/hat-8.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "accessory-0",
+    "path": "assets/accessory-0.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "accessory-1",
+    "path": "assets/accessory-1.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "accessory-2",
+    "path": "assets/accessory-2.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "accessory-3",
+    "path": "assets/accessory-3.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "accessory-4",
+    "path": "assets/accessory-4.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "accessory-5",
+    "path": "assets/accessory-5.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "tools-equipped",
+    "path": "assets/tools-equipped.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "crop-0",
+    "path": "assets/crop-0.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-0-product-16",
+    "path": "assets/crop-0-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-0-product-32",
+    "path": "assets/crop-0-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-1",
+    "path": "assets/crop-1.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-1-product-16",
+    "path": "assets/crop-1-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-1-product-32",
+    "path": "assets/crop-1-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-2",
+    "path": "assets/crop-2.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-2-product-16",
+    "path": "assets/crop-2-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-2-product-32",
+    "path": "assets/crop-2-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-3",
+    "path": "assets/crop-3.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-3-product-16",
+    "path": "assets/crop-3-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-3-product-32",
+    "path": "assets/crop-3-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-4",
+    "path": "assets/crop-4.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-4-product-16",
+    "path": "assets/crop-4-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-4-product-32",
+    "path": "assets/crop-4-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-5",
+    "path": "assets/crop-5.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-5-product-16",
+    "path": "assets/crop-5-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-5-product-32",
+    "path": "assets/crop-5-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-6",
+    "path": "assets/crop-6.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-6-product-16",
+    "path": "assets/crop-6-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-6-product-32",
+    "path": "assets/crop-6-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-7",
+    "path": "assets/crop-7.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-7-product-16",
+    "path": "assets/crop-7-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-7-product-32",
+    "path": "assets/crop-7-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-8",
+    "path": "assets/crop-8.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-8-product-16",
+    "path": "assets/crop-8-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-8-product-32",
+    "path": "assets/crop-8-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-9",
+    "path": "assets/crop-9.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-9-product-16",
+    "path": "assets/crop-9-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-9-product-32",
+    "path": "assets/crop-9-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-10",
+    "path": "assets/crop-10.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-10-product-16",
+    "path": "assets/crop-10-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-10-product-32",
+    "path": "assets/crop-10-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-11",
+    "path": "assets/crop-11.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-11-product-16",
+    "path": "assets/crop-11-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-11-product-32",
+    "path": "assets/crop-11-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-12",
+    "path": "assets/crop-12.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-12-product-16",
+    "path": "assets/crop-12-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-12-product-32",
+    "path": "assets/crop-12-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-13",
+    "path": "assets/crop-13.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-13-product-16",
+    "path": "assets/crop-13-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-13-product-32",
+    "path": "assets/crop-13-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-14",
+    "path": "assets/crop-14.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-14-product-16",
+    "path": "assets/crop-14-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-14-product-32",
+    "path": "assets/crop-14-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-15",
+    "path": "assets/crop-15.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-15-product-16",
+    "path": "assets/crop-15-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-15-product-32",
+    "path": "assets/crop-15-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-16",
+    "path": "assets/crop-16.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-16-product-16",
+    "path": "assets/crop-16-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-16-product-32",
+    "path": "assets/crop-16-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-17",
+    "path": "assets/crop-17.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-17-product-16",
+    "path": "assets/crop-17-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-17-product-32",
+    "path": "assets/crop-17-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-18",
+    "path": "assets/crop-18.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-18-product-16",
+    "path": "assets/crop-18-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-18-product-32",
+    "path": "assets/crop-18-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-19",
+    "path": "assets/crop-19.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-19-product-16",
+    "path": "assets/crop-19-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-19-product-32",
+    "path": "assets/crop-19-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-20",
+    "path": "assets/crop-20.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-20-product-16",
+    "path": "assets/crop-20-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-20-product-32",
+    "path": "assets/crop-20-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-21",
+    "path": "assets/crop-21.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-21-product-16",
+    "path": "assets/crop-21-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-21-product-32",
+    "path": "assets/crop-21-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-22",
+    "path": "assets/crop-22.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-22-product-16",
+    "path": "assets/crop-22-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-22-product-32",
+    "path": "assets/crop-22-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-23",
+    "path": "assets/crop-23.png",
+    "width": 256,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "crop-23-product-16",
+    "path": "assets/crop-23-product-16.png",
+    "width": 16,
+    "height": 16,
+    "origin": "generated"
+  },
+  {
+    "id": "crop-23-product-32",
+    "path": "assets/crop-23-product-32.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated"
+  },
+  {
+    "id": "pet-0",
+    "path": "assets/pet-0.png",
+    "width": 768,
+    "height": 256,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "pet-1",
+    "path": "assets/pet-1.png",
+    "width": 768,
+    "height": 256,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "pet-2",
+    "path": "assets/pet-2.png",
+    "width": 768,
+    "height": 256,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "pet-3",
+    "path": "assets/pet-3.png",
+    "width": 768,
+    "height": 256,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "pet-4",
+    "path": "assets/pet-4.png",
+    "width": 768,
+    "height": 256,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "pet-5",
+    "path": "assets/pet-5.png",
+    "width": 768,
+    "height": 256,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "pet-6",
+    "path": "assets/pet-6.png",
+    "width": 768,
+    "height": 256,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "pet-7",
+    "path": "assets/pet-7.png",
+    "width": 768,
+    "height": 256,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "pet-8",
+    "path": "assets/pet-8.png",
+    "width": 768,
+    "height": 256,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "pet-9",
+    "path": "assets/pet-9.png",
+    "width": 768,
+    "height": 256,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "decor-0-0",
+    "path": "assets/decor-0-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-0-1",
+    "path": "assets/decor-0-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-0-2",
+    "path": "assets/decor-0-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-0-3",
+    "path": "assets/decor-0-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-0-4",
+    "path": "assets/decor-0-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-1-0",
+    "path": "assets/decor-1-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-1-1",
+    "path": "assets/decor-1-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-1-2",
+    "path": "assets/decor-1-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-1-3",
+    "path": "assets/decor-1-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-1-4",
+    "path": "assets/decor-1-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-2-0",
+    "path": "assets/decor-2-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-2-1",
+    "path": "assets/decor-2-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-2-2",
+    "path": "assets/decor-2-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-2-3",
+    "path": "assets/decor-2-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-2-4",
+    "path": "assets/decor-2-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-3-0",
+    "path": "assets/decor-3-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-3-1",
+    "path": "assets/decor-3-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-3-2",
+    "path": "assets/decor-3-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-3-3",
+    "path": "assets/decor-3-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-3-4",
+    "path": "assets/decor-3-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-4-0",
+    "path": "assets/decor-4-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-4-1",
+    "path": "assets/decor-4-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-4-2",
+    "path": "assets/decor-4-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-4-3",
+    "path": "assets/decor-4-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-4-4",
+    "path": "assets/decor-4-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-5-0",
+    "path": "assets/decor-5-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-5-1",
+    "path": "assets/decor-5-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-5-2",
+    "path": "assets/decor-5-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-5-3",
+    "path": "assets/decor-5-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-5-4",
+    "path": "assets/decor-5-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-6-0",
+    "path": "assets/decor-6-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-6-1",
+    "path": "assets/decor-6-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-6-2",
+    "path": "assets/decor-6-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-6-3",
+    "path": "assets/decor-6-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-6-4",
+    "path": "assets/decor-6-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-7-0",
+    "path": "assets/decor-7-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-7-1",
+    "path": "assets/decor-7-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-7-2",
+    "path": "assets/decor-7-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-7-3",
+    "path": "assets/decor-7-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-7-4",
+    "path": "assets/decor-7-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-8-0",
+    "path": "assets/decor-8-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-8-1",
+    "path": "assets/decor-8-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-8-2",
+    "path": "assets/decor-8-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-8-3",
+    "path": "assets/decor-8-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-8-4",
+    "path": "assets/decor-8-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-9-0",
+    "path": "assets/decor-9-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-9-1",
+    "path": "assets/decor-9-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-9-2",
+    "path": "assets/decor-9-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-9-3",
+    "path": "assets/decor-9-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-9-4",
+    "path": "assets/decor-9-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-10-0",
+    "path": "assets/decor-10-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-10-1",
+    "path": "assets/decor-10-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-10-2",
+    "path": "assets/decor-10-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-10-3",
+    "path": "assets/decor-10-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-10-4",
+    "path": "assets/decor-10-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-11-0",
+    "path": "assets/decor-11-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-11-1",
+    "path": "assets/decor-11-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-11-2",
+    "path": "assets/decor-11-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-11-3",
+    "path": "assets/decor-11-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-11-4",
+    "path": "assets/decor-11-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-12-0",
+    "path": "assets/decor-12-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-12-1",
+    "path": "assets/decor-12-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-12-2",
+    "path": "assets/decor-12-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-12-3",
+    "path": "assets/decor-12-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-12-4",
+    "path": "assets/decor-12-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-13-0",
+    "path": "assets/decor-13-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-13-1",
+    "path": "assets/decor-13-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-13-2",
+    "path": "assets/decor-13-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-13-3",
+    "path": "assets/decor-13-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-13-4",
+    "path": "assets/decor-13-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-14-0",
+    "path": "assets/decor-14-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-14-1",
+    "path": "assets/decor-14-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-14-2",
+    "path": "assets/decor-14-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-14-3",
+    "path": "assets/decor-14-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-14-4",
+    "path": "assets/decor-14-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-15-0",
+    "path": "assets/decor-15-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-15-1",
+    "path": "assets/decor-15-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-15-2",
+    "path": "assets/decor-15-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-15-3",
+    "path": "assets/decor-15-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-15-4",
+    "path": "assets/decor-15-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-16-0",
+    "path": "assets/decor-16-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-16-1",
+    "path": "assets/decor-16-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-16-2",
+    "path": "assets/decor-16-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-16-3",
+    "path": "assets/decor-16-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-16-4",
+    "path": "assets/decor-16-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-17-0",
+    "path": "assets/decor-17-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-17-1",
+    "path": "assets/decor-17-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-17-2",
+    "path": "assets/decor-17-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-17-3",
+    "path": "assets/decor-17-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-17-4",
+    "path": "assets/decor-17-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-18-0",
+    "path": "assets/decor-18-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-18-1",
+    "path": "assets/decor-18-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-18-2",
+    "path": "assets/decor-18-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-18-3",
+    "path": "assets/decor-18-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-18-4",
+    "path": "assets/decor-18-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-19-0",
+    "path": "assets/decor-19-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-19-1",
+    "path": "assets/decor-19-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-19-2",
+    "path": "assets/decor-19-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-19-3",
+    "path": "assets/decor-19-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-19-4",
+    "path": "assets/decor-19-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-20-0",
+    "path": "assets/decor-20-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-20-1",
+    "path": "assets/decor-20-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-20-2",
+    "path": "assets/decor-20-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-20-3",
+    "path": "assets/decor-20-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-20-4",
+    "path": "assets/decor-20-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-21-0",
+    "path": "assets/decor-21-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-21-1",
+    "path": "assets/decor-21-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-21-2",
+    "path": "assets/decor-21-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-21-3",
+    "path": "assets/decor-21-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-21-4",
+    "path": "assets/decor-21-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-22-0",
+    "path": "assets/decor-22-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-22-1",
+    "path": "assets/decor-22-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-22-2",
+    "path": "assets/decor-22-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-22-3",
+    "path": "assets/decor-22-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-22-4",
+    "path": "assets/decor-22-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-23-0",
+    "path": "assets/decor-23-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-23-1",
+    "path": "assets/decor-23-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-23-2",
+    "path": "assets/decor-23-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-23-3",
+    "path": "assets/decor-23-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-23-4",
+    "path": "assets/decor-23-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-24-0",
+    "path": "assets/decor-24-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-24-1",
+    "path": "assets/decor-24-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-24-2",
+    "path": "assets/decor-24-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-24-3",
+    "path": "assets/decor-24-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-24-4",
+    "path": "assets/decor-24-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-25-0",
+    "path": "assets/decor-25-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-25-1",
+    "path": "assets/decor-25-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-25-2",
+    "path": "assets/decor-25-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-25-3",
+    "path": "assets/decor-25-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "decor-25-4",
+    "path": "assets/decor-25-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "special-bed",
+    "path": "assets/special-bed.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-0",
+    "path": "assets/premium-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-1",
+    "path": "assets/premium-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-2",
+    "path": "assets/premium-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-3",
+    "path": "assets/premium-3.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-4",
+    "path": "assets/premium-4.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-5",
+    "path": "assets/premium-5.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-6",
+    "path": "assets/premium-6.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-7",
+    "path": "assets/premium-7.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-8",
+    "path": "assets/premium-8.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-9",
+    "path": "assets/premium-9.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-10",
+    "path": "assets/premium-10.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-11",
+    "path": "assets/premium-11.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-12",
+    "path": "assets/premium-12.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-13",
+    "path": "assets/premium-13.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-14",
+    "path": "assets/premium-14.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-15",
+    "path": "assets/premium-15.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-16",
+    "path": "assets/premium-16.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-17",
+    "path": "assets/premium-17.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-18",
+    "path": "assets/premium-18.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-19",
+    "path": "assets/premium-19.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-20",
+    "path": "assets/premium-20.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-21",
+    "path": "assets/premium-21.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-22",
+    "path": "assets/premium-22.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "premium-23",
+    "path": "assets/premium-23.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "house-0",
+    "path": "assets/house-0.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "house-1",
+    "path": "assets/house-1.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "house-2",
+    "path": "assets/house-2.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "barn",
+    "path": "assets/barn.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "silo",
+    "path": "assets/silo.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "well",
+    "path": "assets/well.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "fence",
+    "path": "assets/fence.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "gate",
+    "path": "assets/gate.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "scarecrow",
+    "path": "assets/scarecrow.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "windmill",
+    "path": "assets/windmill.png",
+    "width": 64,
+    "height": 64,
+    "origin": "generated"
+  },
+  {
+    "id": "neighbor-0",
+    "path": "assets/neighbor-0.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "neighbor-1",
+    "path": "assets/neighbor-1.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "neighbor-2",
+    "path": "assets/neighbor-2.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "neighbor-3",
+    "path": "assets/neighbor-3.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "neighbor-4",
+    "path": "assets/neighbor-4.png",
+    "width": 768,
+    "height": 528,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 48
+  },
+  {
+    "id": "grass-0",
+    "path": "assets/grass-0.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "grass-1",
+    "path": "assets/grass-1.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "grass-2",
+    "path": "assets/grass-2.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "soil",
+    "path": "assets/soil.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "soil-fertile",
+    "path": "assets/soil-fertile.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "soil-golden",
+    "path": "assets/soil-golden.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "plowed",
+    "path": "assets/plowed.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "wet",
+    "path": "assets/wet.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "path",
+    "path": "assets/path.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "water",
+    "path": "assets/water.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "border",
+    "path": "assets/border.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "transition",
+    "path": "assets/transition.png",
+    "width": 32,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-panel",
+    "path": "assets/ui-panel.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-button",
+    "path": "assets/ui-button.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-button-hover",
+    "path": "assets/ui-button-hover.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-button-pressed",
+    "path": "assets/ui-button-pressed.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-button-disabled",
+    "path": "assets/ui-button-disabled.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-tab-bar",
+    "path": "assets/ui-tab-bar.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-sidebar",
+    "path": "assets/ui-sidebar.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-coin",
+    "path": "assets/ui-coin.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-crystal",
+    "path": "assets/ui-crystal.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-energy",
+    "path": "assets/ui-energy.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-xp",
+    "path": "assets/ui-xp.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-level",
+    "path": "assets/ui-level.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-shop",
+    "path": "assets/ui-shop.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-backpack",
+    "path": "assets/ui-backpack.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-quests",
+    "path": "assets/ui-quests.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-settings",
+    "path": "assets/ui-settings.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-neighbors",
+    "path": "assets/ui-neighbors.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-map",
+    "path": "assets/ui-map.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-wardrobe",
+    "path": "assets/ui-wardrobe.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-pet",
+    "path": "assets/ui-pet.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-queue",
+    "path": "assets/ui-queue.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-badge",
+    "path": "assets/ui-badge.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-modal",
+    "path": "assets/ui-modal.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-toast",
+    "path": "assets/ui-toast.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-cursor",
+    "path": "assets/ui-cursor.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-destination",
+    "path": "assets/ui-destination.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-task-marker",
+    "path": "assets/ui-task-marker.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-plow",
+    "path": "assets/ui-plow.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-seed",
+    "path": "assets/ui-seed.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-watering",
+    "path": "assets/ui-watering.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-sickle",
+    "path": "assets/ui-sickle.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-spray",
+    "path": "assets/ui-spray.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-basket",
+    "path": "assets/ui-basket.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-drought",
+    "path": "assets/ui-drought.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-weeds",
+    "path": "assets/ui-weeds.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-pests",
+    "path": "assets/ui-pests.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-cloud",
+    "path": "assets/ui-cloud.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-firefly",
+    "path": "assets/ui-firefly.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-butterfly",
+    "path": "assets/ui-butterfly.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "ui-sparkle",
+    "path": "assets/ui-sparkle.png",
+    "width": 128,
+    "height": 32,
+    "origin": "generated",
+    "frameWidth": 32,
+    "frameHeight": 32
+  },
+  {
+    "id": "icon-48",
+    "path": "assets/icon-48.png",
+    "width": 48,
+    "height": 48,
+    "origin": "generated"
+  },
+  {
+    "id": "icon-72",
+    "path": "assets/icon-72.png",
+    "width": 72,
+    "height": 72,
+    "origin": "generated"
+  },
+  {
+    "id": "icon-96",
+    "path": "assets/icon-96.png",
+    "width": 96,
+    "height": 96,
+    "origin": "generated"
+  },
+  {
+    "id": "icon-144",
+    "path": "assets/icon-144.png",
+    "width": 144,
+    "height": 144,
+    "origin": "generated"
+  },
+  {
+    "id": "icon-180",
+    "path": "assets/icon-180.png",
+    "width": 180,
+    "height": 180,
+    "origin": "generated"
+  },
+  {
+    "id": "icon-192",
+    "path": "assets/icon-192.png",
+    "width": 192,
+    "height": 192,
+    "origin": "generated"
+  },
+  {
+    "id": "icon-maskable-192",
+    "path": "assets/icon-maskable-192.png",
+    "width": 192,
+    "height": 192,
+    "origin": "generated"
+  },
+  {
+    "id": "icon-512",
+    "path": "assets/icon-512.png",
+    "width": 512,
+    "height": 512,
+    "origin": "generated"
+  },
+  {
+    "id": "icon-maskable-512",
+    "path": "assets/icon-maskable-512.png",
+    "width": 512,
+    "height": 512,
+    "origin": "generated"
+  },
+  {
+    "id": "font",
+    "path": "assets/font.png",
+    "width": 128,
+    "height": 128,
+    "origin": "generated"
+  }
+]
