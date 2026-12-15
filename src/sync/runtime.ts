@@ -226,8 +226,9 @@ export class Runtime {
   }
   async dispatch(payload: Payload): Promise<void> {
     const premium =
-      payload.type === 'buy' &&
-      catalog.find((i) => i.id === payload.id)?.currency === 'crystals';
+      (payload.type === 'manage' && payload.action === 'premium') ||
+      (payload.type === 'buy' &&
+        catalog.find((i) => i.id === payload.id)?.currency === 'crystals');
     if (premium && !mock) {
       if (!navigator.onLine) {
         this.notice = 'Compras com cristais precisam de conexão.';

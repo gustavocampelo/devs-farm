@@ -33,7 +33,7 @@ export function App() {
     };
   }, [setError]);
   if (mock && location.search.includes('preview=1'))
-    return <Live user="preview-local" />;
+    return <Live user="preview-valley-3" />;
   if (loading)
     return (
       <main className="loading" role="status">

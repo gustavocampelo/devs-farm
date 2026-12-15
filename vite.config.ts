@@ -39,7 +39,7 @@ export default defineConfig(({ command, mode }) => {
         },
         workbox: {
           dontCacheBustURLsMatching: /-[a-zA-Z0-9_]{8}[.](js|css)$/,
-          globPatterns: ['**/*.{js,css,html,png,xml,json,webmanifest}'],
+          globPatterns: ['**/*.{js,css,html,png,gif,xml,json,webmanifest}'],
           maximumFileSizeToCacheInBytes: 5000000,
           cleanupOutdatedCaches: true,
           navigateFallback: 'index.html',

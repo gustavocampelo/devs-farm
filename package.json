@@ -19,7 +19,7 @@
     "check-forbidden": "node scripts/check-forbidden.ts",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run check-forbidden && npm run build",
     "prepare": "husky",
-    "assets": "node scripts/assets/generate.ts && node scripts/assets/valley.ts",
+    "assets": "node scripts/assets/generate.ts && node scripts/assets/valley.ts && node scripts/assets/guide.mjs",
     "assets:check": "node scripts/assets/check.ts && npm run check-forbidden",
     "test:offline": "node scripts/test-offline.mjs",
     "test:db": "node scripts/test-db.mjs"
@@ -52,6 +52,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "eslint": "^10.16.0",
     "fake-indexeddb": "^6.2.9",
+    "gifenc": "^1.0.3",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
     "pg": "^8.23.1",

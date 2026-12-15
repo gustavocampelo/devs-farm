@@ -1,3 +1,7 @@
+import { animalCall } from '../game/barnSounds';
+import { Guide, Home, Portrait, Actions, Album } from './Homestead';
+import { trees, fish, fishValues, pens } from '../content/catalog';
+import { hour } from '../domain/landscape';
 import { ToolArt } from './ToolArt';
 import { useEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
@@ -21,6 +25,7 @@ const labels = {
   collect: 'Coletar',
 };
 const menus = [
+  'Casa',
   'Loja',
   'Mochila',
   'Missões',
@@ -56,14 +61,27 @@ export function Live({ user }: { user: string }) {
 function Field({ r }: { r: Runtime }) {
   const host = useRef<HTMLDivElement>(null),
     [, tick] = useState(0),
-    [menu, open] = useState(''),
+    [menu, open] = useState(r.state.tutorial ? '' : 'Tutorial'),
     [cat, category] = useState('seed'),
     [tool, select] = useState<Controls['tool']>('plow');
   const controls = useRef<Controls>({
     tool: 'plow',
     seed: 'radish',
+    open,
+    focus: (id) => {
+      open('Mapa');
+      setTimeout(
+        () =>
+          document
+            .getElementById('object-' + id)
+            ?.scrollIntoView({ block: 'center' }),
+        60,
+      );
+    },
     placed: () => {
       controls.current.place = undefined;
+      controls.current.tool = 'plow';
+      select('plow');
       tick((n) => n + 1);
     },
   });
@@ -83,8 +101,32 @@ function Field({ r }: { r: Runtime }) {
       scene: v,
       audio: { noAudio: true },
     });
+    let playing = 0;
+    const nature = setInterval(() => {
+      if (document.hidden || !r.writer || !r.state.tutorial) return;
+      const now = r.now();
+      if (playing % 27 === 26) {
+        const animal = r.state.objects.find((o) => o.male || o.female);
+        if (animal) animalCall(animal.itemId);
+      }
+      if (++playing >= 1800) {
+        playing = 0;
+        if (Math.random() < 0.33 && now - r.state.weather >= hour / 2)
+          void r
+            .dispatch({ type: 'manage', id: 'sky', action: 'rain' })
+            .catch(() => {});
+      }
+      for (const o of r.state.objects)
+        if (
+          pens.includes(o.itemId) &&
+          ((o.birth && now >= o.birth) || (o.fed && now >= o.fed + 72 * hour))
+        )
+          void r
+            .dispatch({ type: 'manage', id: o.id, action: 'care' })
+            .catch(() => {});
+    }, 1000);
     const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && r.state.tutorial) {
         open('');
         controls.current.placed();
       }
@@ -93,13 +135,37 @@ function Field({ r }: { r: Runtime }) {
     return () => {
       off();
       clearInterval(timer);
+      clearInterval(nature);
       game.destroy(true);
       window.removeEventListener('keydown', esc);
     };
   }, [r]);
   const s = r.state,
     now = r.now(),
-    send = (p: Payload) => void r.dispatch(p).catch(() => {}),
+    send = (p: Payload) => {
+      const prev = r.state;
+      void r
+        .dispatch(p)
+        .then(() => {
+          if (p.type !== 'manage') return;
+          const i = fish.findIndex(
+            (_, j) => (r.state.fish[j] ?? 0) > (prev.fish[j] ?? 0),
+          );
+          if (i >= 0) r.notice = fish[i] + ' · +' + fishValues[i] + ' moedas';
+          const o = r.state.objects.find((o) => o.id === p.id);
+          if (o && ['male', 'female', 'feed'].includes(p.action))
+            animalCall(o.itemId);
+          if (o && p.action === 'shake') {
+            open('');
+            scene.current?.shake(o);
+          }
+          if (p.action === 'shake')
+            r.notice =
+              'Frutas colhidas · +' + (r.state.coins - prev.coins) + ' moedas';
+          if (i >= 0 || p.action === 'shake') r.emit();
+        })
+        .catch(() => {});
+    },
     c = controls.current,
     e = expansions[s.expansion];
   const equip = (itemId: string, id: string = crypto.randomUUID()) => {
@@ -180,6 +246,8 @@ function Field({ r }: { r: Runtime }) {
               </button>
               <button onClick={c.placed}>Cancelar</button> Escolha o local
             </>
+          ) : s.rain > now ? (
+            'Chuva · crescimento acelerado'
           ) : s.tasks.length ? (
             <button onClick={() => open('Fila')}>
               {s.paused ? 'Pausada' : labels[s.tasks[0]!.action]} ·{' '}
@@ -194,8 +262,10 @@ function Field({ r }: { r: Runtime }) {
             'Arraste para explorar'
           ) : tool === 'walk' ? (
             'Toque no destino'
-          ) : (
+          ) : s.tiles.length ? (
             'Toque ou arraste sobre os canteiros'
+          ) : (
+            'Casa → Canteiro para começar'
           )}
         </div>
         <div className="tools">
@@ -226,7 +296,12 @@ function Field({ r }: { r: Runtime }) {
         </nav>
       </div>
       {menu && (
-        <div className="veil" onClick={() => open('')}>
+        <div
+          className="veil"
+          onClick={() => {
+            if (menu !== 'Tutorial') open('');
+          }}
+        >
           <section
             role="dialog"
             aria-label={menu}
@@ -234,7 +309,11 @@ function Field({ r }: { r: Runtime }) {
           >
             <div className="cap">
               <b>{menu}</b>
-              <button autoFocus onClick={() => open('')}>
+              <button
+                hidden={menu === 'Tutorial'}
+                autoFocus
+                onClick={() => open('')}
+              >
                 Fechar ×
               </button>
             </div>
@@ -248,6 +327,18 @@ function Field({ r }: { r: Runtime }) {
                 {r.notice} ×
               </button>
             )}
+            {menu === 'Tutorial' && (
+              <Guide
+                finish={() => {
+                  send({ type: 'tutorial', step: 10 });
+                  open('');
+                }}
+              />
+            )}
+            {menu === 'Casa' && (
+              <Home s={s} open={open} send={send} equip={equip} />
+            )}
+            {menu === 'Álbum' && <Album s={s} />}
             {menu === 'Loja' && (
               <>
                 <div className="tabs">
@@ -396,6 +487,7 @@ function Field({ r }: { r: Runtime }) {
             )}
             {menu === 'Visual' && (
               <>
+                <Portrait s={s} />
                 <article>
                   <input
                     aria-label="Nome"
@@ -531,17 +623,29 @@ function Field({ r }: { r: Runtime }) {
               })}
             {menu === 'Mapa' && (
               <>
+                <button onClick={() => equip('plot')}>Novo canteiro</button>{' '}
+                {s.size} × {s.size}{' '}
                 {e && (
                   <button onClick={() => send({ type: 'expand' })}>
-                    Expandir · nível {e.level} · {e.price} moedas
+                    Expandir +500 × 500 · nível {e.level}
                   </button>
                 )}
+                <button
+                  onClick={() =>
+                    cam?.centerOn(0, (s.size - 1) * 32 - 60) && open('')
+                  }
+                >
+                  Ver portal
+                </button>
                 {s.objects.map((o) => (
-                  <article key={o.id}>
+                  <article key={o.id} id={'object-' + o.id}>
                     {catalog.find((i) => i.id === o.itemId)?.name}
+                    <Actions s={s} now={now} o={o} send={send} />
                     <button onClick={() => equip(o.itemId, o.id)}>Mover</button>
                     <button onClick={() => send({ type: 'store', id: o.id })}>
-                      Guardar
+                      {trees.includes(o.itemId)
+                        ? 'Cortar e guardar'
+                        : 'Guardar'}
                     </button>
                     {catalog.find((i) => i.id === o.itemId)?.category ===
                       'production' && (
@@ -557,6 +661,15 @@ function Field({ r }: { r: Runtime }) {
                 ))}
                 {s.tiles.map((p, i) => (
                   <article key={p.id}>
+                    {p.state !== 'planted' && (
+                      <button
+                        onClick={() =>
+                          send({ type: 'manage', action: 'remove', id: p.id })
+                        }
+                      >
+                        Remover
+                      </button>
+                    )}
                     Canteiro {i + 1} ·{' '}
                     {p.state === 'virgin'
                       ? 'Terra'
@@ -587,6 +700,22 @@ function Field({ r }: { r: Runtime }) {
                   {mock ? 'Prévia local · ' : ''}
                   {r.status}
                 </p>
+                <button
+                  onClick={() => {
+                    localStorage.setItem(
+                      'farm-muted',
+                      localStorage.getItem('farm-muted') === 'yes'
+                        ? 'no'
+                        : 'yes',
+                    );
+                    r.emit();
+                  }}
+                >
+                  Sons dos animais ·{' '}
+                  {localStorage.getItem('farm-muted') === 'yes'
+                    ? 'desligados'
+                    : 'ligados'}
+                </button>
                 <button onClick={() => void r.sync()}>Sincronizar</button>
                 <button
                   onClick={() =>

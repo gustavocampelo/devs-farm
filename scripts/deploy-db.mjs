@@ -26,13 +26,21 @@ const client = new pg.Client({
 });
 try {
   await client.connect();
+  const upgrade = process.argv.includes('--valley');
   const prev = await client.query(
     "select to_regnamespace('farm') is not null or to_regprocedure('public.bootstrap(uuid,bigint)') is not null or to_regprocedure('public.sync_commands(uuid,bigint,jsonb)') is not null as occupied",
   );
-  if (prev.rows[0].occupied)
+  if (prev.rows[0].occupied !== upgrade)
     throw Error('Objetos existentes, revisar antes de mudar.');
   await client.query('begin');
-  for (const file of readdirSync('supabase/migrations').sort())
+  for (const file of readdirSync('supabase/migrations')
+    .sort()
+    .filter(
+      (name) =>
+        !upgrade ||
+        name.startsWith('202612140003_') ||
+        name.startsWith('202612140004_'),
+    ))
     await client.query(readFileSync('supabase/migrations/' + file, 'utf8'));
   console.log(
     (

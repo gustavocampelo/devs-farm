@@ -310,3 +310,101 @@
     font-size: 11px;
   }
 }
+
+.live .summary {
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+}
+.live .lesson {
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.lesson img {
+  display: block;
+  margin: auto;
+  width: min(100%, 340px);
+  border-radius: 16px;
+  border: 3px solid #8c5435;
+  image-rendering: pixelated;
+}
+.lesson .tabs {
+  margin: 15px auto;
+}
+.live .portrait {
+  display: grid;
+  justify-items: center;
+  position: sticky;
+  top: 58px;
+  background: linear-gradient(#fff3c9, #ffe6ad);
+  border-bottom: 2px solid #ca995f;
+  padding: 4px;
+}
+.portrait canvas {
+  width: 88px;
+  height: 132px;
+}
+.live .veil {
+  z-index: 4;
+}
+@media (max-width: 480px) {
+  .live nav button {
+    font-size: 10px;
+    padding: 4px 3px;
+  }
+  .live .tools button {
+    min-width: 0;
+    flex: 1;
+  }
+  .tools {
+    width: 98%;
+  }
+  .live .summary {
+    font-size: 11px;
+  }
+}
+
+.live .lesson h2 {
+  font: 900 21px/1.1 system-ui;
+  letter-spacing: -0.65px;
+  color: #245943;
+  margin: 10px 0 15px;
+}
+.live .lesson p {
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 14px auto;
+  max-width: 390px;
+}
+.live .progressDots {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin: 8px 0 16px;
+}
+.live .progressDots i {
+  width: 16px;
+  height: 6px;
+  background: #e2b070;
+  border-radius: 5px;
+}
+.live .progressDots .filled {
+  background: #397055;
+}
+.live .lesson button:last-child:not(.tabs button) {
+  color: #65543c;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  text-decoration: underline;
+}
+.live section h3 {
+  font-size: 17px;
+  color: #2d5444;
+  margin: 14px 0;
+}
+.live .portrait {
+  z-index: 1;
+}
+.live .cap {
+  z-index: 2;
+}

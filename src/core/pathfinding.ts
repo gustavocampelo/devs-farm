@@ -7,6 +7,7 @@ export function findPath(
   width: number,
   height: number,
   blocked: ReadonlySet<string>,
+  trails: ReadonlySet<string> = new Set(),
 ): Position[] {
   const key = (p: Position) => `${p.x},${p.y}`;
   const valid = (p: Position) =>
@@ -24,7 +25,10 @@ export function findPath(
   const parents = new Map<string, Position>();
   const closed = new Set<string>();
   while (open.length) {
-    open.sort((a, b) => costs.get(key(a))! + h(a) - costs.get(key(b))! - h(b));
+    open.sort(
+      (a, b) =>
+        costs.get(key(a))! + h(a) - costs.get(key(b))! - h(b) || h(a) - h(b),
+    );
     const current = open.shift()!;
     const id = key(current);
     if (closed.has(id)) continue;
@@ -46,7 +50,8 @@ export function findPath(
     ]) {
       const next = { x: current.x + dx!, y: current.y + dy! };
       if (!valid(next) || closed.has(key(next))) continue;
-      const cost = costs.get(id)! + 1;
+      const cost =
+        costs.get(id)! + (trails.size && !trails.has(key(next)) ? 1.35 : 1);
       if (cost >= (costs.get(key(next)) ?? Infinity)) continue;
       costs.set(key(next), cost);
       parents.set(key(next), current);

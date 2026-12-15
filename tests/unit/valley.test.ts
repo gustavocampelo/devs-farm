@@ -7,8 +7,14 @@ import {
   reserved,
 } from '../../src/domain/engine';
 import { stateSchema } from '../../src/domain/state';
+const start = () =>
+  apply(
+    fresh('local', 0),
+    { type: 'manage', action: 'dig', id: 'tile-0', x: 8, y: 8 },
+    0,
+  );
 test('reserva sem gastar, executa na ordem e vende somente após a colheita', () => {
-  let s = fresh('local', 0),
+  let s = start(),
     now = 0;
   for (const action of ['plow', 'plant', 'water'] as const)
     s = apply(
@@ -70,7 +76,7 @@ test('reserva sem gastar, executa na ordem e vende somente após a colheita', ()
 });
 test('saldo e estoque ficam intactos ao cancelar', () => {
   const s = apply(
-    fresh('a', 0),
+    start(),
     { type: 'enqueue', id: 'p', action: 'plow', target: 'tile-0' },
     0,
   );

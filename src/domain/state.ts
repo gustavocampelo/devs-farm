@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { appearanceSchema } from '../persistence/schemas';
 const int = z.number().int().nonnegative().safe();
-export const pointSchema = z.object({ x: int.max(39), y: int.max(39) });
+export const pointSchema = z.object({ x: int.max(1539), y: int.max(1539) });
 export const tileSchema = pointSchema.extend({
   id: z.string(),
   state: z.enum(['virgin', 'plowed', 'planted']),
@@ -26,6 +26,13 @@ export const taskSchema = z.object({
 export const objectSchema = pointSchema.extend({
   id: z.string(),
   itemId: z.string(),
+  tier: int.optional(),
+  due: int.optional(),
+  stock: int.optional(),
+  male: int.optional(),
+  female: int.optional(),
+  fed: int.optional(),
+  birth: int.optional(),
   rotation: int.max(1),
   readyAt: int.optional(),
 });
@@ -53,13 +60,19 @@ export const stateSchema = z
     pet: z.string(),
     petName: z.string().max(30),
     objects: z.array(objectSchema),
+    stored: z.array(objectSchema).default([]),
     claimed: z.array(z.string()),
     counters: z.record(z.string(), int),
     daily: z.record(z.string(), int),
     expansion: int.max(10),
-    size: int.min(20).max(40),
+    size: int.min(20).max(1540),
     paused: z.boolean(),
     tutorial: int,
+    house: int.default(0),
+    rain: int.default(0),
+    weather: int.default(0),
+    fish: z.record(z.string(), int).default({}),
+    luck: int.default(17),
     revision: int,
     adminRevision: int,
     deviceEpoch: int,
@@ -106,14 +119,35 @@ export const payloadSchema = z.discriminatedUnion('type', [
     type: z.literal('place'),
     id: z.string(),
     itemId: z.string(),
-    x: int.max(39),
-    y: int.max(39),
+    x: int.max(1539),
+    y: int.max(1539),
     rotation: int.max(1),
   }),
   z.object({ type: z.literal('store'), id: z.string() }),
   z.object({ type: z.literal('expand') }),
   z.object({ type: z.literal('claim'), id: z.string() }),
   z.object({ type: z.literal('position'), position: pointSchema }),
+  z.object({
+    type: z.literal('manage'),
+    id: z.string(),
+    action: z.enum([
+      'house',
+      'upgrade',
+      'premium',
+      'shake',
+      'fish',
+      'breed',
+      'male',
+      'female',
+      'feed',
+      'care',
+      'rain',
+      'dig',
+      'remove',
+    ]),
+    x: int.optional(),
+    y: int.optional(),
+  }),
   z.object({ type: z.literal('tutorial'), step: int.max(10) }),
 ]);
 export type Payload = z.infer<typeof payloadSchema>;

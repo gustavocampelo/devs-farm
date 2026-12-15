@@ -1,4 +1,5 @@
-import { trees, pond } from '../domain/landscape';
+import { trees, pens } from '../content/catalog';
+import { footprint, occupied } from '../domain/landscape';
 import { AsciiFx } from './fx/AsciiFx';
 import Phaser from 'phaser';
 import {
@@ -12,6 +13,7 @@ import {
   growth,
   interactionPath,
   targetPoint,
+  trails,
 } from '../domain/engine';
 import { findPath } from '../core/pathfinding';
 import { catalog } from '../content/catalog';
@@ -24,6 +26,8 @@ export type Controls = {
   tool: Task['action'] | 'walk' | 'pan';
   seed: string;
   place?: { itemId: string; id: string; rotation: number };
+  focus: (id: string) => void;
+  open: (menu: string) => void;
   placed: () => void;
 };
 export class Valley extends Phaser.Scene {
@@ -133,19 +137,50 @@ export class Valley extends Phaser.Scene {
         const tile = s.tiles.find((t) => t.x === x && t.y === y),
           c = this.controls;
         if (c.place && first) {
+          if (this.route.length) {
+            this.r.notice = 'Espere o fazendeiro parar.';
+            this.r.emit();
+            return;
+          }
           void this.r
-            .dispatch({ type: 'place', ...c.place, x, y })
+            .dispatch(
+              c.place.itemId === 'plot'
+                ? { type: 'manage', action: 'dig', id: c.place.id, x, y }
+                : { type: 'place', ...c.place, x, y },
+            )
             .then(c.placed)
             .catch(() => {});
           break;
         }
-        if (c.tool === 'walk' && first && !s.tasks.length) {
+        if (first && c.tool !== 'pan') {
+          if (x < 8 + s.house && y < 8 + s.house) {
+            c.open('Casa');
+            break;
+          }
+          const picked = s.objects.find((o) => {
+            const [w, h] = footprint(o.itemId, o.tier, o.rotation);
+            return (
+              x >= o.x &&
+              x < o.x + w &&
+              y >= o.y &&
+              y < o.y + h &&
+              (catalog.find((i) => i.id === o.itemId)?.solid ||
+                c.tool !== 'walk')
+            );
+          });
+          if (picked) {
+            c.focus(picked.id);
+            break;
+          }
+        }
+        if (c.tool === 'walk' && first && !s.tasks.length && !this.moving) {
           this.route = findPath(
             s.position,
             cell,
             s.size,
             s.size,
             blocked(s),
+            trails(s),
           ).slice(1);
           this.moving = !!this.route.length;
           break;
@@ -169,6 +204,9 @@ export class Valley extends Phaser.Scene {
       if (!p.middleButtonDown()) act(p, true);
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      const world = cam.getWorldPoint(p.x, p.y),
+        cell = worldToGrid(world.x, world.y);
+      this.pointerCell = { x: Math.round(cell.x), y: Math.round(cell.y) };
       if (!p.isDown) return;
       if (this.controls.tool === 'pan' || p.middleButtonDown()) {
         cam.scrollX -= (p.x - p.prevPosition.x) / cam.zoom;
@@ -176,79 +214,278 @@ export class Valley extends Phaser.Scene {
       } else act(p, false);
     });
     this.input.keyboard?.on('keydown-HOME', () => cam.centerOn(10, 255));
-    this.draw(this.r.state);
+    this.draw();
   }
 
-  draw(s: State) {
-    this.add
-      .tileSprite(0, 620, 8000, 5600, 'meadow')
+  floor!: Phaser.GameObjects.TileSprite;
+  grid!: Phaser.GameObjects.Graphics;
+  master!: Phaser.GameObjects.Container;
+  drops: Phaser.GameObjects.BitmapText[] = [];
+  weatherLayer!: Phaser.GameObjects.Graphics;
+  eagle!: Phaser.GameObjects.Text;
+  wind!: Phaser.GameObjects.Text;
+  gust = 0;
+  pointerCell = { x: 0, y: 0 };
+  borderKey = '';
+  animals: {
+    sprite: Phaser.GameObjects.Container;
+    x: number;
+    y: number;
+    span: number;
+    seed: number;
+    fed: number;
+  }[] = [];
+  draw() {
+    this.floor = this.add
+      .tileSprite(0, 0, 2048, 2048, 'meadow')
       .setScale(0.5)
       .setDepth(-10);
-    const prop = (x: number, y: number, id: string, base: number) =>
-      this.add
-        .image(x, y, id)
-        .setScale(0.5)
-        .setOrigin(0.5, base)
-        .setDepth(-2 + y / 3000);
-    const road = this.add.graphics().setDepth(-9);
-    for (let i = 0; i < 2; i++) {
-      for (let n = 0; n < 512; n++) {
-        const x = n - 256,
-          y = 192 + (i ? -x : x) / 2;
-        const edge = Math.round(11 + Math.sin(n / 17) * 1.5);
-        road.fillStyle(0xc9aa56).fillRect(x, y - edge - 1, 1, edge * 2 + 3);
-        road.fillStyle(0xefd288).fillRect(x, y - edge, 1, edge * 2);
-        if (n % 3 === 0)
-          road
-            .fillStyle(n % 2 ? 0xdab06c : 0xffe8a5)
-            .fillRect(x, y + Math.round(Math.sin(n * 17) * 10), 2, 1);
+    this.master = this.add.container().setDepth(-3);
+    this.grid = this.add.graphics().setDepth(3);
+    this.weatherLayer = this.add.graphics().setDepth(5);
+    this.eagle = this.add
+      .text(0, 0, '', { font: 'bold 13px monospace', color: '#503b32' })
+      .setDepth(6);
+    this.wind = this.add
+      .text(0, 0, '~  - ~  ·   ~', { font: '14px monospace', color: '#fffee3' })
+      .setDepth(6);
+  }
+  surroundings(s: State, time: number) {
+    const cam = this.cameras.main,
+      z = cam.zoom;
+    const mid = cam.midPoint;
+    const w = Math.ceil(cam.width / z) + 128,
+      h = Math.ceil(cam.height / z) + 128;
+    if (this.floor.width !== w * 2 || this.floor.height !== h * 2)
+      this.floor.setSize(w * 2, h * 2);
+    this.floor.setPosition(Math.round(mid.x), Math.round(mid.y));
+    this.floor.tilePositionX = 2 * Math.round(mid.x) - w;
+    this.floor.tilePositionY = 2 * Math.round(mid.y) - h;
+    const radius = Math.ceil(w / 64 + h / 32) + 18;
+    const center = worldToGrid(mid.x, mid.y);
+    const cx = Math.round(center.x / 8) * 8,
+      cy = Math.round(center.y / 8) * 8;
+    const key = [cx, cy, radius, s.size].join(':');
+    if (key !== this.borderKey) {
+      this.borderKey = key;
+      this.master.removeAll(true);
+      for (const side of [0, 1, 2, 3]) {
+        const along = side % 2 ? cy : cx;
+        for (
+          let i = Math.max(0, along - radius);
+          i < Math.min(s.size, along + radius);
+          i++
+        ) {
+          const edge = side < 2 ? -0.5 : s.size - 0.5;
+          const p = side % 2 ? iso(edge, i) : iso(i, edge);
+          if (Math.abs(p.x - mid.x) > w || Math.abs(p.y - mid.y) > h) continue;
+          this.master.add(
+            this.add
+              .image(p.x, p.y, 'rail')
+              .setOrigin(0.5, 0.55)
+              .setScale(0.5)
+              .setFlipX(side % 2 === 1),
+          );
+        }
       }
+      const g = iso(s.size - 0.5, s.size - 0.5);
+      const gate = this.add.graphics();
+      for (const d of [-1, 1])
+        gate
+          .fillStyle(0x5c3430)
+          .fillRect(d * 31 - 4, g.y - 52, 8, 40)
+          .fillStyle(0xf4af54)
+          .fillRect(d * 31 - 2, g.y - 50, 4, 36);
+      gate
+        .fillStyle(0x663b31)
+        .fillRoundedRect(-42, g.y - 65, 84, 22, 4)
+        .fillStyle(0x316452)
+        .fillRoundedRect(-39, g.y - 62, 78, 16, 3);
+      this.master.add([
+        gate,
+        this.add
+          .text(0, g.y - 54, 'DEVS FARM', {
+            font: 'bold 12px monospace',
+            color: '#fff4bf',
+          })
+          .setOrigin(0.5),
+      ]);
     }
-    for (let i = 0; i < s.size; i++) {
-      for (const sign of [-1, 1]) {
-        const p = iso(i, 0);
-        prop(sign * (p.x + 16), p.y, 'rail', 0.55).setFlipX(sign < 0);
-      }
-    }
-    const lake = iso(pond.x, pond.y);
-    prop(lake.x, lake.y, 'pool', 0.5);
-    for (const [i, j] of trees) {
-      const p = iso(i, j);
-      prop(
-        p.x,
-        p.y,
-        (i + j) % 5 === 0
-          ? 'blossom'
-          : (i + 2 * j) % 3 === 0
-            ? 'cedar'
-            : 'orchard',
-        202 / 232,
+    this.grid.clear();
+    const place = this.controls.place;
+    if (place) {
+      const o =
+        s.objects.find((o) => o.id === place.id) ??
+        s.stored.find((o) => o.itemId === place.itemId);
+      const [a, b] =
+        place.itemId === 'plot'
+          ? [1, 1]
+          : footprint(place.itemId, o?.tier, place.rotation);
+      const busy = occupied({
+        ...s,
+        objects: s.objects.filter((o) => o.id !== place.id),
+      });
+      for (
+        let x = Math.max(0, cx - radius);
+        x < Math.min(s.size, cx + radius);
+        x++
       )
-        .setFlipX(i % 2 === 0)
-        .setScale(0.44 + ((i * j) % 4) * 0.025);
+        for (
+          let y = Math.max(0, cy - radius);
+          y < Math.min(s.size, cy + radius);
+          y++
+        ) {
+          const p = iso(x, y);
+          if (Math.abs(p.x - mid.x) > w / 2 || Math.abs(p.y - mid.y) > h / 2)
+            continue;
+          const pts = [
+            { x: p.x - 32, y: p.y },
+            { x: p.x, y: p.y - 16 },
+            { x: p.x + 32, y: p.y },
+            { x: p.x, y: p.y + 16 },
+          ];
+          this.grid.lineStyle(1, 0xffffff, 0.45).strokePoints(pts, true);
+          if (
+            x >= this.pointerCell.x &&
+            x < this.pointerCell.x + a &&
+            y >= this.pointerCell.y &&
+            y < this.pointerCell.y + b
+          )
+            this.grid
+              .fillStyle(
+                busy.has(x + ',' + y) ||
+                  (x === s.position.x && y === s.position.y)
+                  ? 0xe84833
+                  : 0x1a985b,
+                0.58,
+              )
+              .fillPoints(pts, true);
+        }
     }
-    const h = iso(4, 6);
-    prop(h.x, h.y, 'cottage', 250 / 352);
+    for (const a of this.animals) {
+      const f = time * 0.0007 + a.seed,
+        stop = Math.floor(f) % 5 === 0,
+        eating = this.r.now() - a.fed < 7000;
+      const phase = Math.floor(f / 5) * 4 + Math.max(0, (f % 5) - 1);
+      const p = iso(
+        a.x +
+          a.span *
+            (eating
+              ? 0.5 + 0.36 * Math.sin(a.seed)
+              : 0.5 + 0.43 * Math.sin(phase)),
+        a.y +
+          a.span *
+            (eating
+              ? 0.5 + 0.17 * Math.cos(a.seed)
+              : 0.5 + 0.4 * Math.cos(phase * 0.8)),
+      );
+      a.sprite
+        .setPosition(p.x, p.y + (stop ? 0 : Math.sin(time / 94)))
+        .setDepth(p.y)
+        .setScale(Math.cos(phase) < 0 ? -1 : 1, eating ? 0.8 : 1);
+    }
+    if (this.animals.length) this.plots.sort('depth');
+    const left = mid.x - w / 2,
+      top = mid.y - h / 2;
+    this.eagle
+      .setPosition(
+        left + ((time % 43000) / 11000) * w,
+        top + h * 0.31 + Math.sin(time / 650) * 13,
+      )
+      .setText(Math.sin(time / 210) > 0 ? '\\__v__/' : '/__v__\\');
+    if (time > this.gust + 3400)
+      this.gust = time + 8000 + Math.random() * 23000;
+    this.wind
+      .setVisible(time > this.gust)
+      .setPosition(
+        left + ((time - this.gust) / 3400) * w,
+        mid.y + 40 * Math.sin(time / 410),
+      );
+    this.weatherLayer.clear();
+    const raining = s.rain > this.r.now();
+    if (!raining && this.drops.length)
+      for (const d of this.drops) d.setVisible(false);
+    if (raining) {
+      this.weatherLayer.fillStyle(0x315575, 0.17).fillRect(left, top, w, h);
+      this.weatherLayer.lineStyle(1, 0xd1faff, 0.8);
+      for (let i = 0; i < 170; i++) {
+        const x = left + ((i * 97 + time * 0.04) % w),
+          y = top + ((i * 151 + time * 0.22) % h);
+        const d =
+          this.drops[i] ??
+          (this.drops[i] = this.add
+            .bitmapText(0, 0, 'font', i % 3 === 0 ? '|' : '/', 11)
+            .setDepth(6)
+            .setTint(0xbfefff));
+        d.setVisible(true).setPosition(x, y);
+      }
+    }
+  }
+  shake(o: State['objects'][number]) {
+    const p = iso(o.x + 0.5 + (o.tier ?? 0) / 2, o.y + 0.5 + (o.tier ?? 0) / 2);
+    this.refresh(this.r.state);
+    this.dirty =
+      this.r.state.revision +
+      ':' +
+      (this.r.state.tiles.some((t) => t.state === 'planted')
+        ? Math.floor(this.r.now() / 1000)
+        : 0);
+    const tree = this.plots.getByName(o.id);
+    if (tree)
+      this.tweens.add({
+        targets: tree,
+        angle: 6,
+        duration: 70,
+        yoyo: true,
+        repeat: 3,
+      });
+    for (let j = 0; j < 3 + (o.tier ?? 0); j++) {
+      const fruit = this.add
+        .circle(p.x + Math.sin(j * 4) * 19, p.y - 48, 4, 0xff563c)
+        .setStrokeStyle(1, 0x76382e)
+        .setDepth(4);
+      this.tweens.add({
+        targets: fruit,
+        y: p.y + 6,
+        delay: j * 75,
+        duration: 510,
+        ease: 'Bounce.Out',
+        onComplete: () => {
+          this.fx.burst(fruit.x, fruit.y, '*+', 0xffeb87, 4);
+          fruit.destroy();
+        },
+      });
+    }
   }
   refresh(s: State) {
     this.plots.removeAll(true);
-    for (const tile of s.tiles) {
-      const { x, y } = iso(tile.x, tile.y),
-        stage = growth(tile, this.r.now());
+    this.animals = [];
+    const n = 8 + s.house,
+      home = iso((n - 1) / 2, (n - 1) / 2);
+    this.plots.add(
+      this.add
+        .image(home.x, home.y + 30, 'cottage')
+        .setOrigin(0.5, 0.69)
+        .setScale(0.085 * n),
+    );
+    for (const t of s.tiles) {
+      const p = iso(t.x, t.y);
       this.plots.add(
         this.add
           .image(
-            x,
-            y,
-            tile.watered
-              ? 'soil2'
-              : tile.state === 'virgin'
-                ? 'soil0'
-                : 'soil1',
+            p.x,
+            p.y,
+            t.watered ? 'soil2' : t.state === 'virgin' ? 'soil0' : 'soil1',
           )
           .setOrigin(0.5, 34 / 80)
-          .setScale(0.5),
+          .setScale(0.5)
+          .setDepth(-5),
       );
+    }
+    for (const tile of s.tiles) {
+      const { x, y } = iso(tile.x, tile.y),
+        stage = growth(tile, this.r.now());
+      const order = s.tasks.findIndex((q) => q.target === tile.id);
       if (tile.cropId) {
         const id = cultures.findIndex((c) => c.id === tile.cropId);
         this.plots.add(
@@ -260,46 +497,175 @@ export class Valley extends Phaser.Scene {
               id * 6 + (stage.ready ? 5 : stage.stage),
             )
             .setScale(0.5)
-            .setOrigin(0.5, 1),
+            .setOrigin(0.5, 1)
+            .setDepth(y),
         );
       }
-      const order = s.tasks.findIndex((q) => q.target === tile.id);
-      if (order >= 0 || stage.ready)
+      const sec = Math.ceil(stage.remaining / 1000);
+      if (order >= 0 || tile.cropId)
         this.plots.add(
           this.add
-            .text(x, y - 15, order >= 0 ? String(order + 1) : '!', {
-              font: 'bold 11px monospace',
-              color: '#fff9ce',
-              backgroundColor: '#315446',
-              padding: { x: 3, y: 1 },
-            })
-            .setOrigin(0.5),
+            .text(
+              x,
+              y - 24,
+              order >= 0 && !tile.cropId
+                ? String(order + 1)
+                : stage.ready
+                  ? 'Colher'
+                  : Math.floor(sec / 60) +
+                    ':' +
+                    String(sec % 60).padStart(2, '0'),
+              {
+                font: 'bold 10px monospace',
+                color: '#fff9ce',
+                backgroundColor: '#315446',
+                padding: { x: 3, y: 1 },
+              },
+            )
+            .setOrigin(0.5)
+            .setDepth(99999),
         );
     }
     for (const o of s.objects) {
-      const p = iso(o.x, o.y),
-        item = catalog.find((i) => i.id === o.itemId)!;
-      this.plots.add(
-        this.add
-          .image(
-            p.x,
-            p.y + 8,
-            item.category === 'production' ? 'barn' : item.sprite,
-          )
-          .setOrigin(0.5, 1)
-          .setFlipX(!!o.rotation),
-      );
+      const item = catalog.find((i) => i.id === o.itemId)!;
+      const [w, h] = footprint(o.itemId, o.tier, o.rotation);
+      const p = iso(o.x + (w - 1) / 2, o.y + (h - 1) / 2),
+        tree = trees.indexOf(o.itemId);
+      if (o.itemId === 'trail') {
+        const g = this.add
+          .graphics()
+          .fillStyle(0xeac27a)
+          .fillPoints(
+            [
+              iso(o.x - 0.5, o.y - 0.5),
+              iso(o.x + 0.5, o.y - 0.5),
+              iso(o.x + 0.5, o.y + 0.5),
+              iso(o.x - 0.5, o.y + 0.5),
+            ],
+            true,
+          );
+        for (let i = 0; i < 6; i++)
+          g.fillStyle(0xb18457).fillRect(
+            p.x + i * 5 - 15,
+            p.y + (i % 3) * 3 - 3,
+            3,
+            1,
+          );
+        this.plots.add(g.setDepth(-4));
+        continue;
+      }
+      if (pens.includes(o.itemId)) {
+        for (let i = 0; i < w; i++)
+          for (const side of [0, 1, 2, 3]) {
+            const edge = side < 2 ? -0.5 : w - 0.5;
+            const pos = iso(
+              o.x + (side % 2 ? edge : i),
+              o.y + (side % 2 ? i : edge),
+            );
+            this.plots.add(
+              this.add
+                .image(pos.x, pos.y, 'rail')
+                .setOrigin(0.5, 0.55)
+                .setScale(0.5)
+                .setFlipX(side % 2 === 1)
+                .setDepth(pos.y),
+            );
+          }
+        if (o.fed && this.r.now() - o.fed < 7000) {
+          const bowl = this.add
+            .graphics()
+            .fillStyle(0x875133)
+            .fillEllipse(p.x, p.y, 17, 8)
+            .fillStyle(0xffc34f)
+            .fillEllipse(p.x, p.y - 2, 14, 6);
+          this.plots.add(bowl.setDepth(p.y - 2));
+        }
+        for (let j = 0; j < (o.male ?? 0) + (o.female ?? 0); j++) {
+          const sprite = this.add.container(p.x, p.y).setDepth(p.y);
+          const g = this.add.graphics();
+          const hen = o.itemId === 'coop',
+            cow = o.itemId === 'barn-production';
+          g.fillStyle(0x415531, 0.45)
+            .fillEllipse(0, 0, 21, 7)
+            .fillStyle(0x53322d)
+            .fillRect(-6, -6, 3, 7)
+            .fillRect(4, -6, 3, 7);
+          g.fillStyle(hen ? 0xffd989 : 0xffefc8)
+            .fillEllipse(0, -9, hen ? 13 : 20, 13)
+            .fillStyle(hen ? 0xc73c26 : 0x61352d)
+            .fillEllipse(8, -12, 9, 9);
+          if (cow) g.fillRect(-6, -14, 7, 7);
+          if (hen) g.fillStyle(0xffcf42).fillRect(11, -11, 4, 2);
+          g.fillStyle(0xffffff).fillRect(9, -14, 2, 2);
+          sprite.add(g);
+          this.plots.add(sprite);
+          this.animals.push({
+            sprite,
+            x: o.x,
+            y: o.y,
+            span: w - 1,
+            seed: j * 2.4,
+            fed: o.fed ?? 0,
+          });
+        }
+        continue;
+      }
+      const lake = o.itemId === 'lake';
+      const img = this.add
+        .image(
+          p.x,
+          p.y + 8,
+          tree >= 0
+            ? tree % 2
+              ? 'blossom'
+              : 'orchard'
+            : lake
+              ? 'pool'
+              : item.name.startsWith('Árvore')
+                ? 'cedar'
+                : item.category === 'production'
+                  ? 'barn'
+                  : item.sprite,
+        )
+        .setOrigin(0.5, lake ? 0.5 : tree >= 0 ? 0.87 : 1)
+        .setFlipX(!!o.rotation)
+        .setDepth(lake ? -3 : p.y);
+      if (tree >= 0)
+        img
+          .setScale(0.22 * w)
+          .setTint(
+            [0xffffff, 0xffffff, 0xc4ff9a, 0xff88ad, 0xffde76, 0xc8a4ff][tree]!,
+          );
+      if (item.name.startsWith('Árvore')) img.setScale(0.44);
+      if (lake) img.setScale(0.58);
+      this.plots.add(img.setName(o.id));
     }
+    this.plots.sort('depth');
   }
   update(time: number, delta: number) {
     if (!this.actor || document.hidden) return;
     this.fx.update(delta);
     const s = this.r.state,
       t = s.tasks[0],
-      key = s.revision + ':' + Math.floor(this.r.now() / 1000);
+      key =
+        s.revision +
+        ':' +
+        (s.tiles.some((t) => t.state === 'planted')
+          ? Math.floor(this.r.now() / 1000)
+          : 0);
     if (this.dirty !== key) {
       this.refresh(s);
       this.dirty = key;
+    }
+    this.surroundings(s, time);
+    if (this.route.length) {
+      const a = this.actor;
+      const view = this.cameras.main;
+      if (
+        Math.abs(a.x - view.midPoint.x) > (view.width / view.zoom) * 0.36 ||
+        Math.abs(a.y - view.midPoint.y) > (view.height / view.zoom) * 0.32
+      )
+        view.centerOn(a.x, a.y);
     }
     const look = JSON.stringify(s.appearance);
     if (look !== this.look) {
@@ -344,13 +710,25 @@ export class Valley extends Phaser.Scene {
         .setPosition(p.x, p.y);
     }
     if (this.busy || s.paused || !this.r.writer) return;
-    if ((t?.id ?? '') !== this.active) {
+    if (!this.moving && (t?.id ?? '') !== this.active) {
+      if (this.route.length) {
+        const back = iso(s.position.x, s.position.y);
+        this.actor.setPosition(back.x, back.y);
+      }
       this.active = t?.id ?? '';
       this.elapsed = 0;
       this.route = t ? interactionPath(s, t).slice(1) : [];
       this.moving = false;
     }
     const goal = this.route[0];
+    if (goal && blocked(s).has(goal.x + ',' + goal.y)) {
+      this.route = [];
+      this.active = '';
+      this.moving = false;
+      const back = iso(s.position.x, s.position.y);
+      this.actor.setPosition(back.x, back.y);
+      return;
+    }
     if (goal) {
       const p = iso(goal.x, goal.y),
         dx = p.x - this.actor.x,

@@ -1,4 +1,4 @@
-import { scenery } from './landscape';
+import { manage, footprint, occupied, starter } from './landscape';
 import { cultures } from '../content/cultures';
 import { catalog, expansions, productions, quests } from '../content/catalog';
 import { levels } from '../content/levels';
@@ -32,19 +32,19 @@ export function fresh(userId: string, now: number): State {
     energyMax: 100,
     energyUpdatedAt: now,
     lastClock: now,
-    tiles: Array.from({ length: 12 }, (_, i) => ({
-      id: `tile-${i}`,
-      x: 8 + (i % 4),
-      y: 8 + Math.floor(i / 4),
-      state: 'virgin',
-      watered: false,
-    })),
     tasks: [],
-    inventory: { 'seed:radish': 12 },
+    inventory: { 'seed:radish': 12, ...starter },
+    tiles: [],
+    house: 0,
+    rain: 0,
+    weather: 0,
+    fish: {},
+    luck: 17,
     position: { x: 7, y: 10 },
     pet: '',
     petName: '',
     objects: [],
+    stored: [],
     claimed: [],
     counters: {},
     daily: {},
@@ -89,17 +89,15 @@ export function growth(tile: Tile, now: number) {
           ),
   };
 }
+export function trails(s: State) {
+  return new Set(
+    s.objects
+      .filter((o) => !catalog.find((i) => i.id === o.itemId)?.solid)
+      .map((o) => o.x + ',' + o.y),
+  );
+}
 export function blocked(s: State) {
-  const set = scenery();
-  for (const object of s.objects) {
-    const item = catalog.find((i) => i.id === object.itemId);
-    if (!item?.solid) continue;
-    const w = object.rotation ? item.height : item.width,
-      h = object.rotation ? item.width : item.height;
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) set.add(`${object.x + x},${object.y + y}`);
-  }
-  return set;
+  return occupied(s, true);
 }
 export function targetPoint(s: State, t: Task) {
   return (
@@ -119,7 +117,14 @@ export function interactionPath(s: State, t: Task, position = s.position) {
       [p.x, p.y - 1],
     ]
       .map(([x, y]) =>
-        findPath(position, { x: x!, y: y! }, s.size, s.size, obstacles),
+        findPath(
+          position,
+          { x: x!, y: y! },
+          s.size,
+          s.size,
+          obstacles,
+          trails(s),
+        ),
       )
       .filter((p) => p.length)
       .sort((a, b) => a.length - b.length)[0] ?? []
@@ -161,6 +166,11 @@ function valid(s: State, task: Task, now: number, projected = false) {
       );
     must(o && item?.category === 'production', 'Produção não encontrada.');
     if (task.action === 'produce') {
+      if (o!.itemId !== 'apiary')
+        must(
+          (o!.male || o!.female) && now < (o!.fed ?? 0) + 259200000,
+          'Adicione animais vivos ao viveiro.',
+        );
       must(!o!.readyAt, 'Produção já iniciada.');
       must(
         (s.inventory.feed ?? 0) >
@@ -394,29 +404,33 @@ export function apply(previous: State, input: Payload, now: number): State {
     s.pet = p.id;
     s.petName = p.name;
   }
+  if (p.type === 'manage') manage(s, p, now);
   if (p.type === 'place') {
     const item = catalog.find((i) => i.id === p.itemId);
     must(
       item && ['decor', 'production'].includes(item.category),
       'Objeto inválido.',
     );
+    must(!s.tiles.some((t) => t.id === p.id), 'Identificador ocupado.');
     const old = s.objects.find((o) => o.id === p.id);
     must(!old || old.itemId === p.itemId, 'Objeto não corresponde.');
     must(!old?.readyAt, 'Aguarde e colete a produção antes de mover.');
     s.objects = s.objects.filter((o) => o.id !== p.id);
-    const w = p.rotation ? item!.height : item!.width,
-      h = p.rotation ? item!.width : item!.height;
+    const saved = old ?? s.stored.find((o) => o.itemId === p.itemId);
+    if (saved && !old) s.stored.splice(s.stored.indexOf(saved), 1);
+    const [w, h] = footprint(p.itemId, saved?.tier, p.rotation);
     must(p.x + w <= s.size && p.y + h <= s.size, 'Objeto fora da fazenda.');
-    const occupied = blocked(s);
+    const busy = occupied(s, false);
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++)
         must(
-          !occupied.has(`${p.x + x},${p.y + y}`) &&
+          !busy.has(`${p.x + x},${p.y + y}`) &&
             !s.tiles.some((t) => t.x === p.x + x && t.y === p.y + y) &&
             !(s.position.x === p.x + x && s.position.y === p.y + y),
           'Espaço ocupado.',
         );
     s.objects.push({
+      ...saved,
       id: p.id,
       itemId: p.itemId,
       x: p.x,
@@ -424,15 +438,20 @@ export function apply(previous: State, input: Payload, now: number): State {
       rotation: p.rotation,
     });
     must(
-      findPath(s.position, { x: 6, y: 6 }, s.size, s.size, blocked(s)).length,
+      findPath(s.position, { x: 7, y: 8 + s.house }, s.size, s.size, blocked(s))
+        .length,
       'Não bloqueie a saída da casa.',
     );
     if (!old) add(s, p.itemId, -1);
   }
   if (p.type === 'store') {
     const o = s.objects.find((o) => o.id === p.id);
-    must(o && !o.readyAt, 'Colete a produção antes de guardar.');
+    must(
+      o && !o.readyAt && !o.male && !o.female,
+      'Colete a produção antes de guardar.',
+    );
     s.objects = s.objects.filter((o) => o.id !== p.id);
+    s.stored.push(o!);
     add(s, o!.itemId, 1);
   }
   if (p.type === 'expand') {
@@ -443,20 +462,7 @@ export function apply(previous: State, input: Payload, now: number): State {
     );
     s.coins -= e!.price;
     s.expansion++;
-    s.size = e!.size;
-    for (let y = 8; y < s.size - 1 && s.tiles.length < e!.count; y++)
-      for (let x = 8; x < s.size - 1 && s.tiles.length < e!.count; x++)
-        if (
-          !s.tiles.some((t) => t.x === x && t.y === y) &&
-          !blocked(s).has(`${x},${y}`)
-        )
-          s.tiles.push({
-            id: `tile-${s.tiles.length}`,
-            x,
-            y,
-            state: 'virgin',
-            watered: false,
-          });
+    s.size += 500;
   }
   if (p.type === 'claim') {
     must(!s.claimed.includes(p.id), 'Recompensa já recebida.');

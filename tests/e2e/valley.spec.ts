@@ -2,6 +2,14 @@ import { test, expect } from '@playwright/test';
 test('a fila planta e rega antes de recarregar a fazenda', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/?preview=1');
+  await page.getByText('Pular tutorial').click();
+  await page.getByText('Casa', { exact: true }).click();
+  await page.getByText('Canteiro · 1 × 1').click();
+  await page.locator('.field canvas').waitFor();
+  await page.waitForTimeout(1250);
+  const box = page.viewportSize()!;
+  await page.mouse.click(box.width / 2 - 12, box.height / 2 + 1);
+  await page.getByText('Toque ou arraste sobre os canteiros').waitFor();
   await page.locator('.field canvas').waitFor();
   await page.getByText('Mapa', { exact: true }).click();
   const plot = page.locator('article').filter({ hasText: 'Canteiro 1 ·' });
@@ -19,6 +27,14 @@ test('a fila planta e rega antes de recarregar a fazenda', async ({ page }) => {
 test('toque isométrico seleciona o lote sob o dedo', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?preview=1');
+  await page.getByText('Pular tutorial').click();
+  await page.getByText('Casa', { exact: true }).click();
+  await page.getByText('Canteiro · 1 × 1').click();
+  await page.locator('.field canvas').waitFor();
+  await page.waitForTimeout(1250);
+  const box = page.viewportSize()!;
+  await page.mouse.click(box.width / 2 - 12, box.height / 2 + 1);
+  await page.getByText('Toque ou arraste sobre os canteiros').waitFor();
   await page.locator('.field canvas').waitFor();
   await page.waitForTimeout(1500);
   await page.mouse.click(183, 423);
@@ -27,4 +43,46 @@ test('toque isométrico seleciona o lote sob o dedo', async ({ page }) => {
   });
   await page.getByText('Fila 1', { exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('Arar');
+});
+test('guia, construção do lago, álbum e reabertura do tutorial', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 420, height: 860 });
+  await page.goto('/?preview=1');
+  const click = (text: string) => page.getByText(text, { exact: true }).click();
+  for (let i = 0; i < 10; i++) {
+    await expect(page.getByRole('dialog').locator('img')).toHaveJSProperty(
+      'complete',
+      true,
+    );
+    await expect
+      .poll(() =>
+        page
+          .getByRole('dialog')
+          .locator('img')
+          .evaluate((el) => (el as HTMLImageElement).naturalWidth),
+      )
+      .toBe(224);
+    await click(i === 9 ? 'Começar' : 'Próximo');
+  }
+  await click('Casa');
+  await click('Lago · 4 × 4 (1)');
+  await page.mouse.click(246, 505);
+  await expect(page.getByText('Escolha o local', { exact: false })).toHaveCount(
+    0,
+  );
+  await click('Mapa');
+  await click('Pescar · 5 peixes');
+  await expect(page.getByText('Pescar · 4 peixes')).toBeVisible();
+  await click('Fechar ×');
+  await click('Casa');
+  await click('Álbum');
+  await expect(page.getByText(/moedas por peixe/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await click('Casa');
+  await click('Tutorial');
+  await click('Pular tutorial');
+  await click('Visual');
+  await expect(page.locator('aside canvas')).toBeVisible();
 });

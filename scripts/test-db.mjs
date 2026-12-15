@@ -40,6 +40,7 @@ try {
     if (valid) assert.deepEqual((await sync(cmd)).state, result.state);
     state = result.state;
   }
+  await send({ type: 'manage', action: 'dig', id: 'tile-0', x: 8, y: 8 });
   await send({ type: 'buy', id: 'seed:radish', quantity: 2 });
   assert.equal(state.coins, 240);
   await send({ type: 'buy', id: 'pet-0', quantity: 1 }, false);
@@ -68,6 +69,26 @@ try {
   assert.equal(state.xp, 8);
   await send({ type: 'sell', id: 'product:radish:watered', quantity: 1 });
   assert.equal(state.coins, 249);
+  const put = async (itemId, x, y, id = itemId) =>
+    send({ type: 'place', itemId, id, x, y, rotation: 0 });
+  const act = async (id, action) => send({ type: 'manage', id, action });
+  await put('lake', 12, 12);
+  await act('lake', 'fish');
+  assert.equal(state.objects[0].stock, 4);
+  await send({ type: 'store', id: 'lake' });
+  await put('lake', 13, 12, 'lagoon');
+  assert.equal(state.objects[0].stock, 4);
+  await act('lagoon', 'breed');
+  await put('pen', 10, 3);
+  await act('pen', 'male');
+  await act('pen', 'female');
+  await act('pen', 'feed');
+  assert.ok(state.objects[1].birth > 0);
+  await put('apple', 14, 6);
+  await act('apple', 'shake');
+  await send({ type: 'manage', id: 'apple', action: 'shake' }, false);
+  await send({ type: 'manage', id: 'sky', action: 'rain' });
+  await send({ type: 'manage', id: 'bad', action: 'dig', x: 15, y: 6 }, false);
   await sql('bootstrap($1,0)', [crypto.randomUUID()]);
   assert.equal((await sync({})).conflict, true);
   console.log('Postgres OK', state.revision);

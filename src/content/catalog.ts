@@ -26,7 +26,50 @@ const prices: Record<string, number> = {
   'pet-7': 35,
   'pet-8': 50,
 };
+export const trees = ['apple', 'peach', 'pear', 'cherry', 'star', 'moon'];
+export const rarities = [
+  'Normal',
+  'Rara',
+  'Ultrarrara',
+  'Épica',
+  'Lendária',
+  'Mítica',
+];
+export const fish = [
+  'Lambari',
+  'Tilápia',
+  'Tucunaré',
+  'Pintado',
+  'Dourado',
+  'Pirarucu',
+];
+export const fishValues = [5, 14, 35, 80, 225, 750];
+export const fruitValues = [2, 5, 10, 20, 45, 100];
+export const pens = ['pen', 'coop', 'barn-production'];
 export const catalog: Product[] = [
+  ...[...trees, 'lake', 'trail', 'pen'].map((id, i) => ({
+    id,
+    name: [
+      'Macieira',
+      'Pessegueiro',
+      'Pereira',
+      'Cerejeira',
+      'Caramboleira',
+      'Árvore lunar',
+      'Lago',
+      'Caminho',
+      'Cerca de ovelhas',
+    ][i]!,
+    category: 'decor',
+    currency: 'coins' as const,
+    price: [40, 150, 400, 900, 2500, 7000, 250, 2, 95][i]!,
+    level: 1,
+    sprite: 'fence',
+    width: [2, 2, 2, 2, 2, 2, 4, 1, 3][i]!,
+    height: [2, 2, 2, 2, 2, 2, 4, 1, 3][i]!,
+    solid: id !== 'trail',
+    unique: false,
+  })),
   ...cultures.map((c) => ({
     id: `seed:${c.id}`,
     name: `Semente de ${c.name}`,
@@ -50,8 +93,8 @@ export const catalog: Product[] = [
       price: prices[i.id] ?? i.price,
       level: i.category === 'pet' ? 1 : i.minLevel,
       sprite: i.sprite,
-      width: i.size[0],
-      height: i.size[1],
+      width: i.name.startsWith('Árvore') ? 2 : i.size[0],
+      height: i.name.startsWith('Árvore') ? 2 : i.size[1],
       solid: !i.name.startsWith('Caminho'),
       unique: i.category === 'pet',
     })),
@@ -113,7 +156,7 @@ export const catalog: Product[] = [
     category: 'supply',
     currency: 'coins',
     price: 10,
-    level: 10,
+    level: 1,
     sprite: 'feed',
     width: 1,
     height: 1,
@@ -129,12 +172,10 @@ export const productions: Record<
   milk: { name: 'Leite fresco', price: 100, xp: 50 },
   honey: { name: 'Mel dourado', price: 240, xp: 100 },
 };
-export const expansions = Array.from({ length: 10 }, (_, i) => ({
-  id: i + 1,
-  level: Math.min(100, 5 + i * 10),
-  price: 300 * (i + 1) ** 2,
-  count: Math.min(160, 12 + (i + 1) * 15),
-  size: Math.min(40, 20 + (i + 1) * 2),
+export const expansions = [30, 60, 90].map((level, i) => ({
+  level,
+  price: 0,
+  size: 20 + 500 * (i + 1),
 }));
 export const quests = Array.from({ length: 20 }, (_, i) => ({
   id: `quest-${i}`,

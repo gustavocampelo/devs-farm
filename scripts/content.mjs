@@ -26,7 +26,7 @@ try {
     levels,
   };
   writeFileSync(
-    'supabase/migrations/202612140001_content.sql',
+    'supabase/migrations/202612140003_content.sql',
     `create schema if not exists farm;
 revoke all on schema farm from public, anon, authenticated;
 create or replace function farm.content() returns jsonb language sql immutable set search_path='' as $body$ select $data$${JSON.stringify(content)}$data$::jsonb $body$;
