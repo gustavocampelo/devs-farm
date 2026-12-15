@@ -1037,3 +1037,105 @@
     min-width: 0;
   }
 }
+
+.live .belt,
+.live .summary {
+  pointer-events: none;
+}
+.live .belt button,
+.live .summary button,
+.live .belt nav,
+.live .belt .tools {
+  pointer-events: auto;
+}
+.live .atelier,
+.live .turntable {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+.live .atelier {
+  margin: 8px 0 4px;
+  color: #28523f;
+}
+.live .atelier strong {
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: -0.4px;
+}
+.live .atelier button {
+  min-height: 32px;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+.live .atelier button[aria-pressed='true'] {
+  background: #265c47;
+  color: #fff8d3;
+  box-shadow: inset 0 2px #163c30;
+}
+.live .turntable {
+  width: 100%;
+  font-size: 11px;
+  color: #304925;
+}
+.live .turntable button {
+  font-size: 22px;
+  line-height: 1;
+  padding: 0;
+  min-height: 31px;
+  width: 32px;
+  color: #fff4d2;
+  background: #265c47;
+  box-shadow: 0 2px #493126;
+  border-color: #193d2f;
+}
+.live .studio .portrait {
+  background:
+    radial-gradient(ellipse at 51% 30%, #fff9c7, transparent 50%),
+    linear-gradient(#90d1d1, #e2f3d4 60%, #9cc45a 60%, #d7e580 85%, #b3d868);
+  padding: 8px 6px 10px;
+}
+.live .studio .portrait canvas {
+  width: 124px;
+  height: 186px;
+  image-rendering: pixelated;
+}
+.live .outfits .slot span {
+  min-height: 2.2em;
+}
+.live .outfits .slot small {
+  min-height: 17px;
+}
+.live .outfits .owned {
+  color: #1e613d;
+  font-size: 11px;
+}
+.live .outfits .slot[aria-pressed='true'] {
+  background: linear-gradient(#fff9d2, #ffcf68);
+}
+@media (max-width: 600px) {
+  .live .studio .portrait {
+    min-width: 117px;
+    padding: 3px 4px 6px;
+  }
+  .live .studio .portrait canvas {
+    width: 76px;
+    height: 114px;
+  }
+  .live .turntable {
+    gap: 1px;
+    font-size: 10px;
+  }
+  .live .turntable button {
+    width: 30px;
+  }
+  .live .studio .dressing {
+    top: 52px;
+    z-index: 1;
+    box-shadow: 0 4px 0 #cb874944;
+  }
+  .live .studio .outfits {
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  }
+}

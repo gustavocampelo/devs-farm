@@ -117,7 +117,9 @@ export function Fitting({ s, id }: { s: State; id: string }) {
     />
   );
 }
-export function Portrait({ s }: { s: State }) {
+export function Portrait({ s, turn = false }: { s: State; turn?: boolean }) {
+  const [view, rotate] = useState(0);
+  const direction = [2, 1, 0, 3][view]!;
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = ref.current!.getContext('2d')!,
@@ -125,16 +127,44 @@ export function Portrait({ s }: { s: State }) {
     let f = 0;
     const draw = () => {
       ctx.clearRect(0, 0, 64, 96);
-      ctx.drawImage(atlas, (12 + (f++ % 6)) * 64, 0, 64, 96, 0, 0, 64, 96);
+      ctx.drawImage(
+        atlas,
+        (direction * 6 + (f++ % 6)) * 64,
+        0,
+        64,
+        96,
+        0,
+        0,
+        64,
+        96,
+      );
     };
     draw();
-    const h = setInterval(draw, 250);
+    const h = setInterval(draw, 220);
     return () => clearInterval(h);
-  }, [s.appearance]);
+  }, [s.appearance, direction]);
   return (
     <aside className="portrait">
       <canvas width="64" height="96" ref={ref} />
-      <b>{s.name}</b>
+      {turn ? (
+        <div className="turntable">
+          <button
+            aria-label="Girar para a esquerda"
+            onClick={() => rotate((view + 3) % 4)}
+          >
+            ‹
+          </button>
+          <b>{['Frente', 'Direita', 'Costas', 'Esquerda'][view]}</b>
+          <button
+            aria-label="Girar para a direita"
+            onClick={() => rotate((view + 1) % 4)}
+          >
+            ›
+          </button>
+        </div>
+      ) : (
+        <b>{s.name}</b>
+      )}
     </aside>
   );
 }

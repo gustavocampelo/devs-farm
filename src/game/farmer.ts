@@ -6,7 +6,7 @@ export function farmer(a: Appearance, idleOnly = false, thumbnail = false) {
   canvas.width = 64 * (thumbnail ? 1 : 24);
   canvas.height = 96 * (idleOnly ? 1 : 8);
   const ctx = canvas.getContext('2d')!;
-  const ink = '#432e36',
+  const ink = '#372637',
     skin = ramps[a.skin + 12]!,
     hair = ramps[a.hairColor]!,
     shirt = ramps[a.primary]!,
@@ -18,7 +18,7 @@ export function farmer(a: Appearance, idleOnly = false, thumbnail = false) {
         const wave = [0, 2, 3, 0, -2, -3][f]!,
           step = row === 1 ? wave : 0,
           lean = row > 1 ? [0, 2, 6, 8, 4, 2][f]! : 0,
-          side = dir % 2 === 1,
+          side = dir !== 2,
           back = dir === 0;
         const dy = lean - (row === 1 ? Math.abs(step) : f === 2 ? 1 : 0),
           dx = side ? Math.floor(lean * 0.7) : 0;
@@ -55,8 +55,11 @@ export function farmer(a: Appearance, idleOnly = false, thumbnail = false) {
         }
         oval(32, 89, 22, 5, '#38452b44');
         for (const sign of [-1, 1]) {
-          const x = 32 + sign * (side ? 5 + step * 2 : 8),
-            y = 83 + Math.min(0, step * sign * 2);
+          const x = 32 + sign * (side ? 6 + step * 2 : 8),
+            y =
+              83 +
+              Math.min(0, step * sign * 2) +
+              (side ? sign * (back ? 2 : -2) : 0);
           stroke(27 + sign * 6, 65, x - 5, y - 6, 11, ink);
           stroke(
             28 + sign * 6,
@@ -66,13 +69,17 @@ export function farmer(a: Appearance, idleOnly = false, thumbnail = false) {
             9,
             a.bottom === 1 || a.bottom === 6 ? skin[2] : shirt[1],
           );
-          const shoe = a.shoes % 3 === 0 ? boots : trim;
+          if (a.bottom === 7) rect(x - 4, 72, 8, 4, boots[2]);
+          if (a.bottom === 4) rect(x - 6, y - 10, 13, 8, trim[1]);
+          const shoe = [boots, trim, ramps[0], shirt, skin, ramps[3]][a.shoes]!;
           oval(x + 1, y + 2, 7, 5, ink);
           rect(x - 6, y - 5, 12, 9, ink);
           rect(x - 4, y - 4, 8, 7, shoe[1]);
           oval(x + 2, y + 2, 5, 3, shoe[2]);
           rect(x, y, 5, 2, shoe[3]);
           rect(x - 5, y - 5, 10, 2, shoe[2]);
+          rect(x - 5, y + 5, 13, 2, ink);
+          if (a.shoes === 1) rect(x - 5, y + 4, 13, 2, '#ffefcf');
           if (a.shoes > 1)
             rect(
               x - 5,
@@ -85,9 +92,18 @@ export function farmer(a: Appearance, idleOnly = false, thumbnail = false) {
             );
         }
         ctx.translate(dx, dy);
+        if (a.hair === 3) {
+          oval(14 + step, 34, 8, 15, ink);
+          oval(14 + step, 34, 7, 13, hair[1]);
+          rect(10, 20, 8, 4, '#e45338');
+        }
         const outfit = a.dress ? trim : shirt;
         for (const sign of [-1, 1]) {
-          const x = 32 + sign * (15 + a.body),
+          if (side && sign === -1) continue;
+          const x =
+              32 +
+              sign * (side ? 12 : 15 + 2 * a.body) -
+              (side ? 2 * step * sign : 0),
             y = 59 + step * sign - lean;
           stroke(x - 4, 49, x - 4, y, 9, ink);
           stroke(x - 3, 50, x - 3, y, 7, skin[2]);
@@ -118,13 +134,22 @@ export function farmer(a: Appearance, idleOnly = false, thumbnail = false) {
           rect(21, 64, 22, 4, boots[1]);
           rect(29, 64, 6, 4, '#ffca60');
         }
-        for (const x of [23, 38]) {
-          rect(x, 47, 4, 16, shirt[0]);
-          rect(x + 1, 48, 2, 13, shirt[1]);
-          rect(x + 1, 55, 2, 2, '#ffe18c');
+        if (!a.dress && [0, 5].includes(a.top)) {
+          const bib = ramps[8]!;
+          rect(20, 56, 24, 10, bib[0]);
+          rect(21, 57, 21, 8, bib[1]);
+          rect(22, 57, 17, 3, bib[2]);
+          for (const x of [23, 38]) {
+            rect(x, 47, 4, 16, shirt[0]);
+            rect(x + 1, 48, 2, 13, shirt[1]);
+            rect(x + 1, 55, 2, 2, '#ffe18c');
+          }
+          rect(28, 58, 9, 5, shirt[1]);
+          rect(28, 58, 9, 1, shirt[3]);
         }
-        rect(28, 58, 9, 5, shirt[1]);
-        rect(28, 58, 9, 1, shirt[3]);
+        if (!a.dress && a.top === 9) {
+          for (const y of [52, 57, 62]) rect(31, y, 2, 2, '#ffdf7b');
+        }
         if (!a.dress && a.top >= 3) {
           if (a.top === 3) {
             stroke(28, 56, 34, 51, 3, '#69a645');
@@ -149,14 +174,42 @@ export function farmer(a: Appearance, idleOnly = false, thumbnail = false) {
         }
         if (a.dress) {
           rect(21, 58, 22, 3, shirt[1]);
-          for (let j = 0; j < a.dress; j++)
-            rect(20 + j * 4, 65 + (j % 2) * 2, 3, 3, shirt[3]);
+          const lace = [
+            '',
+            '#fff2bf',
+            '#ffb4ab',
+            '#a9e9e3',
+            '#ffe378',
+            '#fd8e55',
+            '#b0d2fc',
+          ][a.dress]!;
+          for (let x = 18; x < 47; x += 5) {
+            const y = 65 + Math.round(2 * Math.sin(x * a.dress));
+            rect(x, y, 3, 3, lace);
+            if (a.dress % 2 === 0) rect(x + 1, 61, 1, 9, shirt[1]);
+          }
+          rect(17, 70, 30, 2, lace);
+          rect(32, 55, 6, 5, lace);
         }
-        if (a.bottom === 4 || a.bottom === 5 || a.bottom === 7)
-          for (const x of [19, 35])
-            rect(x, 74, 12, 3, a.bottom === 5 ? shirt[3] : trim[1]);
-        if ((a.accessory === 3 && back) || (a.accessory === 5 && !back))
-          oval(32, 58, 12, 12, trim[2]);
+        if (a.bottom === 3 && !a.dress) {
+          rect(15, 68, 34, 9, shirt[0]);
+          rect(17, 68, 30, 7, shirt[1]);
+          rect(17, 73, 30, 2, trim[3]);
+        }
+        if ((a.accessory === 3 && back) || (a.accessory === 5 && !back)) {
+          rect(21, 48, 22, 22, ink);
+          rect(23, 49, 18, 19, back ? boots[2] : trim[3]);
+          rect(26, 58, 12, 7, back ? boots[1] : trim[2]);
+          rect(28, 58, 7, 2, '#ffe4a8');
+        }
+        if (side) {
+          const x = 18 + step * 2;
+          stroke(15, 50, x - 4, 60, 10, ink);
+          stroke(16, 50, x - 3, 60, 8, outfit[1]);
+          rect(17, 51, 6, 5, outfit[3]);
+          oval(x, 64, 5, 5, ink);
+          oval(x, 64, 4, 4, a.accessory === 4 ? boots[2] : skin[2]);
+        }
         oval(32, 46, 13, 4, ink);
         oval(32, 46, 12, 3, '#d74530');
         rect(21, 44, 19, 2, '#ff9053');
@@ -167,34 +220,50 @@ export function farmer(a: Appearance, idleOnly = false, thumbnail = false) {
         }
         if (a.accessory === 3 && !back)
           for (const x of [17, 44]) rect(x, 48, 4, 13, boots[1]);
-        oval(32, 30, 19, 17, ink);
-        oval(32, 32, 17, 14, skin[0]);
-        oval(32, 31, 16, 13, skin[2]);
-        oval(28, 30, 11, 10, skin[3]);
+        // Three-quarter face with stepped jaw, shaded temples and catchlights.
+        oval(32, 30, 18, 17, ink);
+        oval(32, 31, 16, 15, skin[1]);
+        oval(32, 31, 15, 14, skin[2]);
+        oval(30, 30, 13, 12, skin[3]);
         if (!back) {
-          for (const x of side ? [42] : [24, 40]) {
-            oval(x, 34, 2, f === 5 && row === 0 ? 0 : 3, ink);
-            if (f !== 5 || row !== 0) rect(x - 1, 32, 2, 2, '#fff5cf');
-            rect(x - 3, 28, 6, 1, hair[0]);
-            rect(x - 3, 38, 6, 2, '#eb8863');
+          const shift = side ? 5 : 0;
+          for (const x of side ? [29, 44] : [24, 40]) {
+            rect(x - 3, 28, 6, 2, hair[0]);
+            if (f === 5 && row === 0) rect(x - 2, 35, 5, 2, ink);
+            else {
+              rect(x - 3, 32, 6, 6, skin[1]);
+              rect(x - 2, 30, 5, 8, ink);
+              rect(x - 1, 35, 3, 2, '#785042');
+              rect(x - 1, 31, 2, 2, '#fffadc');
+            }
+            rect(x - 3, 38, 6, 2, a.skin < 5 ? '#ed9071' : '#ad6047');
+            rect(x - 4, 38, 2, 1, skin[1]);
             if (a.accessory === 1) {
-              rect(x - 5, 30, 11, 2, ink);
-              rect(x - 5, 37, 11, 1, ink);
-              rect(x - 5, 31, 1, 6, ink);
-              rect(x + 5, 31, 1, 6, ink);
+              rect(x - 6, 30, 12, 2, ink);
+              rect(x - 5, 38, 10, 1, ink);
+              rect(x - 6, 31, 2, 7, ink);
+              rect(x + 4, 31, 2, 7, ink);
+              rect(x - 4, 32, 2, 2, '#fffce0');
+              rect(29 + shift, 32, 5, 2, ink);
             }
           }
-          rect(side ? 44 : 30, 41, 4, 1, ink);
+          rect(31 + shift, 36, 3, 2, skin[1]);
+          rect(30 + shift, 41, 5, 1, '#843d38');
+          rect(35 + shift, 40, 1, 1, '#843d38');
+          oval(side ? 17 : 15, 35, 4, 5, ink);
+          oval(side ? 18 : 16, 35, 3, 4, skin[2]);
         }
         if (a.hair !== 7) {
-          oval(31, back ? 30 : 21, 20, back ? 16 : 10, ink);
-          oval(31, back ? 29 : 21, 18, back ? 15 : 9, hair[1]);
-          for (let i = 0; i < 7; i++) {
-            const x = 15 + i * 5,
-              y = 23 + ((i * 5 + a.hair) % 4);
-            oval(x, y, 4, 4, hair[0]);
-            oval(x, y - 2, 4, 4, hair[1]);
-            rect(x - 2, y - 4, 4, 2, hair[2]);
+          oval(31, back ? 29 : 20, 20, back ? 17 : 12, ink);
+          oval(31, back ? 28 : 20, 18, back ? 16 : 11, hair[1]);
+          for (let i = 0; i < 8; i++) {
+            const x = 12 + i * 5;
+            const y = back
+              ? 37 + Math.round(4 * Math.sin(i * 0.46))
+              : 19 + [7, 4, 2, 0, 3, 1, 0, 3][i]!;
+            stroke(x + 2, 16, x - 2, y, 5, hair[0]);
+            stroke(x + 3, 14, x, y - 2, 4, hair[1]);
+            rect(x + 1, 17 + (i % 3), 3, 3, hair[2]);
           }
           if (a.hair === 4 || a.hair === 8) {
             const x = a.hair === 4 ? 32 : 22;
@@ -222,7 +291,7 @@ export function farmer(a: Appearance, idleOnly = false, thumbnail = false) {
                 hair[1],
               );
           }
-          for (const x of side ? [17, 21] : [15, 49]) {
+          for (const x of side ? [14, 18] : [14, 50]) {
             const length =
               [1, 10, 8, 4, 1, 3, 2, 0, 1, 2, 5, 8, 2, 9][a.hair] ?? 1;
             if ((a.hair === 2 || a.hair === 3) && x === 49) continue;
@@ -238,41 +307,77 @@ export function farmer(a: Appearance, idleOnly = false, thumbnail = false) {
             }
           }
         }
-        if (a.hat) {
-          const straw = [1, 6, 7, 8].includes(a.hat),
-            rim = straw ? ramps[10]! : trim,
-            w = a.hat === 7 ? 29 : a.hat === 5 ? 20 : 26;
-          oval(32, 21, w, 7, ink);
-          oval(32, 20, w - 1, 6, rim[2]);
-          oval(31, 19, w - 3, 5, rim[3]);
-          oval(32, 15, 17, 12, ink);
-          oval(32, 15, 15, 11, rim[2]);
-          oval(29, 11, 12, 6, rim[3]);
-          for (let j = 0; j < 4; j++)
-            for (let i = 0; i < 7; i++)
-              rect(20 + i * 3 + (j % 2), 9 + j * 2, 2, 1, rim[2]);
-          oval(32, 18, 16, 4, '#8a3831');
-          oval(32, 16, 16, 4, '#e25730');
-          oval(32, 14, 15, 3, rim[2]);
-          oval(19, 17, 4, 4, '#b63731');
-          oval(18, 16, 3, 3, '#fb5034');
-          rect(17, 14, 2, 2, '#ffde8b');
-          stroke(19, 12, 23, 10, 2, '#43874a');
-        }
-        if (a.hat === 6)
-          for (const x of [21, 29, 37, 45]) {
-            oval(x, 18, 3, 3, '#fff2da');
-            rect(x, 17, 2, 2, '#f29c36');
+        if (back && a.hair !== 7) {
+          for (let j = 0; j < 6; j++) {
+            const x = 17 + 5 * j;
+            stroke(x, 22, x - 2, 34 + (j % 3), 3, hair[2]);
           }
-        if (a.hat === 8) rect(20, 3, 24, 10, boots[1]);
-        if ([2, 3, 4].includes(a.hat))
-          rect(
-            19,
-            14,
-            26,
-            5,
-            a.hat === 2 ? shirt[2] : a.hat === 3 ? boots[2] : trim[1],
-          );
+        }
+        if (a.hat) {
+          const kind = a.hat;
+          const straw = [1, 6, 7, 8].includes(kind);
+          const cloth = kind === 4 ? ramps[6]! : kind === 5 ? trim : shirt;
+          const w = kind === 7 ? 30 : kind === 3 ? 25 : straw ? 27 : 20;
+          oval(32, 21, w, 6, ink);
+          oval(32, 20, w - 2, 5, straw ? '#b56931' : cloth[1]);
+          oval(31, 19, w - 3, 4, straw ? '#f8bf55' : cloth[2]);
+          if (kind === 2 && !back) {
+            oval(side ? 48 : 32, 22, 14, 4, ink);
+            oval(side ? 47 : 32, 21, 14, 3, cloth[2]);
+          }
+          if (kind === 4) {
+            stroke(14, 18, 6, 33, 5, cloth[1]);
+            stroke(13, 20, 10, 39, 4, cloth[2]);
+          }
+          if (kind === 5) {
+            oval(33, 6, 6, 6, ink);
+            oval(33, 6, 5, 5, cloth[3]);
+          }
+          const top = kind === 8 ? 2 : kind === 5 ? 7 : 5;
+          for (let y = top; y < 21; y++) {
+            const k = y - top;
+            const width =
+              kind === 8
+                ? 15
+                : kind === 3
+                  ? 14 + Math.floor(k / 3)
+                  : ([9, 12, 14, 15, 16, 17][k] ?? 18);
+            rect(32 - width, y, width * 2, 1, ink);
+            if (k < 2) continue;
+            rect(34 - width, y, width * 2 - 4, 1, straw ? '#c98536' : cloth[1]);
+            rect(34 - width, y, width * 2 - 9, 1, straw ? '#ffcc61' : cloth[2]);
+            rect(
+              36 - width,
+              y,
+              Math.min(12, width - 3),
+              1,
+              straw ? '#ffe59a' : cloth[3],
+            );
+          }
+          if (straw)
+            for (let j = 0; j < 3; j++)
+              for (let i = 0; i < 6; i++)
+                rect(20 + i * 4 + (j % 2), 9 + 2 * j, 2, 1, '#db9344');
+          rect(15, 16, 34, 5, straw ? '#942e29' : cloth[0]);
+          rect(15, 16, 30, 3, straw ? '#ec4c32' : cloth[1]);
+          if (kind === 5)
+            for (let x = 15; x < 49; x += 4) rect(x, 16, 2, 6, cloth[3]);
+          if (kind === 3) rect(31, 15, 5, 5, '#ffd474');
+          if (straw && !back) {
+            stroke(16, 15, 12, 10, 3, '#447149');
+            stroke(18, 14, 23, 9, 2, '#749641');
+            for (const x of kind === 6 ? [17, 26, 35, 44] : [17]) {
+              for (const [u, v] of [
+                [0, -3],
+                [0, 3],
+                [-3, 0],
+                [3, 0],
+              ] as const)
+                oval(x + u, 17 + v, 2, 2, '#fff8d6');
+              oval(x, 17, 2, 2, '#ffad29');
+            }
+          }
+        }
         if (row > 1) {
           if (row === 4) {
             oval(49, 65, 10, 8, ink);

@@ -32,19 +32,23 @@ export function Wardrobe({
     [tone, setTone] = useState<'skin' | 'hairColor' | 'primary' | 'secondary'>(
       'skin',
     );
+  const [onlyOwned, filter] = useState(false);
+  const [before, beforeChange] = useState(s.appearance);
   const [name, rename] = useState(s.name),
     [farm, renameFarm] = useState(s.farmName);
-  const save = (patch: Partial<State['appearance']>) =>
+  const save = (patch: Partial<State['appearance']>) => {
+    if (Object.keys(patch).length) beforeChange(s.appearance);
     send({
       type: 'avatar',
       appearance: { ...s.appearance, ...patch },
       name: name.trim() || s.name,
       farmName: farm.trim() || s.farmName,
     });
+  };
   return (
     <div className="studio">
       <div className="dressing">
-        <Portrait s={s} />
+        <Portrait s={s} turn />
         <div className="names">
           <label>
             Fazendeiro
@@ -75,6 +79,15 @@ export function Wardrobe({
         </div>
       </div>
       <div className="studioControls">
+        <div className="atelier">
+          <strong>Paleta</strong>
+          <button
+            disabled={JSON.stringify(before) === JSON.stringify(s.appearance)}
+            onClick={() => save(before)}
+          >
+            Desfazer
+          </button>
+        </div>
         <div className="filters">
           {(['skin', 'hairColor', 'primary', 'secondary'] as const).map(
             (k, i) => (
@@ -112,6 +125,12 @@ export function Wardrobe({
               </button>
             ))}
         </div>
+        <div className="atelier">
+          <strong>Guarda-roupa</strong>
+          <button aria-pressed={onlyOwned} onClick={() => filter(!onlyOwned)}>
+            {onlyOwned ? '✓ ' : ''}Só minhas peças
+          </button>
+        </div>
         <div className="filters">
           {(Object.keys(labels) as Layer[]).map((k) => (
             <button
@@ -129,6 +148,7 @@ export function Wardrobe({
               owned = i < 2 || s.inventory[id],
               conflict =
                 ['top', 'bottom'].includes(layer) && s.appearance.dress > 0;
+            if (onlyOwned && !owned) return null;
             return (
               <button
                 className="slot"
@@ -142,10 +162,16 @@ export function Wardrobe({
               >
                 <Fitting s={s} id={id} />
                 <span>{v}</span>
-                {!owned && (
+                {owned ? (
+                  <small className="owned">
+                    {!conflict && s.appearance[layer] === i
+                      ? '✓ Em uso'
+                      : 'Vestir'}
+                  </small>
+                ) : (
                   <small>
                     <i className="coin" />
-                    {40 + i * 25} · Loja
+                    {40 + i * 25}
                   </small>
                 )}
               </button>

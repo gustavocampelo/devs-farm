@@ -45,6 +45,36 @@ export class Valley extends Phaser.Scene {
   look = '';
   fx!: AsciiFx;
   facing = 2;
+  mirror = false;
+  stride = 0;
+  hover = false;
+  settling = false;
+  marker!: Phaser.GameObjects.Graphics;
+  private face(dx: number, dy: number) {
+    this.facing = dy < 0 ? 0 : 1;
+    this.mirror = dx < 0;
+  }
+  private walkTo(cell: Point) {
+    const s = this.r.state;
+    if (s.tasks.length || this.settling || !this.r.writer) return;
+    // Finish the current edge before turning, even when the player retargets.
+    const next = this.route[0];
+    const path = findPath(
+      next ?? s.position,
+      cell,
+      s.size,
+      s.size,
+      blocked(s),
+      trails(s),
+    );
+    if (!path.length) {
+      this.r.notice = 'Não há passagem até esse espaço.';
+      this.r.emit();
+      return;
+    }
+    this.route = next ? path : path.slice(1);
+    this.moving = this.route.length > 0;
+  }
   last?: Point;
   seen = new Set<string>();
   moving = false;
@@ -100,6 +130,7 @@ export class Valley extends Phaser.Scene {
     this.fx = new AsciiFx(this);
 
     this.plots = this.add.container();
+    this.marker = this.add.graphics();
     this.actor = this.add.container();
     this.pet = this.add
       .sprite(0, 0, 'pet-0')
@@ -115,7 +146,12 @@ export class Valley extends Phaser.Scene {
           ? 1.5
           : 1.25,
     );
-    cam.centerOn(10, 255);
+    if (
+      Math.abs(this.actor.x - 10) > (cam.width / cam.zoom) * 0.42 ||
+      Math.abs(this.actor.y - 255) > (cam.height / cam.zoom) * 0.36
+    )
+      cam.centerOn(this.actor.x, this.actor.y - 16);
+    else cam.centerOn(10, 255);
     this.input.addPointer(1);
     this.input.on(
       'wheel',
@@ -173,16 +209,8 @@ export class Valley extends Phaser.Scene {
             break;
           }
         }
-        if (c.tool === 'walk' && first && !s.tasks.length && !this.moving) {
-          this.route = findPath(
-            s.position,
-            cell,
-            s.size,
-            s.size,
-            blocked(s),
-            trails(s),
-          ).slice(1);
-          this.moving = !!this.route.length;
+        if (c.tool === 'walk' && first) {
+          this.walkTo(cell);
           break;
         }
         if (tile && c.tool !== 'walk' && c.tool !== 'pan')
@@ -206,12 +234,16 @@ export class Valley extends Phaser.Scene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       const world = cam.getWorldPoint(p.x, p.y),
         cell = worldToGrid(world.x, world.y);
+      this.hover = !p.wasTouch;
       this.pointerCell = { x: Math.round(cell.x), y: Math.round(cell.y) };
       if (!p.isDown) return;
       if (this.controls.tool === 'pan' || p.middleButtonDown()) {
         cam.scrollX -= (p.x - p.prevPosition.x) / cam.zoom;
         cam.scrollY -= (p.y - p.prevPosition.y) / cam.zoom;
       } else act(p, false);
+    });
+    this.input.on('gameout', () => {
+      this.hover = false;
     });
     this.input.keyboard?.on('keydown-HOME', () => cam.centerOn(10, 255));
     this.draw();
@@ -310,6 +342,42 @@ export class Valley extends Phaser.Scene {
           })
           .setOrigin(0.5),
       ]);
+    }
+    this.marker.clear();
+    const end = this.route.at(-1);
+    if (
+      end ||
+      (this.hover && this.controls.tool === 'walk' && !this.controls.place)
+    ) {
+      const cell = end ?? this.pointerCell;
+      if (cell.x >= 0 && cell.y >= 0 && cell.x < s.size && cell.y < s.size) {
+        const p = iso(cell.x, cell.y);
+        const pts = [
+          { x: p.x - 28, y: p.y },
+          { x: p.x, y: p.y - 14 },
+          { x: p.x + 28, y: p.y },
+          { x: p.x, y: p.y + 14 },
+        ];
+        const color = end ? 0xffe588 : 0xffffde;
+        this.marker
+          .fillStyle(color, end ? 0.35 : 0.18)
+          .fillPoints(pts, true)
+          .lineStyle(1.5, color, 0.93)
+          .strokePoints(pts, true);
+        if (end) {
+          this.marker.fillStyle(0x32564b, 0.78);
+          for (const q of this.route.slice(0, 32)) {
+            const dot = iso(q.x, q.y);
+            this.marker.fillCircle(dot.x, dot.y, 2);
+          }
+          const y = p.y - 11 + 2 * Math.sin(time / 125);
+          this.marker
+            .fillStyle(0x60412b)
+            .fillTriangle(p.x - 6, y - 6, p.x + 6, y - 6, p.x, y + 1)
+            .fillStyle(color)
+            .fillTriangle(p.x - 4, y - 5, p.x + 4, y - 5, p.x, y - 1);
+        }
+      }
     }
     this.grid.clear();
     const place = this.controls.place;
@@ -458,7 +526,9 @@ export class Valley extends Phaser.Scene {
     }
   }
   refresh(s: State) {
+    this.plots.remove([this.actor, this.pet, this.marker], false);
     this.plots.removeAll(true);
+    this.plots.add([this.marker.setDepth(-1), this.actor, this.pet]);
     this.animals = [];
     const n = 8 + s.house,
       home = iso((n - 1) / 2, (n - 1) / 2);
@@ -526,6 +596,7 @@ export class Valley extends Phaser.Scene {
             .setDepth(99999),
         );
     }
+    const road = trails(s);
     for (const o of s.objects) {
       const item = catalog.find((i) => i.id === o.itemId)!;
       const [w, h] = footprint(o.itemId, o.tier, o.rotation);
@@ -544,13 +615,51 @@ export class Valley extends Phaser.Scene {
             ],
             true,
           );
-        for (let i = 0; i < 6; i++)
-          g.fillStyle(0xb18457).fillRect(
-            p.x + i * 5 - 15,
-            p.y + (i % 3) * 3 - 3,
-            3,
-            1,
-          );
+        // Draw borders only along the outer edges of adjoining path tiles.
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const) {
+          if (road.has(o.x + dx + ',' + (o.y + dy))) continue;
+          for (let i = 0; i < 16; i++) {
+            const t = (i + 0.5) / 16 - 0.5;
+            const edge = iso(o.x + dx * 0.5 + dy * t, o.y + dy * 0.5 + dx * t);
+            const light = dx + dy < 0;
+            g.fillStyle(light ? 0xc78d50 : 0x95613e).fillRect(
+              edge.x - 1,
+              edge.y - 1,
+              2,
+              2,
+            );
+            g.fillStyle(light ? 0xffe297 : 0xcf9351).fillRect(
+              edge.x - 1,
+              edge.y + (light ? 1 : -3),
+              2,
+              2,
+            );
+            if ((i + o.y) % 5 === 0)
+              g.fillStyle(0x90ac45).fillRect(edge.x - 1, edge.y - 1, 2, 2);
+          }
+        }
+        const seed = o.x * 63 + o.y * 43;
+        for (let i = 0; i < 36; i++) {
+          const x = p.x + Math.round(23 * Math.sin(i * 7 + seed));
+          const y =
+            p.y +
+            Math.round(
+              (12 - Math.abs(x - p.x) * 0.5) * Math.cos(i * 13 + seed),
+            );
+          g.fillStyle(i % 2 ? 0xfad98e : 0xd9a764).fillRect(x, y, 2, 1);
+        }
+        for (let i = -1; i <= 1; i++) {
+          const x = p.x + 13 * i + (seed % 5) - 2,
+            y = p.y + (((i + 2 + seed) % 3) - 1) * 4;
+          g.fillStyle(0xba7848).fillRoundedRect(x - 5, y - 2, 10, 6, 2);
+          g.fillStyle(0xffe2a0).fillRoundedRect(x - 5, y - 3, 10, 5, 2);
+          g.fillStyle(0xe4ae6e).fillRect(x - 3, y - 1, 7, 3);
+        }
         this.plots.add(g.setDepth(-4));
         continue;
       }
@@ -658,14 +767,25 @@ export class Valley extends Phaser.Scene {
       this.dirty = key;
     }
     this.surroundings(s, time);
+    if (
+      this.actor.depth !== this.actor.y + 0.1 ||
+      this.pet.depth !== this.pet.y
+    ) {
+      this.actor.setDepth(this.actor.y + 0.1);
+      this.pet.setDepth(this.pet.y);
+      this.plots.sort('depth');
+    }
     if (this.route.length) {
       const a = this.actor;
       const view = this.cameras.main;
-      if (
-        Math.abs(a.x - view.midPoint.x) > (view.width / view.zoom) * 0.36 ||
-        Math.abs(a.y - view.midPoint.y) > (view.height / view.zoom) * 0.32
-      )
-        view.centerOn(a.x, a.y);
+      const ease = 1 - Math.exp(-delta / 85);
+      const overflow = (v: number, limit: number) =>
+        v - Phaser.Math.Clamp(v, -limit, limit);
+      view.scrollX +=
+        overflow(a.x - view.midPoint.x, (view.width / view.zoom) * 0.24) * ease;
+      view.scrollY +=
+        overflow(a.y - 18 - view.midPoint.y, (view.height / view.zoom) * 0.21) *
+        ease;
     }
     const look = JSON.stringify(s.appearance);
     if (look !== this.look) {
@@ -680,14 +800,14 @@ export class Valley extends Phaser.Scene {
           frameHeight: 96,
         });
       this.actor.add(
-        this.add.sprite(0, 3, 'farmer').setScale(0.5).setOrigin(0.5, 1),
+        this.add.sprite(0, 4, 'farmer').setScale(0.68).setOrigin(0.5, 1),
       );
     }
     if (t?.status === 'executing') {
       const target = targetPoint(s, t);
       if (target) {
         const p = iso(target.x, target.y);
-        this.facing = p.x < this.actor.x ? 3 : 1;
+        this.face(p.x - this.actor.x, p.y - this.actor.y);
       }
     }
     const row = this.route.length
@@ -699,9 +819,15 @@ export class Valley extends Phaser.Scene {
           )
         : 0;
     for (const layer of this.actor.list as Phaser.GameObjects.Sprite[])
-      layer.setFrame(
-        row * 24 + this.facing * 6 + (Math.floor(time / (row ? 115 : 240)) % 6),
-      );
+      layer
+        .setFlipX(this.mirror)
+        .setFrame(
+          row * 24 +
+            this.facing * 6 +
+            (row === 1
+              ? Math.floor((this.stride * 3) / Math.hypot(32, 16)) % 6
+              : Math.floor(time / (row ? 115 : 240)) % 6),
+        );
     this.pet.setVisible(!!s.pet);
     if (s.pet) {
       const p = this.trail[0] ?? { x: this.actor.x - 20, y: this.actor.y + 8 };
@@ -709,7 +835,13 @@ export class Valley extends Phaser.Scene {
         .setTexture(s.pet, Math.floor(time / 140) % 6)
         .setPosition(p.x, p.y);
     }
-    if (this.busy || s.paused || !this.r.writer) return;
+    if (
+      this.busy ||
+      this.settling ||
+      (s.paused && !this.moving) ||
+      !this.r.writer
+    )
+      return;
     if (!this.moving && (t?.id ?? '') !== this.active) {
       if (this.route.length) {
         const back = iso(s.position.x, s.position.y);
@@ -734,8 +866,9 @@ export class Valley extends Phaser.Scene {
         dx = p.x - this.actor.x,
         dy = p.y - this.actor.y,
         d = Math.hypot(dx, dy),
-        step = Math.min(50, delta) * 0.12;
-      this.facing = dx < 0 ? 3 : 1;
+        step = Math.min(60, delta) * 0.156;
+      this.face(dx, dy);
+      this.stride += Math.min(d, step);
       this.trail.push({ x: this.actor.x, y: this.actor.y });
       if (this.trail.length > 16) this.trail.shift();
       if (d <= step) {
@@ -743,9 +876,17 @@ export class Valley extends Phaser.Scene {
         this.route.shift();
         if (!this.route.length && this.moving) {
           this.moving = false;
+          this.settling = true;
           void this.r
             .dispatch({ type: 'position', position: goal })
-            .catch(() => {});
+            .catch(() => {
+              const saved = this.r.state.position,
+                p = iso(saved.x, saved.y);
+              this.actor.setPosition(p.x, p.y);
+            })
+            .finally(() => {
+              this.settling = false;
+            });
         }
       } else
         this.actor.setPosition(

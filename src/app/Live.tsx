@@ -67,7 +67,7 @@ function Field({ r }: { r: Runtime }) {
   const host = useRef<HTMLDivElement>(null),
     [, tick] = useState(0),
     [menu, open] = useState(r.state.tutorial ? '' : 'Tutorial'),
-    [tool, select] = useState<Controls['tool']>('plow');
+    [tool, select] = useState<Controls['tool']>('walk');
   const [leaving, setLeaving] = useState(false);
   const [exitError, setExitError] = useState('');
   const exitFrom = useRef('');
@@ -130,7 +130,7 @@ function Field({ r }: { r: Runtime }) {
     return () => el.removeEventListener('keydown', trap);
   }, [menu]);
   const controls = useRef<Controls>({
-    tool: 'plow',
+    tool: 'walk',
     seed: 'radish',
     open,
     focus: (id) => {
@@ -144,9 +144,10 @@ function Field({ r }: { r: Runtime }) {
       );
     },
     placed: () => {
+      const next = controls.current.place?.itemId === 'plot' ? 'plow' : 'walk';
       controls.current.place = undefined;
-      controls.current.tool = 'plow';
-      select('plow');
+      controls.current.tool = next;
+      select(next);
       tick((n) => n + 1);
     },
   });
