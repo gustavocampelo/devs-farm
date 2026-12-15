@@ -1,3 +1,4 @@
+import { logout } from '../services/auth';
 import { Wardrobe, Settings, Atlas } from './FieldMenus';
 import { Art } from './Art';
 import { Stock } from './Stock';
@@ -67,6 +68,32 @@ function Field({ r }: { r: Runtime }) {
     [, tick] = useState(0),
     [menu, open] = useState(r.state.tutorial ? '' : 'Tutorial'),
     [tool, select] = useState<Controls['tool']>('plow');
+  const [leaving, setLeaving] = useState(false);
+  const [exitError, setExitError] = useState('');
+  const exitFrom = useRef('');
+  const signingOut = useRef(false);
+  const exit = () => {
+    exitFrom.current = menu;
+    setExitError('');
+    open('Sair');
+  };
+  const leave = async () => {
+    if (signingOut.current) return;
+    signingOut.current = true;
+    setLeaving(true);
+    setExitError('');
+    try {
+      await r.sync();
+      await logout();
+      location.replace(import.meta.env.BASE_URL);
+    } catch {
+      signingOut.current = false;
+      setLeaving(false);
+      setExitError(
+        'Não foi possível sair. Verifique a conexão e tente novamente.',
+      );
+    }
+  };
   const [requested, request] = useState('');
   useEffect(() => {
     if (menu !== 'Loja') request('');
@@ -164,7 +191,7 @@ function Field({ r }: { r: Runtime }) {
             .catch(() => {});
     }, 1000);
     const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && r.state.tutorial) {
+      if (e.key === 'Escape' && r.state.tutorial && !signingOut.current) {
         open('');
         controls.current.placed();
       }
@@ -250,6 +277,15 @@ function Field({ r }: { r: Runtime }) {
             {reserved(s)} reservada · {energy(s, now).value} total
           </small>
         </span>
+        <button
+          type="button"
+          className="signOut"
+          aria-haspopup="dialog"
+          onClick={exit}
+        >
+          <Art id="Sair" />
+          Sair
+        </button>
       </div>
       <div className="zoom" inert={!!menu}>
         {[1, -1].map((d) => (
@@ -338,7 +374,7 @@ function Field({ r }: { r: Runtime }) {
         <div
           className="veil"
           onClick={() => {
-            if (menu !== 'Tutorial') open('');
+            if (menu !== 'Tutorial' && !leaving) open('');
           }}
         >
           <section
@@ -356,7 +392,7 @@ function Field({ r }: { r: Runtime }) {
             <div className="cap">
               <Art id={menu} />
               <b>{menu}</b>
-              {menu !== 'Casa' && menu !== 'Tutorial' && (
+              {menu !== 'Casa' && menu !== 'Sair' && menu !== 'Tutorial' && (
                 <button className="back" onClick={() => open('Casa')}>
                   Casa
                 </button>
@@ -364,22 +400,51 @@ function Field({ r }: { r: Runtime }) {
               <button
                 hidden={menu === 'Tutorial'}
                 className="dismiss"
+                disabled={leaving}
                 aria-label="Fechar"
                 onClick={() => open('')}
               >
                 Fechar ×
               </button>
             </div>
-            {r.notice && menu !== 'Mochila' && menu !== 'Loja' && (
-              <button
-                onClick={() => {
-                  r.notice = '';
-                  r.emit();
-                }}
-              >
-                {r.notice} ×
-              </button>
+            {menu === 'Sair' && (
+              <div className="exitPrompt">
+                <h2>Sair da fazenda?</h2>
+                <p>
+                  Você vai encerrar a sessão neste dispositivo. Entre com a
+                  mesma conta para continuar.
+                </p>
+                {exitError && <p role="alert">{exitError}</p>}
+                <div className="tabs">
+                  <button
+                    disabled={leaving}
+                    onClick={() => open(exitFrom.current)}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    className="signOut"
+                    disabled={leaving}
+                    onClick={() => void leave()}
+                  >
+                    {leaving ? 'Saindo…' : 'Confirmar saída'}
+                  </button>
+                </div>
+              </div>
             )}
+            {r.notice &&
+              menu !== 'Sair' &&
+              menu !== 'Mochila' &&
+              menu !== 'Loja' && (
+                <button
+                  onClick={() => {
+                    r.notice = '';
+                    r.emit();
+                  }}
+                >
+                  {r.notice} ×
+                </button>
+              )}
             {menu === 'Tutorial' && (
               <Guide
                 finish={() => {
@@ -623,7 +688,7 @@ function Field({ r }: { r: Runtime }) {
                 ))}
               </>
             )}
-            {menu === 'Opções' && <Settings r={r} />}{' '}
+            {menu === 'Opções' && <Settings r={r} exit={exit} />}{' '}
           </section>
         </div>
       )}

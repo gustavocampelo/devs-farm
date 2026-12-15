@@ -968,3 +968,72 @@
     max-width: 24%;
   }
 }
+
+.live button.signOut {
+  background: linear-gradient(#c75936, #9e3624);
+  color: #fff4d7;
+  border-color: #592e22;
+  box-shadow:
+    inset 0 2px #ec9064,
+    inset 0 -3px #812a20,
+    0 3px #582f25;
+}
+.live button.signOut:hover {
+  background: #bb4525;
+}
+.live .summary .signOut {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 48px;
+}
+.live .signOut .pixel {
+  width: 24px;
+  height: 24px;
+}
+.live .summary strong {
+  display: block;
+  max-width: 28vw;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.live .veil section[data-menu='Sair'] {
+  width: min(390px, 100%);
+}
+.exitPrompt {
+  text-align: center;
+  padding: 4px 8px 8px;
+}
+.exitPrompt h2 {
+  font-size: 20px;
+  color: #225343;
+  margin: 6px;
+}
+.exitPrompt p {
+  line-height: 1.4;
+}
+.exitPrompt [role='alert'] {
+  color: #8b2718;
+}
+@media (max-width: 720px) {
+  .live .summary .signOut {
+    flex-direction: column;
+    gap: 0;
+    padding: 3px;
+    font-size: 11px;
+  }
+  .live .summary .signOut .pixel {
+    width: 21px;
+    height: 21px;
+  }
+  .live .summary strong {
+    max-width: 23vw;
+  }
+  .live .summary span {
+    min-width: 0;
+  }
+}

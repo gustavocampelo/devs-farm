@@ -45,6 +45,9 @@ export async function login(): Promise<string | undefined> {
   if (error) throw error;
 }
 export async function logout() {
-  if (supabase) await supabase.auth.signOut({ scope: 'local' });
+  if (!mock && supabase) {
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+  }
   await rememberUser();
 }

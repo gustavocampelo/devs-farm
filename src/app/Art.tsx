@@ -2,6 +2,11 @@ import { catalog, trees } from '../content/catalog';
 import { cultures } from '../content/cultures';
 const base = import.meta.env.BASE_URL;
 const motifs: Record<string, string[]> = {
+  Sair: [
+    'M2 2H15V7H11V6H6V18H11V17H15V22H2Z M9 9H16V5L24 12L16 19V15H9Z',
+    'M4 4H13V5H5V19H13V20H4Z',
+    'M10 11H18V9L22 12L18 15V13H10Z',
+  ],
   Mochila: [
     'M8 2h8v3h3v3h2v5h2v8h-4v2H5v-2H1v-8h2V8h2V5h3z',
     'M10 4h4v2h-4zM5 8h14v12H5zM2 15h2v5H2zm18 0h2v5h-2z',
@@ -148,6 +153,7 @@ export function Art({ id }: { id: string }) {
   const name = groups[key] ?? key;
   if (!motifs[name] && entry) return image('assets/' + entry.sprite);
   const colors: Record<string, string[]> = {
+    Sair: ['#ffd06d', '#fff4cb'],
     Mochila: ['#8f4429', '#dc7734', '#ffd67c', '#5b3629'],
     Loja: ['#d19049', '#dc4934', '#fff1c2', '#396064'],
     Missões: ['#b37943', '#ffe8a7', '#996039', '#d24b33'],

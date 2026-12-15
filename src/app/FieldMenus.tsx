@@ -8,7 +8,7 @@ import { footprint } from '../domain/landscape';
 import { trees, pens } from '../content/catalog';
 import { gridToWorld } from '../game/rendering/isometric';
 import type { Runtime } from '../sync/runtime';
-import { mock, logout } from '../services/auth';
+import { mock } from '../services/auth';
 const labels: Record<Layer, string> = {
   body: 'Corpo',
   hair: 'Cabelo',
@@ -361,9 +361,8 @@ export function Atlas({
     </div>
   );
 }
-export function Settings({ r }: { r: Runtime }) {
-  const [status, set] = useState(''),
-    [out, confirm] = useState(false);
+export function Settings({ r, exit }: { r: Runtime; exit: () => void }) {
+  const [status, set] = useState('');
   const silent = localStorage.getItem('farm-muted') === 'yes';
   async function sync() {
     set('Sincronizando…');
@@ -437,24 +436,9 @@ export function Settings({ r }: { r: Runtime }) {
         <Art id="Visual" />
         <div>
           <strong>{r.state.name}</strong>
-          <p>{out ? 'Voltar à tela inicial?' : r.state.farmName}</p>
+          <p>{r.state.farmName}</p>
         </div>
-        {out ? (
-          <>
-            <button onClick={() => confirm(false)}>Cancelar</button>
-            <button
-              onClick={() =>
-                void logout()
-                  .then(() => location.assign(import.meta.env.BASE_URL))
-                  .catch(() => set('Falha ao sair.'))
-              }
-            >
-              Confirmar saída
-            </button>
-          </>
-        ) : (
-          <button onClick={() => confirm(true)}>Sair</button>
-        )}
+        <button onClick={exit}>Sair</button>
       </article>
     </div>
   );

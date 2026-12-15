@@ -50,3 +50,33 @@ test('visual, loja, mochila e equipamento preservam a peça selecionada', async 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
+
+for (const width of [320, 1024]) {
+  test(
+    'sair pelo topo e manter a sessão encerrada em ' + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 740 });
+      await page.goto('/');
+      const button = (name: string) =>
+        page.getByRole('button', { name, exact: true });
+      await button('Entrar com o Google').click();
+      await button('Pular tutorial').click();
+      await expect(button('Sair')).toBeInViewport({ ratio: 1 });
+      await button('Sair').click();
+      await button('Cancelar').click();
+      await button('Opções').click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Sair', exact: true })
+        .click();
+      await button('Cancelar').click();
+      await expect(page.getByRole('dialog', { name: 'Opções' })).toBeVisible();
+      await button('Fechar').click();
+      await button('Sair').click();
+      await button('Confirmar saída').click();
+      await expect(button('Entrar com o Google')).toBeVisible();
+      await page.reload();
+      await expect(button('Entrar com o Google')).toBeVisible();
+    },
+  );
+}
