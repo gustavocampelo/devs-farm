@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { currentUser, login } from '../services/auth';
+import { currentUser, login, mock } from '../services/auth';
+import { Live } from './Live';
 import { useUI } from './uiStore';
 import { mountApp, unmountApp } from '../ui/App';
 
@@ -31,13 +32,20 @@ export function App() {
       active = false;
     };
   }, [setError]);
+  if (mock && location.search.includes('preview=1'))
+    return <Live user="preview-local" />;
   if (loading)
     return (
       <main className="loading" role="status">
         Carregando seu cantinho…
       </main>
     );
-  if (user) return <FarmHost />;
+  if (user)
+    return mock && location.search.includes('legacy=1') ? (
+      <FarmHost />
+    ) : (
+      <Live user={user} />
+    );
   async function signIn() {
     setPending(true);
     setError('');
@@ -61,8 +69,8 @@ export function App() {
         </h1>
         <img
           className="mascot"
-          src={`${import.meta.env.BASE_URL}assets/icon-192.png`}
-          alt="Fazendeiro com seu companheiro"
+          src={`${import.meta.env.BASE_URL}valley/cottage.png`}
+          alt="Casa do Vale das Macieiras"
         />
         <p>
           Pequenas sementes.
@@ -77,7 +85,7 @@ export function App() {
           <span aria-hidden="true">G</span>
           {pending ? 'Entrando…' : 'Entrar com o Google'}
         </button>
-        <small>Seu progresso fica salvo na sua conta Google.</small>
+        <small>Use sua conta Google para entrar e sincronizar a fazenda.</small>
         {error && (
           <p role="alert" className="text-red-800">
             {error}
@@ -87,8 +95,8 @@ export function App() {
           <summary>Privacidade e informações</summary>
           <p>
             Login por Google e Supabase. O progresso local pertence à conta
-            reconhecida neste dispositivo. Sincronização remota ainda está em
-            implementação. Sem telemetria.
+            reconhecida neste dispositivo. As ações são sincronizadas quando há
+            internet. Sem telemetria.
           </p>
           <p>
             Jogo independente e original. Não afiliado a nenhum outro jogo ou

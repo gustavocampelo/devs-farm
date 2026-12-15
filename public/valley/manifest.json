@@ -1,0 +1,218 @@
+[
+  {
+    "id": "meadow",
+    "category": "landscape",
+    "width": 768,
+    "height": 768,
+    "frames": 1,
+    "directions": 1,
+    "rows": 1,
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "origin": "original",
+    "license": "Direitos reservados",
+    "source": "scripts/assets/valley.ts",
+    "file": "valley/meadow.png",
+    "status": "in-game"
+  },
+  {
+    "id": "orchard",
+    "category": "landscape",
+    "width": 200,
+    "height": 232,
+    "frames": 1,
+    "directions": 1,
+    "rows": 1,
+    "pivot": [
+      0.5,
+      0.8706896551724138
+    ],
+    "origin": "original",
+    "license": "Direitos reservados",
+    "source": "scripts/assets/valley.ts",
+    "file": "valley/orchard.png",
+    "status": "in-game"
+  },
+  {
+    "id": "rail",
+    "category": "landscape",
+    "width": 80,
+    "height": 80,
+    "frames": 1,
+    "directions": 1,
+    "rows": 1,
+    "pivot": [
+      0.5,
+      0.55
+    ],
+    "origin": "original",
+    "license": "Direitos reservados",
+    "source": "scripts/assets/valley.ts",
+    "file": "valley/rail.png",
+    "status": "in-game"
+  },
+  {
+    "id": "soil0",
+    "category": "field",
+    "width": 128,
+    "height": 80,
+    "frames": 1,
+    "directions": 1,
+    "rows": 1,
+    "pivot": [
+      0.5,
+      0.425
+    ],
+    "origin": "original",
+    "license": "Direitos reservados",
+    "source": "scripts/assets/valley.ts",
+    "file": "valley/soil0.png",
+    "status": "in-game"
+  },
+  {
+    "id": "soil1",
+    "category": "field",
+    "width": 128,
+    "height": 80,
+    "frames": 1,
+    "directions": 1,
+    "rows": 1,
+    "pivot": [
+      0.5,
+      0.425
+    ],
+    "origin": "original",
+    "license": "Direitos reservados",
+    "source": "scripts/assets/valley.ts",
+    "file": "valley/soil1.png",
+    "status": "in-game"
+  },
+  {
+    "id": "soil2",
+    "category": "field",
+    "width": 128,
+    "height": 80,
+    "frames": 1,
+    "directions": 1,
+    "rows": 1,
+    "pivot": [
+      0.5,
+      0.425
+    ],
+    "origin": "original",
+    "license": "Direitos reservados",
+    "source": "scripts/assets/valley.ts",
+    "file": "valley/soil2.png",
+    "status": "in-game"
+  },
+  {
+    "id": "cottage",
+    "category": "landscape",
+    "width": 416,
+    "height": 352,
+    "frames": 1,
+    "directions": 1,
+    "rows": 1,
+    "pivot": [
+      0.5,
+      0.7102272727272727
+    ],
+    "origin": "original",
+    "license": "Direitos reservados",
+    "source": "scripts/assets/valley.ts",
+    "file": "valley/cottage.png",
+    "status": "in-game"
+  },
+  {
+    "id": "pool",
+    "category": "landscape",
+    "width": 344,
+    "height": 208,
+    "frames": 1,
+    "directions": 1,
+    "rows": 1,
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "origin": "original",
+    "license": "Direitos reservados",
+    "source": "scripts/assets/valley.ts",
+    "file": "valley/pool.png",
+    "status": "in-game"
+  },
+  {
+    "id": "cedar",
+    "category": "landscape",
+    "width": 200,
+    "height": 232,
+    "frames": 1,
+    "directions": 1,
+    "rows": 1,
+    "pivot": [
+      0.5,
+      0.8706896551724138
+    ],
+    "origin": "original",
+    "license": "Direitos reservados",
+    "source": "scripts/assets/valley.ts",
+    "file": "valley/cedar.png",
+    "status": "in-game"
+  },
+  {
+    "id": "blossom",
+    "category": "landscape",
+    "width": 200,
+    "height": 232,
+    "frames": 1,
+    "directions": 1,
+    "rows": 1,
+    "pivot": [
+      0.5,
+      0.8706896551724138
+    ],
+    "origin": "original",
+    "license": "Direitos reservados",
+    "source": "scripts/assets/valley.ts",
+    "file": "valley/blossom.png",
+    "status": "in-game"
+  },
+  {
+    "id": "harvest",
+    "category": "crops",
+    "width": 384,
+    "height": 1536,
+    "frames": 6,
+    "directions": 1,
+    "rows": 24,
+    "pivot": [
+      0.5,
+      0.859375
+    ],
+    "origin": "original",
+    "license": "Direitos reservados",
+    "source": "scripts/assets/valley.ts",
+    "file": "valley/harvest.png",
+    "status": "in-game"
+  },
+  {
+    "id": "farmer",
+    "category": "character",
+    "width": 1536,
+    "height": 768,
+    "frames": 6,
+    "directions": 4,
+    "rows": 8,
+    "pivot": [
+      0.5,
+      0.9375
+    ],
+    "origin": "original",
+    "license": "Direitos reservados",
+    "source": "src/game/farmer.ts",
+    "file": "canvas:farmer",
+    "status": "in-game"
+  }
+]

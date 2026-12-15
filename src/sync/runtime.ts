@@ -1,0 +1,447 @@
+import Dexie, { type Table } from 'dexie';
+import { apply, fresh } from '../domain/engine';
+import {
+  stateSchema,
+  type State,
+  type Payload,
+  type Envelope,
+} from '../domain/state';
+import { catalog } from '../content/catalog';
+import { mock, supabase } from '../services/auth';
+
+type Local = {
+  userId: string;
+  state: State;
+  confirmed: State;
+  deviceId: string;
+  epoch: number;
+};
+class GameDB extends Dexie {
+  worlds!: Table<Local, string>;
+  commands!: Table<Envelope & { userId: string }, string>;
+  backups!: Table<
+    { id?: number; userId: string; at: number; data: unknown; reason: string },
+    number
+  >;
+  constructor() {
+    super('devs-farm-live');
+    this.version(1).stores({
+      worlds: 'userId',
+      commands: 'id,[userId+sequence],userId',
+      backups: '++id,userId',
+    });
+  }
+}
+export const gameDB = new GameDB();
+type Reply = {
+  state: State;
+  epoch: number;
+  serverTime: number;
+  accepted: string[];
+  rejected?: { id: string; reason: string }[];
+  conflict?: boolean;
+};
+export class Runtime {
+  state: State;
+  confirmed: State;
+  deviceId: string;
+  epoch: number;
+  status = 'Salvo neste dispositivo';
+  notice = '';
+  writer = false;
+  private listeners = new Set<() => void>();
+  private chain = Promise.resolve();
+  private syncing: Promise<void> | undefined;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private retry = 1000;
+  private disposed = false;
+  private unlock: (() => void) | undefined;
+  private offset = 0;
+  private clockBase = Date.now();
+  private monoBase = performance.now();
+  private lease: ReturnType<typeof setInterval> | undefined;
+  private online = () => {
+    void this.sync().catch(() => undefined);
+  };
+  constructor(local: Local) {
+    this.state = local.state;
+    this.confirmed = local.confirmed;
+    this.deviceId = local.deviceId;
+    this.epoch = local.epoch;
+  }
+  static async open(userId: string) {
+    let local = await gameDB.worlds.get(userId);
+    if (local) {
+      local.state = stateSchema.parse(local.state);
+      local.confirmed = stateSchema.parse(local.confirmed);
+      if (local.state.userId !== userId || local.confirmed.userId !== userId)
+        throw new Error('Conta divergente no armazenamento local.');
+    }
+    if (!local) {
+      if (!mock && !navigator.onLine)
+        throw new Error('Conecte para preparar esta conta neste dispositivo.');
+      const state = fresh(userId, Date.now());
+      local = {
+        userId,
+        state,
+        confirmed: state,
+        deviceId: crypto.randomUUID(),
+        epoch: 0,
+      };
+    }
+    const runtime = new Runtime(local);
+    await runtime.acquire();
+    if (!mock && navigator.onLine && runtime.writer) {
+      try {
+        await runtime.activate();
+      } catch (error) {
+        if (!(await gameDB.worlds.get(userId))) {
+          runtime.dispose();
+          throw error;
+        }
+        runtime.notice = 'Conexão indisponível. Progresso local preservado.';
+      }
+    }
+    if (!runtime.writer)
+      runtime.notice =
+        'Outra aba está cuidando desta fazenda. Esta aba está em leitura.';
+    if (runtime.writer) await runtime.save();
+    window.addEventListener('online', runtime.online);
+    window.addEventListener('focus', runtime.online);
+    return runtime;
+  }
+  now() {
+    return Math.max(
+      this.state.lastClock,
+      Math.floor(
+        this.clockBase + (performance.now() - this.monoBase) + this.offset,
+      ),
+    );
+  }
+  subscribe = (callback: () => void) => {
+    this.listeners.add(callback);
+    return () => {
+      this.listeners.delete(callback);
+    };
+  };
+  emit() {
+    for (const l of this.listeners) l();
+  }
+  private async acquire() {
+    if (navigator.locks) {
+      await new Promise<void>((resolve) => {
+        void navigator.locks.request(
+          `devs-farm:${this.state.userId}`,
+          { ifAvailable: true },
+          async (lock) => {
+            this.writer = Boolean(lock);
+            resolve();
+            if (lock)
+              await new Promise<void>((release) => {
+                this.unlock = release;
+              });
+          },
+        );
+      });
+    } else {
+      const key = `devs-farm-writer:${this.state.userId}`,
+        token = crypto.randomUUID();
+      const claim = () => {
+        const raw = localStorage.getItem(key);
+        const prior = raw
+          ? (JSON.parse(raw) as { token: string; at: number })
+          : undefined;
+        if (prior && prior.token !== token && Date.now() - prior.at < 15000) {
+          this.writer = false;
+          return;
+        }
+        localStorage.setItem(key, JSON.stringify({ token, at: Date.now() }));
+        this.writer = true;
+      };
+      claim();
+      this.lease = setInterval(claim, 5000);
+      this.unlock = () => {
+        if (this.writer) localStorage.removeItem(key);
+      };
+    }
+  }
+  private async rpc(
+    name: string,
+    args: Record<string, unknown>,
+  ): Promise<Reply> {
+    if (!supabase) throw new Error('Configuração do servidor ausente.');
+    const { data, error } = await supabase.rpc(name, args);
+    if (error) throw new Error(error.message);
+    const reply = data as Reply;
+    reply.state = stateSchema.parse(reply.state);
+    if (reply.state.userId !== this.state.userId)
+      throw new Error('Resposta de outra conta recusada.');
+    this.offset = reply.serverTime - Date.now();
+    this.clockBase = Date.now();
+    this.monoBase = performance.now();
+    return reply;
+  }
+  private async activate() {
+    const reply = await this.rpc('bootstrap', {
+      p_device: this.deviceId,
+      p_epoch: this.epoch,
+    });
+    this.epoch = reply.epoch;
+    if (
+      reply.conflict ||
+      reply.state.adminRevision !== this.state.adminRevision
+    ) {
+      await this.recover(
+        reply.state,
+        'Outro dispositivo ou edição administrativa. A cópia anterior foi preservada.',
+      );
+    } else {
+      const pending = await this.pending();
+      this.confirmed = reply.state;
+      if (!pending.length) this.state = reply.state;
+      else if (this.state.deviceEpoch !== reply.epoch)
+        await this.recover(reply.state, 'O dispositivo escritor mudou.');
+    }
+    this.state.deviceEpoch = this.epoch;
+    this.status = 'Salvo na conta';
+    if ((await this.pending()).length) this.schedule(250);
+  }
+  private record(): Local {
+    return {
+      userId: this.state.userId,
+      state: this.state,
+      confirmed: this.confirmed,
+      deviceId: this.deviceId,
+      epoch: this.epoch,
+    };
+  }
+  private async save() {
+    await gameDB.worlds.put(this.record());
+  }
+  pending() {
+    return gameDB.commands
+      .where('userId')
+      .equals(this.state.userId)
+      .sortBy('sequence');
+  }
+  async dispatch(payload: Payload): Promise<void> {
+    const premium =
+      payload.type === 'buy' &&
+      catalog.find((i) => i.id === payload.id)?.currency === 'crystals';
+    if (premium && !mock) {
+      if (!navigator.onLine) {
+        this.notice = 'Compras com cristais precisam de conexão.';
+        this.emit();
+        throw new Error(this.notice);
+      }
+      await this.sync();
+      if (this.status !== 'Salvo na conta')
+        throw new Error('Não foi possível confirmar o saldo na conta.');
+    }
+    const operation = this.chain.then(async () => {
+      if (!this.writer || this.disposed)
+        throw new Error('Esta aba não é o dispositivo escritor.');
+      const now = this.now();
+      const next = apply(this.state, payload, now);
+      const command: Envelope & { userId: string } = {
+        id: crypto.randomUUID(),
+        userId: this.state.userId,
+        deviceId: this.deviceId,
+        epoch: this.epoch,
+        sequence: next.sequence,
+        revision: this.state.revision,
+        adminRevision: this.state.adminRevision,
+        contentVersion: 2,
+        protocolVersion: 1,
+        at: now,
+        payload,
+      };
+      if (premium && !mock) {
+        if ((await this.pending()).length)
+          throw new Error('Sincronize as ações antes de comprar.');
+        const { userId, ...envelope } = command;
+        void userId;
+        const reply = await this.rpc('sync_commands', {
+          p_device: this.deviceId,
+          p_epoch: this.epoch,
+          p_commands: [envelope],
+        });
+        if (reply.conflict || !reply.accepted.includes(command.id))
+          throw new Error(
+            'Compra não confirmada. Reabra a fazenda para conferir o saldo.',
+          );
+        this.state = reply.state;
+        this.confirmed = reply.state;
+        await this.save();
+        this.emit();
+        return;
+      }
+      await gameDB.transaction(
+        'rw',
+        gameDB.worlds,
+        gameDB.commands,
+        async () => {
+          await gameDB.commands.put(command);
+          await gameDB.worlds.put({ ...this.record(), state: next });
+        },
+      );
+      this.state = next;
+      this.status = navigator.onLine
+        ? 'Salvo neste dispositivo'
+        : 'Sem conexão';
+      this.emit();
+      this.schedule();
+    });
+    this.chain = operation.catch((error) => {
+      this.notice =
+        error instanceof Error ? error.message : 'Ação não concluída.';
+      this.emit();
+    });
+    await operation;
+  }
+  private schedule(delay = 8000) {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      void this.sync().catch(() => undefined);
+    }, delay);
+  }
+  sync(): Promise<void> {
+    if (this.syncing) return this.syncing;
+    const operation = this.chain.then(() => this.performSync());
+    this.chain = operation.catch(() => undefined);
+    this.syncing = operation.finally(() => {
+      this.syncing = undefined;
+    });
+    return this.syncing;
+  }
+  private async performSync() {
+    if (this.disposed || !this.writer) return;
+    if (mock) {
+      const rows = await this.pending();
+      await gameDB.commands.bulkDelete(rows.map((r) => r.id));
+      this.confirmed = structuredClone(this.state);
+      await this.save();
+      this.status = 'Salvo neste dispositivo';
+      this.emit();
+      return;
+    }
+    if (!navigator.onLine) {
+      this.status = 'Sem conexão';
+      this.emit();
+      return;
+    }
+    this.status = 'Sincronizando';
+    this.emit();
+    try {
+      const batch = (await this.pending()).slice(0, 100);
+      const reply = await this.rpc('sync_commands', {
+        p_device: this.deviceId,
+        p_epoch: this.epoch,
+        p_commands: batch.map(({ userId: _, ...envelope }) => {
+          void _;
+          return envelope;
+        }),
+      });
+      if (reply.conflict) {
+        await this.recover(
+          reply.state,
+          'Uma alteração administrativa ou outro dispositivo mudou a base. Seu progresso anterior foi preservado para exportação.',
+        );
+      } else {
+        await gameDB.transaction(
+          'rw',
+          gameDB.worlds,
+          gameDB.commands,
+          gameDB.backups,
+          async () => {
+            await gameDB.commands.bulkDelete([
+              ...reply.accepted,
+              ...(reply.rejected ?? []).map((r) => r.id),
+            ]);
+            const remaining = await this.pending();
+            let state = reply.state;
+            for (const command of remaining) {
+              try {
+                state = apply(
+                  state,
+                  command.payload,
+                  Math.max(command.at, state.lastClock),
+                );
+              } catch {
+                await gameDB.backups.add({
+                  userId: state.userId,
+                  at: Date.now(),
+                  data: command,
+                  reason: 'Comando não reaplicável após sincronização',
+                });
+                await gameDB.commands.delete(command.id);
+              }
+            }
+            this.state = state;
+            this.confirmed = reply.state;
+            await this.save();
+          },
+        );
+        if (reply.rejected?.length)
+          this.notice = `${reply.rejected.length} ação(ões) corrigida(s): ${reply.rejected[0]!.reason}`;
+      }
+      this.retry = 1000;
+      this.status = 'Salvo na conta';
+      if ((await this.pending()).length) this.schedule(1000);
+    } catch (error) {
+      this.status = 'Salvo neste dispositivo';
+      this.notice =
+        error instanceof Error ? error.message : 'Conexão indisponível';
+      if (/jwt|token|authenticated/i.test(this.notice))
+        this.status = 'Precisa entrar novamente';
+      this.retry = Math.min(60000, this.retry * 2);
+      this.schedule(this.retry + Math.random() * 1000);
+    }
+    this.emit();
+  }
+  private async recover(state: State, reason: string) {
+    await gameDB.transaction(
+      'rw',
+      gameDB.worlds,
+      gameDB.commands,
+      gameDB.backups,
+      async () => {
+        await gameDB.backups.add({
+          userId: this.state.userId,
+          at: Date.now(),
+          data: { state: this.state, commands: await this.pending() },
+          reason,
+        });
+        await gameDB.commands
+          .where('userId')
+          .equals(this.state.userId)
+          .delete();
+        this.state = state;
+        this.confirmed = state;
+        this.epoch = state.deviceEpoch;
+        await this.save();
+      },
+    );
+    this.notice = reason;
+  }
+  async export() {
+    return {
+      state: this.state,
+      confirmed: this.confirmed,
+      pending: await this.pending(),
+      recovery: await gameDB.backups
+        .where('userId')
+        .equals(this.state.userId)
+        .toArray(),
+    };
+  }
+  dispose() {
+    this.disposed = true;
+    this.unlock?.();
+    if (this.lease) clearInterval(this.lease);
+    if (this.timer) clearTimeout(this.timer);
+    window.removeEventListener('online', this.online);
+    window.removeEventListener('focus', this.online);
+    this.listeners.clear();
+  }
+}

@@ -7,3 +7,4 @@ node_modules.pnpm-backup
 test-results
 playwright-report
 public/assets
+public/valley

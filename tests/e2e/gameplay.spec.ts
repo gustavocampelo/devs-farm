@@ -12,7 +12,7 @@ test('login local, personagem, fila, maturidade, colheita e retomada', async ({
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1024, height: 900 });
-  await page.goto('/');
+  await page.goto('/?legacy=1');
   await page.getByRole('button', { name: 'Entrar com o Google' }).click();
   await page.getByLabel('Nome do personagem').fill('Ari');
   await page.getByLabel('Nome da fazenda').fill('Sítio do Sol');

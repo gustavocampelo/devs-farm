@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
-      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://lupewunywrtkgfkxjfye.supabase.co' }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_obcGb8_B4y99lQS6YcGbNA_y7rb2tSc' }}
       VITE_MOCK_BACKEND: 'false'
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +27,9 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npx playwright install --with-deps chromium
+      - run: npm run test:db
       - run: npm run test:e2e
+      - run: npm run test:offline
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:

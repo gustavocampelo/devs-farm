@@ -1,3 +1,4 @@
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -11,7 +12,41 @@ export default defineConfig(({ command, mode }) => {
   }
   const repository = env.GITHUB_REPOSITORY?.split('/')[1] ?? 'devs-farm';
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      VitePWA({
+        includeManifestIcons: false,
+        registerType: 'prompt',
+        injectRegister: 'auto',
+        manifest: {
+          name: 'Devs Farm',
+          short_name: 'Devs Farm',
+          lang: 'pt-BR',
+          start_url: './',
+          scope: './',
+          display: 'standalone',
+          theme_color: '#183e35',
+          background_color: '#a8cf69',
+          icons: [192, 512].flatMap((size) =>
+            [false, true].map((mask) => ({
+              src: 'assets/icon-' + (mask ? 'maskable-' : '') + size + '.png',
+              sizes: size + 'x' + size,
+              type: 'image/png',
+              purpose: mask ? 'maskable' : 'any',
+            })),
+          ),
+        },
+        workbox: {
+          dontCacheBustURLsMatching: /-[a-zA-Z0-9_]{8}[.](js|css)$/,
+          globPatterns: ['**/*.{js,css,html,png,xml,json,webmanifest}'],
+          maximumFileSizeToCacheInBytes: 5000000,
+          cleanupOutdatedCaches: true,
+          navigateFallback: 'index.html',
+          navigateFallbackDenylist: [/\/auth\/v1\//],
+        },
+      }),
+    ],
     base: command === 'serve' ? '/' : (env.VITE_BASE_PATH ?? `/${repository}/`),
     build: {
       sourcemap: false,
