@@ -6,8 +6,9 @@ const user = crypto.randomUUID(),
   device = crypto.randomUUID();
 try {
   await db.exec(
-    `create role anon; create role authenticated;create schema auth;create table auth.users(id uuid primary key);insert into auth.users values('${user}');create function auth.uid() returns uuid language sql as $$ select '${user}'::uuid $$;`,
+    `create role anon; create role authenticated;create schema auth;create table auth.users(id uuid primary key);insert into auth.users values('${user}');create function auth.uid() returns uuid language sql as $$ select coalesce(nullif(current_setting('test.uid',true),'')::uuid,'${user}'::uuid) $$;`,
   );
+  await db.exec(readFileSync('scripts/test-auth.sql', 'utf8'));
   for (const file of readdirSync('supabase/migrations').sort())
     await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'));
   const sql = async (query, values = []) =>
@@ -140,6 +141,43 @@ try {
   assert.equal(after.state.coins, 1000);
   assert.equal(after.state.crystals, 20);
   assert.equal(after.state.adminRevision, 1);
+  const args = [user, after.state.revision, 145, 10, 2, 100];
+  const save = () => sql('farm_admin_save($1,$2,$3,$4,$5,$6)', args);
+  await db.exec(
+    'reset role; insert into farm.owner_account(user_id,google_subject) select id,id::text from auth.users; set role authenticated',
+  );
+  assert.equal(
+    await sql(
+      "has_function_privilege('anon','public.farm_admin_save(uuid,bigint,bigint,bigint,int,int)','EXECUTE')",
+    ),
+    false,
+  );
+  await db.query("select set_config('test.uid',$1,false)", [
+    crypto.randomUUID(),
+  ]);
+  assert.equal(await sql('farm_admin_allowed()'), false);
+  await assert.rejects(save, { code: '42501' });
+  await assert.rejects(sql("farm_admin_search('owner@example.invalid')"), {
+    code: '42501',
+  });
+  await db.exec('reset test.uid');
+  assert.equal(await sql('farm_admin_allowed()'), true);
+  assert.equal(
+    (await sql("farm_admin_search('owner@example.invalid')"))[0].id,
+    user,
+  );
+  args[5] = 99;
+  await assert.rejects(save, { code: '22023' });
+  args[5] = 100;
+  assert.equal((await save()).coins, 145);
+  await assert.rejects(save, { code: '40001' });
+  await db.exec('reset role');
+  assert.equal(
+    await sql("(select updated->>'crystals' from farm.player_edits)"),
+    '10',
+  );
+  await db.exec('delete from auth.sessions');
+  assert.equal(await sql('farm_admin_allowed()'), false);
   console.log('Postgres OK', state.revision);
 } catch (e) {
   console.error(e.message, e.where, e.position);

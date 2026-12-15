@@ -1,5 +1,6 @@
+import { Options } from './Admin';
 import { logout } from '../services/auth';
-import { Wardrobe, Settings, Atlas } from './FieldMenus';
+import { Wardrobe, Atlas } from './FieldMenus';
 import { Art } from './Art';
 import { Stock } from './Stock';
 import { animalCall, unlockSounds } from '../game/barnSounds';
@@ -70,11 +71,17 @@ function Field({ r }: { r: Runtime }) {
     [tool, select] = useState<Controls['tool']>('walk');
   const [picked, pick] = useState('');
   const [celebrate, showLevel] = useState(0);
+  const lastAdmin = useRef(r.state.adminRevision);
   const lastLevel = useRef(r.state.level);
   useEffect(() => {
-    if (r.state.level > lastLevel.current) showLevel(r.state.level);
+    if (
+      lastAdmin.current === r.state.adminRevision &&
+      r.state.level > lastLevel.current
+    )
+      showLevel(r.state.level);
+    lastAdmin.current = r.state.adminRevision;
     lastLevel.current = r.state.level;
-  }, [r.state.level]);
+  }, [r.state.level, r.state.adminRevision]);
   useEffect(() => {
     if (!celebrate) return;
     const timer = setTimeout(() => showLevel(0), 2400);
@@ -889,7 +896,7 @@ function Field({ r }: { r: Runtime }) {
                 )}
               </>
             )}
-            {menu === 'Opções' && <Settings r={r} exit={exit} />}{' '}
+            {menu === 'Opções' && <Options r={r} exit={exit} />}{' '}
           </section>
         </div>
       )}

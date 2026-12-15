@@ -20,20 +20,50 @@ test('dois navegadores alternam o controle da fazenda e preservam o tutorial', a
     await db.exec(
       `create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);insert into auth.users values('${user}');create function auth.uid() returns uuid language sql as $$ select '${user}'::uuid $$;`,
     );
+    await db.exec(readFileSync('scripts/test-auth.sql', 'utf8'));
     for (const f of readdirSync('supabase/migrations').sort())
       await db.exec(readFileSync('supabase/migrations/' + f, 'utf8'));
-    await db.exec('set role authenticated');
+    await db.exec(
+      'insert into farm.owner_account(user_id,google_subject) select id,id::text from auth.users; set role authenticated',
+    );
     const enter = async (page: Page) => {
       // Substitute just the login adapter. Both clients use the real local queue
       // and the same PostgreSQL procedures in a disposable test database.
       await page.route('**/services/auth.ts*', (route) =>
         route.fulfill({
           contentType: 'text/javascript',
-          body: `export const mock=false,currentUser=async()=>'${user}',login=async()=>{},logout=async()=>{},supabase={rpc:async(name,args)=>({data:await fetch('/rpc/'+name,{method:'POST',body:JSON.stringify(args)}).then(r=>r.json())})}`,
+          body: `export const mock=false,currentUser=async()=>'${user}',login=async()=>{},logout=async()=>{},supabase={auth:{getSession:async()=>({data:{session:{user:{id:'${user}'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async(name,args)=>({data:await fetch('/rpc/'+name,{method:'POST',body:JSON.stringify(args)}).then(r=>r.json())})}`,
         }),
       );
       await page.route('**/rpc/*', async (route) => {
         const args = JSON.parse(route.request().postData()!);
+        const method = route.request().url().split('/').pop()!;
+        const admin: Record<string, string[]> = {
+          farm_admin_allowed: [],
+          farm_admin_search: ['p_query', 'p_offset'],
+          farm_admin_save: [
+            'p_player',
+            'p_revision',
+            'p_coins',
+            'p_crystals',
+            'p_level',
+            'p_xp',
+          ],
+        };
+        const names = admin[method];
+        if (names) {
+          const params = names.map((k) => args[k]);
+          const res = await db.query<{ reply: object }>(
+            'select public.' +
+              method +
+              '(' +
+              names.map((_, i) => '$' + (i + 1)).join(',') +
+              ') as reply',
+            params,
+          );
+          await route.fulfill({ json: res.rows[0]!.reply });
+          return;
+        }
         const bootstrap = route.request().url().endsWith('/bootstrap');
         const query = bootstrap
           ? 'select public.bootstrap($1,$2) as reply'
@@ -79,6 +109,31 @@ test('dois navegadores alternam o controle da fazenda e preservam o tutorial', a
     await btn(pc, 'Visual').click();
     await expect(btn(pc, 'Tom 4')).toHaveAttribute('aria-pressed', 'true');
     await expect(pc.locator('.summary')).toContainText('245 moedas');
+    await btn(pc, 'Fechar').click();
+    for (const p of [pc, mobile]) {
+      p.setDefaultTimeout(10000);
+      await btn(p, 'Opções').click();
+      await p.getByRole('button', { name: /Administração/ }).click();
+      await p.locator('#lookup').fill('owner@example.invalid');
+      await btn(p, 'Buscar').click();
+      await p.locator('.ledgerRow').click();
+      const fields = p.locator('.ledgerGrid input');
+      await expect(fields.first()).toHaveValue(p === pc ? '245' : '321');
+      if (p === pc) {
+        await fields.first().fill('321');
+        await fields.nth(2).fill('2');
+        await expect(fields.last()).toHaveValue('100');
+        await btn(p, 'Revisar alterações').click();
+        await btn(p, 'Confirmar alterações').click();
+        await expect(p.locator('.ledger')).toContainText('Alterações salvas');
+        await expect(p.locator('.summary')).toContainText('321 moedas');
+      }
+      expect(
+        await p
+          .locator('.ledger')
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+    }
   } finally {
     await desktop.close();
     await phone.close();

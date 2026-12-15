@@ -1,0 +1,120 @@
+.live .ledgerDoor,
+.live .ledgerRow {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  padding: 12px 15px;
+  margin-bottom: 12px;
+  color: #fff6d5;
+  background: linear-gradient(#39795b, #225343);
+  border: 2px solid #173f30;
+  box-shadow:
+    inset 0 2px #69a07c,
+    0 3px #183f30;
+}
+.live .ledgerRow {
+  background: #fff7db;
+  color: var(--bark);
+  border-color: #c18544;
+  box-shadow: 0 3px #aa6939;
+  margin: 0;
+}
+.live .ledgerDoor span,
+.live .ledgerRow span {
+  flex: 1;
+  min-width: 0;
+}
+.live .ledgerDoor b,
+.live .ledgerRow b {
+  font-size: 25px;
+}
+.live .ledgerDoor small,
+.ledger small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  margin-top: 4px;
+}
+.ledger {
+  display: grid;
+  gap: 14px;
+  color: var(--bark);
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+  font-variant-numeric: tabular-nums;
+}
+.ledgerBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.ledgerBar strong {
+  font-size: 20px;
+  color: var(--pine);
+}
+.ledger form,
+.ledgerName,
+.ledgerGrid label {
+  background: #fff6da;
+  border: 1px solid #d6995f;
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 0;
+  font-weight: 700;
+}
+.ledger form .ledgerBar {
+  margin-top: 8px;
+}
+.live .ledger input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  background: #fffdf3;
+  border: 2px solid #b87b48;
+  border-radius: 8px;
+  padding: 9px;
+  color: #422d21;
+  font: inherit;
+  font-size: 16px;
+}
+.live .ledger input:focus {
+  outline: 3px solid #488a72;
+}
+.ledgerGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.ledgerGrid input {
+  margin-top: 6px;
+}
+.ledgerEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px 0;
+  text-align: center;
+}
+.live .ledgerEmpty .pixel {
+  width: 64px;
+  height: 64px;
+}
+.ledger [role='status'] {
+  color: var(--pine);
+  font-weight: bold;
+}
+.ledger [role='alert'] {
+  color: #882d16;
+}
+@media (max-width: 400px) {
+  .ledgerGrid label {
+    padding: 7px;
+  }
+  .ledgerBar strong {
+    font-size: 16px;
+  }
+}
