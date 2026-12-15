@@ -1,0 +1,52 @@
+import { test, expect } from '@playwright/test';
+for (const width of [360, 1024]) {
+  test(
+    'compra em lote, filtro, troca de menu e plantio em ' + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 760 });
+      await page.goto('/?preview=1');
+      await page.getByText('Pular tutorial').click();
+      const dialog = page.getByRole('dialog');
+      const btn = (name: string) =>
+        dialog.getByRole('button', { name, exact: true });
+      await page.getByRole('button', { name: 'Loja', exact: true }).click();
+      await dialog.getByLabel('Quantidade', { exact: true }).fill('3');
+      await btn('Comprar 3 · 15 moedas').click();
+      await expect(dialog.getByRole('status')).toContainText('Comprou 3');
+      await btn('Mochila').click();
+      await expect(dialog).toContainText('15 na mochila');
+
+      await dialog.getByLabel('Buscar itens').fill('racao');
+      await expect(dialog.locator('.slot')).toHaveCount(1);
+      await expect(dialog).toContainText('Ração de campo');
+      await dialog.getByLabel('Buscar itens').fill('xpto');
+      await btn('Limpar filtros').click();
+      await dialog.getByLabel('Buscar itens').fill('rabanete');
+      await btn('Plantar Rabanete').click();
+      await expect(dialog).toHaveCount(0);
+      await expect(page.locator('.hint')).toContainText('15 sementes');
+      await page.reload();
+      await expect(page.locator('.summary')).toContainText('235 moedas');
+    },
+  );
+}
+test('visual, loja, mochila e equipamento preservam a peça selecionada', async ({
+  page,
+}) => {
+  await page.goto('/?preview=1');
+  await page.getByText('Pular tutorial').click();
+  await page.getByRole('button', { name: 'Visual', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Tom 3', exact: true }).click();
+  await expect(
+    dialog.getByRole('button', { name: 'Tom 3', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByText('Trança', { exact: true }).click();
+  await expect(dialog.locator('h2')).toHaveText('Trança');
+  await dialog.getByText('Comprar 1 · 90 moedas').click();
+  await dialog.getByRole('button', { name: 'Mochila', exact: true }).click();
+  await dialog.getByText('Vestir', { exact: true }).click();
+  await expect(dialog.getByText('Em uso')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});

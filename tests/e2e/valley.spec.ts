@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
-test('a fila planta e rega antes de recarregar a fazenda', async ({ page }) => {
+test('a fila planta e rega, a mochila vende após a colheita', async ({
+  page,
+}) => {
+  test.setTimeout(60000);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/?preview=1');
   await page.getByText('Pular tutorial').click();
@@ -19,10 +22,25 @@ test('a fila planta e rega antes de recarregar a fazenda', async ({ page }) => {
   await expect(page.getByText('Fila 0', { exact: true })).toBeVisible({
     timeout: 20000,
   });
+  await page.clock.install();
   await page.reload();
   await page.getByText('Mapa', { exact: true }).click();
   await expect(plot).toContainText(/\d+s/);
   await expect(page.locator('.summary')).toContainText('97 / 100');
+  await page.clock.fastForward(301000);
+  await plot.getByText('Colher', { exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('Fila 0', { exact: true })).toBeVisible({
+    timeout: 10000,
+  });
+  await page.getByText('Mochila', { exact: true }).click();
+  await page.getByRole('button', { name: 'Colheita', exact: true }).click();
+  await page.getByText('Vender 1 · 9 moedas').click();
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText(
+    'Vendeu 1',
+  );
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.summary')).toContainText('259 moedas');
 });
 test('toque isométrico seleciona o lote sob o dedo', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

@@ -1,3 +1,4 @@
+import { Art } from './Art';
 import { useEffect, useRef, useState } from 'react';
 import { farmer } from '../game/farmer';
 import {
@@ -84,11 +85,43 @@ export function Guide({ finish }: { finish: () => void }) {
     </div>
   );
 }
+export function Fitting({ s, id }: { s: State; id: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [part, index] = id.slice(9).split('-');
+  const y =
+    part === 'shoes'
+      ? 52
+      : part === 'bottom'
+        ? 39
+        : part === 'top' || part === 'dress'
+          ? 27
+          : 0;
+  const h =
+    part === 'hair' || part === 'hat' ? 62 : y ? Math.min(96 - y, 56) : 96;
+  useEffect(() => {
+    const look = { ...s.appearance, [part!]: Number(index) };
+    if (part === 'hair') look.hat = 0;
+    if (part === 'top' || part === 'bottom') look.dress = 0;
+    const canvas = ref.current!,
+      ctx = canvas.getContext('2d')!;
+    ctx.clearRect(0, 0, 64, h);
+    ctx.drawImage(farmer(look, true, true), 0, -y);
+  }, [s.appearance, part, index, y, h]);
+  return (
+    <canvas
+      aria-hidden
+      className="pixel fitting"
+      ref={ref}
+      width={64}
+      height={h}
+    />
+  );
+}
 export function Portrait({ s }: { s: State }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = ref.current!.getContext('2d')!,
-      atlas = farmer(s.appearance);
+      atlas = farmer(s.appearance, true);
     let f = 0;
     const draw = () => {
       ctx.clearRect(0, 0, 64, 96);
@@ -114,7 +147,8 @@ type Props = {
 export function Home({ s, send, equip, open }: Props) {
   return (
     <>
-      <h3>
+      <h3 className="homeHero">
+        <Art id="Casa" />
         {s.farmName} · {8 + s.house} × {8 + s.house}
       </h3>
       <div className="tabs">
@@ -130,6 +164,7 @@ export function Home({ s, send, equip, open }: Props) {
           'Opções',
         ].map((m) => (
           <button key={m} onClick={() => open(m)}>
+            <Art id={m} />
             {m}
           </button>
         ))}
@@ -148,8 +183,11 @@ export function Home({ s, send, equip, open }: Props) {
         </article>
       )}
       <h3>Construir no campo</h3>
-      <div className="tabs">
-        <button onClick={() => equip('plot')}>Canteiro · 1 × 1</button>
+      <div className="tabs buildList">
+        <button onClick={() => equip('plot')}>
+          <Art id="plot" />
+          Canteiro · 1 × 1
+        </button>
         {['trail', 'pen', 'lake', ...trees, 'coop', 'barn-production'].map(
           (id) => {
             const i = catalog.find((i) => i.id === id)!;
@@ -163,6 +201,7 @@ export function Home({ s, send, equip, open }: Props) {
                 disabled={!s.inventory[id]}
                 onClick={() => equip(id)}
               >
+                <Art id={id} />
                 {i.name} · {width} × {height} ({s.inventory[id] ?? 0})
               </button>
             );
