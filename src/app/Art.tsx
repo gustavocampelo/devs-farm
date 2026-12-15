@@ -1,4 +1,4 @@
-import { catalog, trees } from '../content/catalog';
+import { catalog, trees, decorFrames } from '../content/catalog';
 import { cultures } from '../content/cultures';
 const base = import.meta.env.BASE_URL;
 const motifs: Record<string, string[]> = {
@@ -119,6 +119,23 @@ export function Art({ id }: { id: string }) {
       style={{ filter }}
     />
   );
+  const frame = decorFrames.get(id);
+  if (frame !== undefined)
+    return (
+      <i
+        aria-hidden
+        className="pixel"
+        style={{
+          backgroundImage: 'url(' + base + 'valley/decor.png)',
+          backgroundSize: '1600% 1000%',
+          backgroundPosition:
+            ((frame % 16) * 100) / 15 +
+            '% ' +
+            (Math.floor(frame / 16) * 100) / 9 +
+            '%',
+        }}
+      />
+    );
   if (id === 'Casa') return image('valley/cottage');
   if (id === 'plot') return image('valley/soil1');
   if (id === 'lake') return image('valley/pool');

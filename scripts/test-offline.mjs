@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 const server = await preview({
@@ -28,10 +29,20 @@ try {
   await p
     .getByRole('button', { name: /Entrar com o Google/ })
     .waitFor({ timeout: 5000 });
-  console.log(
-    'Offline shell OK',
-    await p.evaluate(async () => (await fetch('./valley/harvest.png')).status),
+  const files = await p.evaluate(async () =>
+    Promise.all(
+      [
+        'valley/harvest.png',
+        'valley/decor.png',
+        'assets/font.xml',
+        'assets/pet-0.png',
+        'valley/guide0.gif',
+        'assets/barn.png',
+      ].map(async (file) => (await fetch('./' + file)).status),
+    ),
   );
+  assert.ok(files.every((status) => status === 200));
+  console.log('Offline shell OK', files.length);
 } finally {
   await browser.close();
   server.httpServer.close();

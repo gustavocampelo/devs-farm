@@ -1,4 +1,4 @@
-import { trees, pens } from '../content/catalog';
+import { trees, pens, decorFrames } from '../content/catalog';
 import { footprint, occupied } from '../domain/landscape';
 import { AsciiFx } from './fx/AsciiFx';
 import Phaser from 'phaser';
@@ -105,26 +105,18 @@ export class Valley extends Phaser.Scene {
       { frameWidth: 64, frameHeight: 64 },
     );
     this.load.bitmapFont('font', base + 'font.png', base + 'font.xml');
-    for (const id of new Set([
-      ...catalog
-        .filter((i) => !['cosmetic', 'seed'].includes(i.category))
-        .map((i) => i.sprite),
-      'body-0',
-      'body-1',
-      'tools-equipped',
-      'barn',
-      'well',
-      'windmill',
-      'fence',
-    ])) {
-      if (['coop', 'barn-production', 'apiary', 'feed'].includes(id)) continue;
-      if (id.startsWith('pet-'))
-        this.load.spritesheet(id, base + id + '.png', {
+    this.load.spritesheet(
+      'decor',
+      import.meta.env.BASE_URL + 'valley/decor.png',
+      { frameWidth: 64, frameHeight: 64 },
+    );
+    for (const id of ['barn', 'fence']) this.load.image(id, base + id + '.png');
+    for (const item of catalog)
+      if (item.category === 'pet')
+        this.load.spritesheet(item.sprite, base + item.sprite + '.png', {
           frameWidth: 32,
           frameHeight: 32,
         });
-      else this.load.image(id, base + id + '.png');
-    }
   }
   create() {
     this.fx = new AsciiFx(this);
@@ -720,6 +712,9 @@ export class Valley extends Phaser.Scene {
         continue;
       }
       const lake = o.itemId === 'lake';
+      const frame = item.name.startsWith('Árvore')
+        ? undefined
+        : decorFrames.get(o.itemId);
       const img = this.add
         .image(
           p.x,
@@ -734,7 +729,10 @@ export class Valley extends Phaser.Scene {
                 ? 'cedar'
                 : item.category === 'production'
                   ? 'barn'
-                  : item.sprite,
+                  : frame === undefined
+                    ? item.sprite
+                    : 'decor',
+          frame,
         )
         .setOrigin(0.5, lake ? 0.5 : tree >= 0 ? 0.87 : 1)
         .setFlipX(!!o.rotation)

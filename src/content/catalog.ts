@@ -46,6 +46,12 @@ export const fish = [
 export const fishValues = [5, 14, 35, 80, 225, 750];
 export const fruitValues = [2, 5, 10, 20, 45, 100];
 export const pens = ['pen', 'coop', 'barn-production'];
+// Keep the order used by scripts/assets/decor.mjs.
+export const decorFrames = new Map(
+  [...coinItems, ...premiumItems]
+    .filter((i) => i.category === 'decor')
+    .map((item, frame) => [item.id, frame]),
+);
 export const catalog: Product[] = [
   ...[...trees, 'lake', 'trail', 'pen'].map((id, i) => ({
     id,

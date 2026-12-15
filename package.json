@@ -19,7 +19,7 @@
     "check-forbidden": "node scripts/check-forbidden.ts",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run check-forbidden && npm run build",
     "prepare": "husky",
-    "assets": "node scripts/assets/generate.ts && node scripts/assets/valley.ts && node scripts/assets/guide.mjs",
+    "assets": "node scripts/assets/generate.ts && node scripts/assets/valley.ts && node scripts/assets/guide.mjs && node scripts/assets/decor.mjs",
     "assets:check": "node scripts/assets/check.ts && npm run check-forbidden",
     "test:offline": "node scripts/test-offline.mjs",
     "test:db": "node scripts/test-db.mjs"
