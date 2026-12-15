@@ -5,7 +5,7 @@ import { clothing, type Layer } from '../data/cosmetics';
 import { ramps } from '../data/palette';
 import { Art } from './Art';
 import { footprint } from '../domain/landscape';
-import { trees, pens } from '../content/catalog';
+import { trees, pens, catalog, decorFrames } from '../content/catalog';
 import { gridToWorld } from '../game/rendering/isometric';
 import type { Runtime } from '../sync/runtime';
 import { mock } from '../services/auth';
@@ -184,12 +184,40 @@ export function Wardrobe({
 }
 export function Atlas({
   s,
+  selected,
+  inspect,
   go,
 }: {
   s: State;
+  selected?: string;
+  inspect: (id: string) => void;
   go: (x: number, y: number) => void;
 }) {
   const n = s.size;
+  const [zoom, setZoom] = useState(n > 30);
+  const focus =
+    [...s.objects, ...s.tiles].find((o) => o.id === selected) ?? s.position;
+  const units = zoom ? Math.min(14, n) : n;
+  const offset = (v: number) =>
+    Math.min(n - units, Math.max(0, v - Math.floor(units / 2)));
+  const ox = offset(focus.x),
+    oy = offset(focus.y);
+  const box = [
+    ((ox - 0.02 * units) * 100) / n,
+    ((oy - 0.02 * units) * 100) / n,
+    (104 * units) / n,
+    (104 * units) / n,
+  ].join(' ');
+  function tap(x: number, y: number) {
+    if (x < 8 + s.house && y < 8 + s.house) return inspect('home');
+    const object = s.objects.find((o) => {
+      const [w, h] = footprint(o.itemId, o.tier, o.rotation);
+      return x >= o.x && y >= o.y && x < o.x + w && y < o.y + h;
+    });
+    const id = object?.id ?? s.tiles.find((t) => t.x === x && t.y === y)?.id;
+    if (id) return inspect(id);
+    center(x, y);
+  }
   const [cursor, point] = useState<{ x: number; y: number } | null>(null);
   const center = (x: number, y: number) => {
     const p = gridToWorld(x, y);
@@ -198,7 +226,7 @@ export function Atlas({
   return (
     <div className="atlas">
       <svg
-        viewBox="-2 -2 104 104"
+        viewBox={box}
         aria-label="Mapa da propriedade. Use as setas para escolher um espaço e Enter para centralizar."
         role="button"
         tabIndex={0}
@@ -207,7 +235,7 @@ export function Atlas({
           const { x, y } = cursor ?? s.position;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            center(x, y);
+            tap(x, y);
           }
           if (!e.key.startsWith('Arrow')) return;
           e.preventDefault();
@@ -241,25 +269,14 @@ export function Atlas({
         }}
         onClick={(e) => {
           const b = e.currentTarget.getBoundingClientRect();
-          center(
+          const at = (v: number) =>
             Math.max(
               0,
-              Math.min(
-                n - 1,
-                Math.floor(
-                  (n * ((104 * (e.clientX - b.left)) / b.width - 2)) / 100,
-                ),
-              ),
-            ),
-            Math.max(
-              0,
-              Math.min(
-                n - 1,
-                Math.floor(
-                  (n * ((104 * (e.clientY - b.top)) / b.height - 2)) / 100,
-                ),
-              ),
-            ),
+              Math.min(units - 1, Math.floor((v * 1.04 - 0.02) * units)),
+            );
+          tap(
+            ox + at((e.clientX - b.left) / b.width),
+            oy + at((e.clientY - b.top) / b.height),
           );
         }}
       >
@@ -293,7 +310,7 @@ export function Atlas({
               />
             </pattern>
           </defs>
-          {n <= 100 && <rect width={n} height={n} fill="url(#meadow)" />}
+          {units <= 100 && <rect width={n} height={n} fill="url(#meadow)" />}
           <g transform={'scale(' + (8 + s.house) / 40 + ')'}>
             <rect width={40} height={40} fill="#93b952" />
             <path
@@ -318,46 +335,117 @@ export function Atlas({
               y={t.y}
               width={1}
               height={1}
+              stroke={selected === t.id ? '#fff3ad' : '#6d482d'}
+              strokeWidth={selected === t.id ? 0.15 : 0.06}
               fill={t.cropId ? '#407947' : '#ac6336'}
             />
           ))}
           {s.objects.map((o) => {
             const [w, h] = footprint(o.itemId, o.tier, o.rotation);
+            const lake = o.itemId === 'lake',
+              tree = trees.indexOf(o.itemId),
+              pen = pens.includes(o.itemId);
+            const item = catalog.find((i) => i.id === o.itemId);
+            const frame = decorFrames.get(o.itemId);
+            const asset = lake
+              ? 'valley/pool'
+              : tree >= 0
+                ? tree % 2
+                  ? 'valley/blossom'
+                  : 'valley/orchard'
+                : pen
+                  ? 'assets/fence'
+                  : o.itemId === 'trail'
+                    ? ''
+                    : item?.category === 'production'
+                      ? 'assets/barn'
+                      : '';
             return (
-              <rect
-                key={o.id}
-                x={o.x}
-                y={o.y}
-                width={w}
-                height={h}
-                fill={
-                  o.itemId === 'lake'
-                    ? '#329fad'
-                    : trees.includes(o.itemId)
-                      ? '#2f6542'
-                      : pens.includes(o.itemId)
-                        ? '#975128'
-                        : '#f7d592'
-                }
-              />
+              <g key={o.id} transform={'translate(' + o.x + ' ' + o.y + ')'}>
+                <title>
+                  {item?.name} · {o.x + 1}, {o.y + 1}
+                </title>
+                <rect
+                  width={w}
+                  height={h}
+                  rx={lake ? 0.65 : 0.12}
+                  fill={
+                    lake
+                      ? '#76c7cd'
+                      : tree >= 0
+                        ? '#86b84a'
+                        : pen
+                          ? '#e6be79'
+                          : '#f5d38a'
+                  }
+                  stroke={
+                    selected === o.id ? '#fffde1' : pen ? '#9b5b2c' : '#936333'
+                  }
+                  strokeWidth={selected === o.id ? 0.17 : 0.05}
+                />
+                <g
+                  transform={
+                    o.rotation
+                      ? 'translate(' + w + ' 0) scale(-1 1)'
+                      : undefined
+                  }
+                >
+                  {asset && (
+                    <image
+                      href={import.meta.env.BASE_URL + asset + '.png'}
+                      width={w}
+                      height={h}
+                    />
+                  )}
+                  {frame !== undefined && (
+                    <svg
+                      width={w}
+                      height={h}
+                      viewBox={[
+                        (frame % 16) * 64,
+                        Math.floor(frame / 16) * 64,
+                        64,
+                        64,
+                      ].join(' ')}
+                    >
+                      <image
+                        href={import.meta.env.BASE_URL + 'valley/decor.png'}
+                        width={1024}
+                        height={640}
+                      />
+                    </svg>
+                  )}
+                </g>
+                {pen && (
+                  <text
+                    textAnchor="middle"
+                    x={w / 2}
+                    y={h * 0.83}
+                    fontSize={0.72}
+                    fill="#4e2e1d"
+                  >
+                    {(o.male ?? 0) + (o.female ?? 0)}
+                  </text>
+                )}
+              </g>
             );
           })}
         </g>
         <circle
           cx={(100 * (s.position.x + 0.5)) / n}
           cy={(100 * (s.position.y + 0.5)) / n}
-          r="3.5"
+          r={Math.min(3, 45 / n)}
           fill="#194a45"
           stroke="#fff4ce"
-          strokeWidth="1.6"
+          strokeWidth={Math.min(1.2, 19 / n)}
         />
         {cursor && (
           <circle
             cx={(100 * (cursor.x + 0.5)) / n}
             cy={(100 * (cursor.y + 0.5)) / n}
-            r="4"
+            r={58 / n}
             stroke="#802d27"
-            strokeWidth="1.5"
+            strokeWidth={12 / n}
             fill="none"
           />
         )}
@@ -366,7 +454,8 @@ export function Atlas({
       <div>
         <strong>{s.farmName}</strong>
         <p>
-          {n} × {n} espaços · {s.tiles.length} canteiros
+          {n} × {n} espaços · {s.tiles.length}{' '}
+          {s.tiles.length === 1 ? 'canteiro' : 'canteiros'}
         </p>
         <p>
           {cursor
@@ -375,8 +464,16 @@ export function Atlas({
               ', ' +
               (cursor.y + 1) +
               ' · Enter para centralizar'
-            : 'Toque no mapa para levar a câmera até lá.'}
+            : 'Toque em um item para editar ou na grama para ir até lá.'}
         </p>
+        <div className="keymap">
+          <span>● Você</span>
+          <span>▧ Canteiro</span>
+          <span>▰ Caminho</span>
+        </div>
+        <button aria-pressed={zoom} onClick={() => setZoom(!zoom)}>
+          {zoom ? 'Ver tudo' : 'Ampliar mapa'}
+        </button>{' '}
         <button onClick={() => center(s.position.x, s.position.y)}>
           Fazendeiro
         </button>{' '}
@@ -435,7 +532,7 @@ export function Settings({ r, exit }: { r: Runtime; exit: () => void }) {
       </article>
       <article>
         <Art id="pet-0" />
-        <div>Sons dos animais</div>
+        <div>Sons do jogo</div>
         <button
           role="switch"
           aria-checked={!silent}

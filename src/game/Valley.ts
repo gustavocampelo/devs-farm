@@ -1,6 +1,8 @@
 import { trees, pens, decorFrames } from '../content/catalog';
 import { footprint, occupied } from '../domain/landscape';
 import { AsciiFx } from './fx/AsciiFx';
+import { Seasons } from './fx/Seasons';
+import { chime } from './barnSounds';
 import Phaser from 'phaser';
 import {
   gridToWorld as iso,
@@ -165,37 +167,62 @@ export class Valley extends Phaser.Scene {
         const tile = s.tiles.find((t) => t.x === x && t.y === y),
           c = this.controls;
         if (c.place && first) {
+          if (this.placing) return;
           if (this.route.length) {
             this.r.notice = 'Espere o fazendeiro parar.';
             this.r.emit();
             return;
           }
+          const place = c.place;
+          const moving =
+            s.objects.some((o) => o.id === place.id) ||
+            s.tiles.some((t) => t.id === place.id);
+          this.placing = true;
+          this.r.notice = '';
           void this.r
             .dispatch(
               c.place.itemId === 'plot'
-                ? { type: 'manage', action: 'dig', id: c.place.id, x, y }
+                ? {
+                    type: 'manage',
+                    action: moving ? 'movePlot' : 'dig',
+                    id: c.place.id,
+                    x,
+                    y,
+                  }
                 : { type: 'place', ...c.place, x, y },
             )
-            .then(c.placed)
-            .catch(() => {});
+            .then(() => {
+              chime('place');
+              this.fx.burst(pos.x, pos.y, '+.', 0xffefb0, 6);
+              if (c.place !== place) return;
+              if (
+                !moving &&
+                (place.itemId === 'plot' ||
+                  this.r.state.inventory[place.itemId])
+              ) {
+                c.place = { ...place, id: crypto.randomUUID() };
+                this.r.emit();
+              } else c.placed();
+            })
+            .catch(() => {})
+            .finally(() => {
+              this.placing = false;
+            });
           break;
         }
         if (first && c.tool !== 'pan') {
           if (x < 8 + s.house && y < 8 + s.house) {
-            c.open('Casa');
+            c.focus('home');
             break;
           }
           const picked = s.objects.find((o) => {
             const [w, h] = footprint(o.itemId, o.tier, o.rotation);
-            return (
-              x >= o.x &&
-              x < o.x + w &&
-              y >= o.y &&
-              y < o.y + h &&
-              (catalog.find((i) => i.id === o.itemId)?.solid ||
-                c.tool !== 'walk')
-            );
+            return x >= o.x && x < o.x + w && y >= o.y && y < o.y + h;
           });
+          if (tile && c.tool === 'walk') {
+            c.focus(tile.id);
+            break;
+          }
           if (picked) {
             c.focus(picked.id);
             break;
@@ -246,9 +273,8 @@ export class Valley extends Phaser.Scene {
   master!: Phaser.GameObjects.Container;
   drops: Phaser.GameObjects.BitmapText[] = [];
   weatherLayer!: Phaser.GameObjects.Graphics;
-  eagle!: Phaser.GameObjects.Text;
-  wind!: Phaser.GameObjects.Text;
-  gust = 0;
+  seasons!: Seasons;
+  placing = false;
   pointerCell = { x: 0, y: 0 };
   borderKey = '';
   animals: {
@@ -267,12 +293,7 @@ export class Valley extends Phaser.Scene {
     this.master = this.add.container().setDepth(-3);
     this.grid = this.add.graphics().setDepth(3);
     this.weatherLayer = this.add.graphics().setDepth(5);
-    this.eagle = this.add
-      .text(0, 0, '', { font: 'bold 13px monospace', color: '#503b32' })
-      .setDepth(6);
-    this.wind = this.add
-      .text(0, 0, '~  - ~  ·   ~', { font: '14px monospace', color: '#fffee3' })
-      .setDepth(6);
+    this.seasons = new Seasons(this);
   }
   surroundings(s: State, time: number) {
     const cam = this.cameras.main,
@@ -447,20 +468,7 @@ export class Valley extends Phaser.Scene {
     if (this.animals.length) this.plots.sort('depth');
     const left = mid.x - w / 2,
       top = mid.y - h / 2;
-    this.eagle
-      .setPosition(
-        left + ((time % 43000) / 11000) * w,
-        top + h * 0.31 + Math.sin(time / 650) * 13,
-      )
-      .setText(Math.sin(time / 210) > 0 ? '\\__v__/' : '/__v__\\');
-    if (time > this.gust + 3400)
-      this.gust = time + 8000 + Math.random() * 23000;
-    this.wind
-      .setVisible(time > this.gust)
-      .setPosition(
-        left + ((time - this.gust) / 3400) * w,
-        mid.y + 40 * Math.sin(time / 410),
-      );
+    this.seasons.render(s, time, this.actor.x, this.actor.y);
     this.weatherLayer.clear();
     const raining = s.rain > this.r.now();
     if (!raining && this.drops.length)
@@ -518,9 +526,13 @@ export class Valley extends Phaser.Scene {
     }
   }
   refresh(s: State) {
-    this.plots.remove([this.actor, this.pet, this.marker], false);
+    this.plots.remove(
+      [this.actor, this.pet, this.marker, this.seasons.ripple],
+      false,
+    );
     this.plots.removeAll(true);
     this.plots.add([this.marker.setDepth(-1), this.actor, this.pet]);
+    this.plots.add(this.seasons.ripple);
     this.animals = [];
     const n = 8 + s.house,
       home = iso((n - 1) / 2, (n - 1) / 2);
@@ -539,6 +551,7 @@ export class Valley extends Phaser.Scene {
             p.y,
             t.watered ? 'soil2' : t.state === 'virgin' ? 'soil0' : 'soil1',
           )
+          .setFlipX(!!t.rotation)
           .setOrigin(0.5, 34 / 80)
           .setScale(0.5)
           .setDepth(-5),
@@ -646,7 +659,7 @@ export class Valley extends Phaser.Scene {
           g.fillStyle(i % 2 ? 0xfad98e : 0xd9a764).fillRect(x, y, 2, 1);
         }
         for (let i = -1; i <= 1; i++) {
-          const x = p.x + 13 * i + (seed % 5) - 2,
+          const x = p.x + (o.rotation ? -13 : 13) * i + (seed % 5) - 2,
             y = p.y + (((i + 2 + seed) % 3) - 1) * 4;
           g.fillStyle(0xba7848).fillRoundedRect(x - 5, y - 2, 10, 6, 2);
           g.fillStyle(0xffe2a0).fillRoundedRect(x - 5, y - 3, 10, 5, 2);
@@ -672,6 +685,18 @@ export class Valley extends Phaser.Scene {
                 .setDepth(pos.y),
             );
           }
+        const sign = iso(o.x + (o.rotation ? w - 1 : 0), o.y + w - 1);
+        this.plots.add(
+          this.add
+            .text(sign.x, sign.y - 9, item.name.split(' ').at(-1)!, {
+              font: 'bold 9px sans-serif',
+              color: '#fff3c4',
+              backgroundColor: '#704023',
+              padding: { x: 3, y: 2 },
+            })
+            .setOrigin(0.5)
+            .setDepth(sign.y + 3),
+        );
         if (o.fed && this.r.now() - o.fed < 7000) {
           const bowl = this.add
             .graphics()
@@ -695,6 +720,28 @@ export class Valley extends Phaser.Scene {
             .fillEllipse(0, -9, hen ? 13 : 20, 13)
             .fillStyle(hen ? 0xc73c26 : 0x61352d)
             .fillEllipse(8, -12, 9, 9);
+          if (o.itemId === 'duck')
+            g.fillStyle(0x266856)
+              .fillCircle(8, -13, 5)
+              .fillStyle(0xfdb93b)
+              .fillRect(11, -13, 6, 3)
+              .fillStyle(0xe9af52)
+              .fillEllipse(-2, -9, 11, 6);
+          if (o.itemId === 'rabbit')
+            g.fillStyle(0xffede1)
+              .fillEllipse(6, -18, 4, 11)
+              .fillEllipse(10, -18, 4, 10)
+              .fillCircle(-10, -9, 4)
+              .fillStyle(0xfcaa98)
+              .fillRect(6, -22, 1, 6)
+              .fillRect(10, -22, 1, 6);
+          if (o.itemId === 'goat')
+            g.fillStyle(0x9a653a)
+              .fillEllipse(-3, -9, 12, 12)
+              .fillRect(5, -21, 2, 7)
+              .fillRect(10, -21, 2, 7)
+              .fillStyle(0xffeecc)
+              .fillTriangle(5, -9, 10, -9, 8, -3);
           if (cow) g.fillRect(-6, -14, 7, 7);
           if (hen) g.fillStyle(0xffcf42).fillRect(11, -11, 4, 2);
           g.fillStyle(0xffffff).fillRect(9, -14, 2, 2);
@@ -760,6 +807,16 @@ export class Valley extends Phaser.Scene {
         (s.tiles.some((t) => t.state === 'planted')
           ? Math.floor(this.r.now() / 1000)
           : 0);
+    if (
+      !this.route.length &&
+      !this.settling &&
+      !this.moving &&
+      !this.active &&
+      this.dirty !== key
+    ) {
+      const restored = iso(s.position.x, s.position.y);
+      this.actor.setPosition(restored.x, restored.y);
+    }
     if (this.dirty !== key) {
       this.refresh(s);
       this.dirty = key;

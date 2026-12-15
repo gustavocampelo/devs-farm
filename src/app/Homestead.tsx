@@ -218,25 +218,23 @@ export function Home({ s, send, equip, open }: Props) {
           <Art id="plot" />
           Canteiro · 1 × 1
         </button>
-        {['trail', 'pen', 'lake', ...trees, 'coop', 'barn-production'].map(
-          (id) => {
-            const i = catalog.find((i) => i.id === id)!;
-            const [width, height] = footprint(
-              id,
-              s.stored.find((o) => o.itemId === id)?.tier,
-            );
-            return (
-              <button
-                key={id}
-                disabled={!s.inventory[id]}
-                onClick={() => equip(id)}
-              >
-                <Art id={id} />
-                {i.name} · {width} × {height} ({s.inventory[id] ?? 0})
-              </button>
-            );
-          },
-        )}
+        {['trail', 'pen', 'lake', ...trees, ...pens.slice(1)].map((id) => {
+          const i = catalog.find((i) => i.id === id)!;
+          const [width, height] = footprint(
+            id,
+            s.stored.find((o) => o.itemId === id)?.tier,
+          );
+          return (
+            <button
+              key={id}
+              disabled={!s.inventory[id]}
+              onClick={() => equip(id)}
+            >
+              <Art id={id} />
+              {i.name} · {width} × {height} ({s.inventory[id] ?? 0})
+            </button>
+          );
+        })}
       </div>
       <p>
         Toque no campo para posicionar. Compre mais itens na Loja. A cerca

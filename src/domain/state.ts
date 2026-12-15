@@ -3,6 +3,7 @@ import { appearanceSchema } from '../persistence/schemas';
 const int = z.number().int().nonnegative().safe();
 export const pointSchema = z.object({ x: int.max(1539), y: int.max(1539) });
 export const tileSchema = pointSchema.extend({
+  rotation: int.max(1).optional(),
   id: z.string(),
   state: z.enum(['virgin', 'plowed', 'planted']),
   cropId: z.string().optional(),
@@ -143,6 +144,8 @@ export const payloadSchema = z.discriminatedUnion('type', [
       'care',
       'rain',
       'dig',
+      'movePlot',
+      'turnPlot',
       'remove',
     ]),
     x: int.optional(),

@@ -85,6 +85,23 @@ export function manage(
     s.tiles.push({ id, x: p.x, y: p.y, state: 'virgin', watered: false });
     return;
   }
+  if (a === 'movePlot' || a === 'turnPlot') {
+    const t = s.tiles.find((t) => t.id === id);
+    check(
+      t && !s.tasks.some((q) => q.target === id),
+      'Termine a fila antes de alterar o canteiro.',
+    );
+    if (a === 'turnPlot') t.rotation = 1 - (t.rotation ?? 0);
+    else {
+      check(p.x !== undefined && p.y !== undefined);
+      if (t.x !== p.x || t.y !== p.y) {
+        clear(p.x, p.y, 1);
+        t.x = p.x;
+        t.y = p.y;
+      }
+    }
+    return;
+  }
   if (a === 'remove') {
     check(
       s.tiles.some((t) => t.id === id && t.state !== 'planted') &&

@@ -103,6 +103,9 @@ const groups: Record<string, string> = {
   pen: 'trail',
   coop: 'Loja',
   'barn-production': 'Loja',
+  duckEgg: 'egg',
+  goatMilk: 'milk',
+  fiber: 'feed',
   apiary: 'honey',
 };
 export function Art({ id }: { id: string }) {
@@ -136,6 +139,42 @@ export function Art({ id }: { id: string }) {
         }}
       />
     );
+  if (['duck', 'goat', 'rabbit'].includes(id)) {
+    const fur =
+      id === 'goat' ? '#d49d63' : id === 'duck' ? '#ffda5c' : '#fff6d8';
+    return (
+      <svg
+        className="pixel"
+        aria-hidden
+        viewBox="0 0 32 32"
+        shapeRendering="crispEdges"
+      >
+        <path fill="#a5b94e" d="M1 26h30v3H1z" />
+        <path fill="#8e5030" d="M2 17h28v3H2zM3 14h3v14H3zm23 0h3v14h-3z" />
+        {id === 'rabbit' ? (
+          <path
+            fill="#ffc0aa"
+            stroke="#68453c"
+            strokeWidth="2"
+            d="M10 15L6 3h5l4 11m2 0l4-12h5l-5 14"
+          />
+        ) : id === 'goat' ? (
+          <path fill="#88532f" d="M8 4l6 5v6H9zM24 4l-6 5v6h5z" />
+        ) : null}
+        <path
+          fill={fur}
+          stroke="#583a33"
+          strokeWidth="2"
+          d="M8 13h3v-3h10v3h3v10h-3v3H11v-3H8z"
+        />
+        <path fill="#482e2c" d="M11 15h3v4h-3zm8 0h3v4h-3z" />
+        <path
+          fill={id === 'duck' ? '#ef822e' : '#b97565'}
+          d={id === 'duck' ? 'M10 21h12v3H10z' : 'M14 21h4v2h-4z'}
+        />
+      </svg>
+    );
+  }
   if (id === 'Casa') return image('valley/cottage');
   if (id === 'plot') return image('valley/soil1');
   if (id === 'lake') return image('valley/pool');

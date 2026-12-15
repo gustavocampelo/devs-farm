@@ -12,6 +12,7 @@ test('a fila planta e rega, a mochila vende após a colheita', async ({
   await page.waitForTimeout(1250);
   const box = page.viewportSize()!;
   await page.mouse.click(box.width / 2 - 12, box.height / 2 + 1);
+  await page.getByRole('button', { name: 'Concluir' }).click();
   await page.getByText('Toque ou arraste sobre os canteiros').waitFor();
   await page.locator('.field canvas').waitFor();
   await page.getByText('Mapa', { exact: true }).click();
@@ -52,6 +53,7 @@ test('toque isométrico seleciona o lote sob o dedo', async ({ page }) => {
   await page.waitForTimeout(1250);
   const box = page.viewportSize()!;
   await page.mouse.click(box.width / 2 - 12, box.height / 2 + 1);
+  await page.getByRole('button', { name: 'Concluir' }).click();
   await page.getByText('Toque ou arraste sobre os canteiros').waitFor();
   await page.locator('.field canvas').waitFor();
   await page.waitForTimeout(1500);

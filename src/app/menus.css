@@ -1139,3 +1139,165 @@
     grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   }
 }
+
+.live .veil.focused {
+  justify-items: end;
+  background: linear-gradient(90deg, #102a2011, #102a2055);
+  backdrop-filter: none;
+  padding-right: max(12px, env(safe-area-inset-right));
+}
+.live .veil.focused section {
+  width: min(325px, 94vw);
+  max-height: min(74dvh, 620px);
+  padding-bottom: 12px;
+}
+.live .veil.focused .cap b {
+  font-size: 18px;
+  white-space: normal;
+  line-height: 1.1;
+}
+.live .veil.focused .property {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  align-items: stretch;
+  justify-items: stretch;
+  padding: 10px;
+  margin-bottom: 1px;
+}
+.live .focused .property :is(span, small, p),
+.live .property button:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.live .focused .property button {
+  padding: 5px;
+  line-height: 1.12;
+  font-size: 13px;
+}
+.live .focused .property .pixel {
+  width: 56px;
+  height: 48px;
+  justify-self: center;
+}
+.live .registry {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  margin: 14px 0;
+}
+.live .registry label {
+  flex: 1;
+  min-width: 0;
+  color: #205541;
+}
+.live .registry select {
+  display: block;
+  width: 100%;
+  font-size: 14px;
+  margin-top: 5px;
+}
+.live .atlas > svg {
+  width: 58%;
+  max-width: 318px;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: #eef1b2;
+  image-rendering: pixelated;
+}
+.live .atlas image {
+  image-rendering: pixelated;
+}
+.live .atlas {
+  background: linear-gradient(115deg, #f6d799, #fff3cc);
+  margin: 5px 0 12px;
+  align-items: center;
+}
+.live .keymap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  font-size: 12px;
+  color: #245940;
+  margin-bottom: 9px;
+}
+.keymap span:nth-child(2) {
+  color: #954232;
+}
+.keymap span:last-child {
+  color: #855520;
+}
+.live .property {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.live .hint:has(button) {
+  pointer-events: auto;
+  max-width: 96vw;
+}
+.live .hint button {
+  padding: 5px 8px;
+}
+@media (max-width: 550px) {
+  .live .atlas {
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+  }
+  .live .atlas > svg {
+    width: min(100%, 34dvh);
+    max-width: 300px;
+  }
+  .live .atlas p {
+    margin: 4px 0;
+  }
+  .live .keymap {
+    justify-content: center;
+  }
+  .live .atlas button {
+    font-size: 12px;
+  }
+  .live .veil.focused section {
+    width: min(295px, 92vw);
+  }
+}
+
+.live .takeOver {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  background: #ffdc80;
+  width: max-content;
+  max-width: 92%;
+}
+
+.live .celebrate {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  top: max(12vh, env(safe-area-inset-top));
+  color: #ffef99;
+  border: 3px solid #ffcd61;
+  box-shadow: 0 4px #6b4229;
+  background: #225846;
+  font-size: 18px;
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  border-radius: 10px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: riseStar 0.45s ease-out;
+}
+@keyframes riseStar {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 24px) scale(0.8);
+  }
+}
+.live .focused .property small:first-child {
+  text-align: center;
+  background: #f9e2aa;
+  padding: 6px;
+  border-radius: 7px;
+}

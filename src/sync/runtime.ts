@@ -49,6 +49,7 @@ export class Runtime {
   status = 'Salvo neste dispositivo';
   notice = '';
   writer = false;
+  switched = false;
   private listeners = new Set<() => void>();
   private chain = Promise.resolve();
   private syncing: Promise<void> | undefined;
@@ -61,6 +62,7 @@ export class Runtime {
   private monoBase = performance.now();
   private lease: ReturnType<typeof setInterval> | undefined;
   private online = () => {
+    if (this.switched) return;
     void this.sync().catch(() => undefined);
   };
   constructor(local: Local) {
@@ -107,6 +109,7 @@ export class Runtime {
         'Outra aba está cuidando desta fazenda. Esta aba está em leitura.';
     if (runtime.writer) await runtime.save();
     window.addEventListener('online', runtime.online);
+    document.addEventListener('visibilitychange', runtime.onVisibility);
     window.addEventListener('focus', runtime.online);
     return runtime;
   }
@@ -127,6 +130,12 @@ export class Runtime {
   emit() {
     for (const l of this.listeners) l();
   }
+  private onVisibility = () => {
+    if (document.hidden && !this.switched && this.writer)
+      void this.pending()
+        .then((batch) => (batch.length ? this.sync() : undefined))
+        .catch(() => undefined);
+  };
   private async acquire() {
     if (navigator.locks) {
       await new Promise<void>((resolve) => {
@@ -147,6 +156,7 @@ export class Runtime {
       const key = `devs-farm-writer:${this.state.userId}`,
         token = crypto.randomUUID();
       const claim = () => {
+        if (this.switched) return;
         const raw = localStorage.getItem(key);
         const prior = raw
           ? (JSON.parse(raw) as { token: string; at: number })
@@ -301,8 +311,10 @@ export class Runtime {
     await operation;
   }
   private schedule(delay = 8000) {
+    if (this.timer && delay === 8000) return;
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => {
+      this.timer = undefined;
       void this.sync().catch(() => undefined);
     }, delay);
   }
@@ -316,6 +328,10 @@ export class Runtime {
     return this.syncing;
   }
   private async performSync() {
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = undefined;
+    }
     if (this.disposed || !this.writer) return;
     if (mock) {
       const rows = await this.pending();
@@ -344,10 +360,19 @@ export class Runtime {
         }),
       });
       if (reply.conflict) {
+        const lost = reply.epoch !== this.epoch;
         await this.recover(
           reply.state,
           'Uma alteração administrativa ou outro dispositivo mudou a base. Seu progresso anterior foi preservado para exportação.',
         );
+        if (lost) {
+          this.writer = false;
+          this.switched = true;
+          this.status = 'Outro dispositivo ativo';
+          this.notice = 'A fazenda foi aberta em outro dispositivo.';
+          this.emit();
+          return;
+        }
       } else {
         await gameDB.transaction(
           'rw',
@@ -441,6 +466,7 @@ export class Runtime {
     this.unlock?.();
     if (this.lease) clearInterval(this.lease);
     if (this.timer) clearTimeout(this.timer);
+    document.removeEventListener('visibilitychange', this.onVisibility);
     window.removeEventListener('online', this.online);
     window.removeEventListener('focus', this.online);
     this.listeners.clear();

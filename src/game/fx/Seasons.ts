@@ -1,0 +1,185 @@
+import Phaser from 'phaser';
+import type { State } from '../../domain/state';
+import { gridToWorld } from '../rendering/isometric';
+import { chime } from '../barnSounds';
+
+// Separate glyphs follow a curling streamline. Wing poses have a short
+// downstroke and a longer glide, staggered across the flock.
+const wings = [
+  '\\       /\n \\__v__/',
+  '  __ __  \n /  v  \\ ',
+  '___   ___\n   \\v/   ',
+  '__     __\n  \\_v_/  ',
+  '   _v_   \n  /   \\  ',
+  '  __v__  \n /     \\ ',
+  '___   ___\n   \\v/   ',
+  '__     __\n  \\_v_/  ',
+];
+export class Seasons {
+  flock: Phaser.GameObjects.Text[] = [];
+  breeze: Phaser.GameObjects.Text[] = [];
+  smoke: Phaser.GameObjects.Text[] = [];
+  ripple: Phaser.GameObjects.Graphics;
+  start = 1800;
+  level = 0;
+  constructor(private scene: Phaser.Scene) {
+    const glyph = (text: string, color: string, size: number) =>
+      scene.add
+        .text(0, 0, text, {
+          font: 'bold ' + size + 'px monospace',
+          color,
+          align: 'center',
+          padding: { x: 1, y: 2 },
+        })
+        .setOrigin(0.5)
+        .setDepth(7)
+        .setVisible(false);
+    for (let j = 0; j < 3; j++)
+      this.flock.push(
+        glyph('', '#302736', 14)
+          .setStroke('#302736', 1.35)
+          .setLineSpacing(-6)
+          .setShadow(1, 1, '#fff4bc', 0),
+      );
+    for (let j = 0; j < 36; j++)
+      this.breeze.push(
+        glyph(j % 12 === 0 ? '»' : j % 3 === 0 ? '·' : '–', '#fffce1', 14),
+      );
+    for (let j = 0; j < 8; j++)
+      this.smoke.push(
+        glyph(['~', 'o', '(', ')'][j % 4]!, '#fffbea', 15).setShadow(
+          1,
+          1,
+          '#a5837880',
+          1,
+        ),
+      );
+    this.ripple = scene.add.graphics().setDepth(-2);
+  }
+  render(s: State, t: number, x: number, y: number) {
+    const cam = this.scene.cameras.main,
+      z = cam.zoom,
+      w = cam.width / z,
+      h = cam.height / z,
+      left = cam.midPoint.x - w / 2,
+      top = cam.midPoint.y - h / 2;
+    if (this.level && s.level > this.level) {
+      chime('up');
+      const label = this.scene.add
+        .text(x, y - 58, '★ Nível ' + s.level + ' ★', {
+          font: 'bold 15px sans-serif',
+          color: '#ffeb86',
+          stroke: '#633923',
+          strokeThickness: 4,
+        })
+        .setDepth(10)
+        .setOrigin(0.5);
+      this.scene.tweens.add({
+        targets: label,
+        y: y - 100,
+        duration: 2100,
+        alpha: 0,
+        ease: 'Quad.easeIn',
+        onComplete: () => label.destroy(),
+      });
+      for (let i = 0; i < 14; i++) {
+        const angle = (i * Math.PI) / 7;
+        const star = this.scene.add
+          .text(x, y - 26, i % 2 ? '✦' : '+', {
+            font: 'bold 13px monospace',
+            color: i % 2 ? '#fff491' : '#ffffff',
+          })
+          .setDepth(9);
+        this.scene.tweens.add({
+          targets: star,
+          x: x + Math.cos(angle) * 49,
+          y: y - 45 + Math.sin(angle) * 40,
+          alpha: 0,
+          duration: 800 + i * 28,
+          ease: 'Quad.easeOut',
+          onComplete: () => star.destroy(),
+        });
+      }
+    }
+    this.level = s.level;
+    this.flock.forEach((bird, i) => {
+      const u = (((t + 2800) % 32500) - i * 810) / 12600;
+      bird.setVisible(u >= 0 && u < 1);
+      if (!bird.visible) return;
+      const cycle = (t + i * 123) % 2300;
+      const pose = cycle < 1440 ? Math.floor(cycle / 120) % 8 : 2;
+      bird
+        .setText(wings[pose]!)
+        .setScale((i ? 0.58 : 0.72) / Math.sqrt(z))
+        .setPosition(
+          left - 45 + (w + 90) * u,
+          top +
+            h * (0.21 + 0.07 * Math.sin(u * 5)) +
+            (i === 1 ? 19 : i === 2 ? -21 : 0) +
+            3 * Math.cos((t + i * 123) / 160),
+        )
+        .setAngle(-8 + 9 * Math.sin(u * 7));
+    });
+    if (t > this.start + 6000) this.start = t + 8000 + Math.random() * 17000;
+    for (let i = 0; i < this.breeze.length; i++) {
+      const g = this.breeze[i]!,
+        lane = Math.floor(i / 12),
+        tail = i % 12,
+        u = (t - this.start - tail * 44 - lane * 250) / 4650;
+      g.setVisible(u > 0 && u < 1);
+      if (!g.visible) continue;
+      const a = 2 * Math.PI * Phaser.Math.Clamp((u - 0.42) * 6, 0, 1),
+        r = lane === 1 ? 0 : 20;
+      const bx = (w + 80) * u + Math.sin(a) * r,
+        by = Math.sin(10 * u + lane * 0.65) * 11 + r * (1 - Math.cos(a));
+      g.setPosition(left - 40 + bx, top + h * 0.48 + lane * 15 + by)
+        .setRotation(
+          Math.atan2(
+            110 * Math.cos(10 * u + lane * 0.65) + r * 38 * Math.sin(a),
+            w + 80 + (a > 0 && a < Math.PI * 2 ? r * 38 * Math.cos(a) : 0),
+          ),
+        )
+        .setScale(0.96)
+        .setAlpha((1 - tail / 13) * Math.min(1, u * 9, (1 - u) * 8) * 0.93);
+    }
+    const n = 8 + s.house,
+      scale = n * 0.085;
+    this.smoke.forEach((g, i) => {
+      const u = (t / 4300 + i / 8) % 1;
+      g.setVisible(true)
+        .setPosition(
+          89 * scale +
+            u * (25 + 10 * Math.sin(t / 1300)) +
+            Math.sin(10 * u + t / 800) * 5,
+          16 * (n - 1) + 30 - 213 * scale - u * 82,
+        )
+        .setScale(0.48 + u * 0.95)
+        .setAlpha((1 - u) * 0.85)
+        .setRotation(u * 2);
+    });
+    this.ripple.clear();
+    for (const o of s.objects) {
+      if (o.itemId !== 'lake') continue;
+      const p = gridToWorld(o.x + 1.5, o.y + 1.5);
+      if (
+        Math.abs(cam.midPoint.x - p.x) > w / 2 + 110 ||
+        Math.abs(cam.midPoint.y - p.y) > h / 2 + 60
+      )
+        continue;
+      for (let i = 0; i < 10; i++) {
+        const u = (t / 2600 + i * 0.29) % 1,
+          lum = Math.sin(Math.PI * u);
+        const px =
+            p.x + (o.rotation ? -1 : 1) * (((i * 31) % 106) - 54 + u * 9),
+          py = p.y + ((i * 17) % 36) - 11;
+        this.ripple.lineStyle(1, 0xd9ffff, lum * 0.82);
+        if (i % 4 === 0)
+          this.ripple.strokeEllipse(px, py, 3 + u * 22, 1 + u * 9);
+        else
+          this.ripple
+            .lineBetween(px, py, px + 3 + lum * 9, py)
+            .lineBetween(px - 3, py + 2, px, py + 2);
+      }
+    }
+  }
+}

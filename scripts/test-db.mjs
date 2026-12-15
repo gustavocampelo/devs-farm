@@ -89,8 +89,57 @@ try {
   await send({ type: 'manage', id: 'apple', action: 'shake' }, false);
   await send({ type: 'manage', id: 'sky', action: 'rain' });
   await send({ type: 'manage', id: 'bad', action: 'dig', x: 15, y: 6 }, false);
-  await sql('bootstrap($1,0)', [crypto.randomUUID()]);
+  await send({ type: 'tutorial', step: 10 });
+  await send({ type: 'manage', action: 'movePlot', id: 'tile-0', x: 9, y: 10 });
+  await act('tile-0', 'turnPlot');
+  assert.equal(state.tiles[0].rotation, 1);
+  await send({ type: 'buy', id: 'duck', quantity: 1 });
+  await put('duck', 3, 13);
+  await act('duck', 'female');
+  await act('duck', 'feed');
+  const phone = crypto.randomUUID();
+  const mobile = await sql('bootstrap($1,0)', [phone]);
+  assert.equal(mobile.state.tutorial, 10);
+  assert.equal(mobile.state.coins, state.coins);
+  assert.equal(mobile.state.objects.at(-1).female, 1);
+  const sent = await sql('sync_commands($1,$2,$3)', [
+    phone,
+    mobile.epoch,
+    JSON.stringify([
+      {
+        id: crypto.randomUUID(),
+        deviceId: phone,
+        epoch: mobile.epoch,
+        sequence: state.sequence + 1,
+        revision: state.revision,
+        adminRevision: 0,
+        protocolVersion: 1,
+        contentVersion: 2,
+        at: mobile.serverTime,
+        payload: { type: 'buy', id: 'trail', quantity: 1 },
+      },
+    ]),
+  ]);
+  assert.equal(sent.state.coins, state.coins - 2);
   assert.equal((await sync({})).conflict, true);
+  const pc = await sql('bootstrap($1,1)', [device]);
+  assert.equal(pc.state.coins, sent.state.coins);
+  assert.equal(pc.state.tutorial, 10);
+  await db.exec('reset role');
+  const balance = readFileSync('docs/ajustar-saldo.sql', 'utf8').split(
+    'with pedido(',
+  )[1];
+  const adjust =
+    'with pedido(' +
+    balance
+      .replace('00000000-0000-0000-0000-000000000000', user)
+      .replace('-1::bigint', pc.state.revision + '::bigint');
+  assert.equal((await db.query(adjust)).rows.length, 1);
+  assert.equal((await db.query(adjust)).rows.length, 0);
+  const after = await sql('bootstrap($1,0)', [device]);
+  assert.equal(after.state.coins, 1000);
+  assert.equal(after.state.crystals, 20);
+  assert.equal(after.state.adminRevision, 1);
   console.log('Postgres OK', state.revision);
 } catch (e) {
   console.error(e.message, e.where, e.position);

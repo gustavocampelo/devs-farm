@@ -1,4 +1,4 @@
-import { animalCall } from '../game/barnSounds';
+import { animalCall, chime } from '../game/barnSounds';
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { Art } from './Art';
 import {
@@ -199,6 +199,7 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
     r.notice = '';
     try {
       await r.dispatch(payload);
+      if (payload.type === 'buy') chime('buy');
       notify(text);
       setAmount(1);
       setConfirm(false);
@@ -263,6 +264,10 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
           <p>{i.description}</p>
         </div>
         <div className="deal">
+          {shop &&
+            i.quantity > 0 &&
+            i.size &&
+            button('Colocar no campo · ' + i.quantity, () => equip(i.id))}
           {shop || sale ? (
             <>
               {!i.unique && !reason && (

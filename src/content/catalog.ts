@@ -45,7 +45,38 @@ export const fish = [
 ];
 export const fishValues = [5, 14, 35, 80, 225, 750];
 export const fruitValues = [2, 5, 10, 20, 45, 100];
-export const pens = ['pen', 'coop', 'barn-production'];
+export const pastures = [
+  {
+    id: 'duck',
+    name: 'Viveiro de patos',
+    level: 1,
+    price: 110,
+    duration: 1800000,
+    output: 'duckEgg',
+  },
+  {
+    id: 'goat',
+    name: 'Cabritil',
+    level: 3,
+    price: 280,
+    duration: 3600000,
+    output: 'goatMilk',
+  },
+  {
+    id: 'rabbit',
+    name: 'Coelheira',
+    level: 2,
+    price: 165,
+    duration: 2700000,
+    output: 'fiber',
+  },
+];
+export const pens = [
+  'pen',
+  'coop',
+  'barn-production',
+  ...pastures.map((i) => i.id),
+];
 // Keep the order used by scripts/assets/decor.mjs.
 export const decorFrames = new Map(
   [...coinItems, ...premiumItems]
@@ -146,13 +177,14 @@ export const catalog: Product[] = [
       duration: 14400000,
       output: 'honey',
     },
+    ...pastures,
   ].map((p) => ({
     ...p,
     category: 'production',
     currency: 'coins' as const,
     sprite: p.id,
-    width: 2,
-    height: 2,
+    width: pastures.some((i) => i.id === p.id) ? 3 : 2,
+    height: pastures.some((i) => i.id === p.id) ? 3 : 2,
     solid: true,
     unique: false,
   })),
@@ -174,6 +206,9 @@ export const productions: Record<
   string,
   { name: string; price: number; xp: number }
 > = {
+  duckEgg: { name: 'Ovos de pato', price: 28, xp: 12 },
+  goatMilk: { name: 'Leite de cabra', price: 65, xp: 28 },
+  fiber: { name: 'Fibra de angorá', price: 42, xp: 18 },
   egg: { name: 'Ovos do campo', price: 40, xp: 20 },
   milk: { name: 'Leite fresco', price: 100, xp: 50 },
   honey: { name: 'Mel dourado', price: 240, xp: 100 },

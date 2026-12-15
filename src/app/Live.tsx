@@ -2,10 +2,10 @@ import { logout } from '../services/auth';
 import { Wardrobe, Settings, Atlas } from './FieldMenus';
 import { Art } from './Art';
 import { Stock } from './Stock';
-import { animalCall } from '../game/barnSounds';
+import { animalCall, unlockSounds } from '../game/barnSounds';
 import { Guide, Home, Actions, Album } from './Homestead';
 import { trees, fish, fishValues, pens } from '../content/catalog';
-import { hour } from '../domain/landscape';
+import { hour, cost } from '../domain/landscape';
 import { ToolArt } from './ToolArt';
 import { useEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
@@ -68,6 +68,18 @@ function Field({ r }: { r: Runtime }) {
     [, tick] = useState(0),
     [menu, open] = useState(r.state.tutorial ? '' : 'Tutorial'),
     [tool, select] = useState<Controls['tool']>('walk');
+  const [picked, pick] = useState('');
+  const [celebrate, showLevel] = useState(0);
+  const lastLevel = useRef(r.state.level);
+  useEffect(() => {
+    if (r.state.level > lastLevel.current) showLevel(r.state.level);
+    lastLevel.current = r.state.level;
+  }, [r.state.level]);
+  useEffect(() => {
+    if (!celebrate) return;
+    const timer = setTimeout(() => showLevel(0), 2400);
+    return () => clearTimeout(timer);
+  }, [celebrate]);
   const [leaving, setLeaving] = useState(false);
   const [exitError, setExitError] = useState('');
   const exitFrom = useRef('');
@@ -134,14 +146,8 @@ function Field({ r }: { r: Runtime }) {
     seed: 'radish',
     open,
     focus: (id) => {
-      open('Mapa');
-      setTimeout(
-        () =>
-          document
-            .getElementById('object-' + id)
-            ?.scrollIntoView({ block: 'center' }),
-        60,
-      );
+      pick(id);
+      open('Propriedade');
     },
     placed: () => {
       const next = controls.current.place?.itemId === 'plot' ? 'plow' : 'walk';
@@ -235,7 +241,12 @@ function Field({ r }: { r: Runtime }) {
     c = controls.current,
     e = expansions[s.expansion];
   const equip = (itemId: string, id: string = crypto.randomUUID()) => {
-    c.place = { id, itemId, rotation: 0 };
+    c.place = {
+      id,
+      itemId,
+      rotation: s.objects.find((o) => o.id === id)?.rotation ?? 0,
+    };
+    r.notice = '';
     c.tool = 'walk';
     select('walk');
     open('');
@@ -249,9 +260,57 @@ function Field({ r }: { r: Runtime }) {
       cropId: action === 'plant' ? c.seed : undefined,
     });
   const cam = scene.current?.cameras?.main;
+  const property = s.objects.find((o) => o.id === picked),
+    plot = s.tiles.find((t) => t.id === picked);
+  const nameFor = (id: string) =>
+    catalog.find((i) => i.id === id)?.name ?? 'Canteiro';
+  const selectedName =
+    picked === 'home'
+      ? 'Casa'
+      : property
+        ? nameFor(property.itemId)
+        : 'Canteiro';
+  const placed = c.place;
+  const moving =
+    placed &&
+    (s.tiles.some((t) => t.id === placed.id) ||
+      s.objects.some((o) => o.id === placed.id));
+  const inspect = (id: string) => {
+    pick(id);
+    open('Propriedade');
+  };
+  const entries =
+    menu === 'Mapa'
+      ? [
+          ...s.objects.map((o) => ({
+            id: o.id,
+            art: o.itemId,
+            name: nameFor(o.itemId),
+            x: o.x,
+            y: o.y,
+          })),
+          ...s.tiles.map((t, i) => ({
+            id: t.id,
+            art: t.cropId ? 'seed:' + t.cropId : 'plot',
+            name: 'Canteiro ' + (i + 1),
+            x: t.x,
+            y: t.y,
+          })),
+        ]
+      : [];
+  const activeId =
+    menu === 'Mapa' && !entries.some((e) => e.id === picked)
+      ? entries[0]?.id
+      : picked;
+
   return (
-    <main className="live">
+    <main className="live" onPointerDownCapture={unlockSounds}>
       <div className="field" ref={host} />
+      {celebrate > 0 && menu && (
+        <div className="celebrate" role="status">
+          ★ Nível {celebrate} · +5 cristais
+        </div>
+      )}
       <div className="summary" inert={!!menu}>
         <button onClick={() => open('Visual')}>
           <strong>{s.farmName}</strong>
@@ -299,9 +358,14 @@ function Field({ r }: { r: Runtime }) {
         ))}
         <button onClick={() => cam?.centerOn(10, 255)}>⌂</button>
       </div>
+      {r.switched && !menu && (
+        <button className="takeOver" onClick={() => location.reload()}>
+          Outro dispositivo ativo · Retomar aqui
+        </button>
+      )}
       <div className="belt" inert={!!menu}>
         <div className="hint">
-          {r.notice ? (
+          {r.notice && !c.place ? (
             <button
               onClick={() => {
                 r.notice = '';
@@ -312,14 +376,24 @@ function Field({ r }: { r: Runtime }) {
             </button>
           ) : c.place ? (
             <>
-              <button
-                onClick={() => {
-                  c.place!.rotation = 1 - c.place!.rotation;
-                }}
-              >
-                Girar
-              </button>
-              <button onClick={c.placed}>Cancelar</button> Escolha o local
+              {c.place.itemId !== 'plot' && (
+                <button
+                  onClick={() => {
+                    c.place!.rotation = 1 - c.place!.rotation;
+                    tick((n) => n + 1);
+                  }}
+                >
+                  Girar
+                </button>
+              )}
+              <button onClick={c.placed}>
+                {moving ? 'Cancelar' : 'Concluir'}
+              </button>{' '}
+              {moving ? 'Mover' : nameFor(c.place.itemId)}{' '}
+              {moving || c.place.itemId === 'plot'
+                ? ''
+                : '× ' + s.inventory[c.place.itemId]}{' '}
+              · {r.notice || 'Escolha o local'}
             </>
           ) : s.rain > now ? (
             'Chuva · crescimento acelerado'
@@ -373,7 +447,7 @@ function Field({ r }: { r: Runtime }) {
       </div>
       {menu && (
         <div
-          className="veil"
+          className={menu === 'Propriedade' ? 'veil focused' : 'veil'}
           onClick={() => {
             if (menu !== 'Tutorial' && !leaving) open('');
           }}
@@ -391,13 +465,22 @@ function Field({ r }: { r: Runtime }) {
             onClick={(ev) => ev.stopPropagation()}
           >
             <div className="cap">
-              <Art id={menu} />
-              <b>{menu}</b>
-              {menu !== 'Casa' && menu !== 'Sair' && menu !== 'Tutorial' && (
-                <button className="back" onClick={() => open('Casa')}>
-                  Casa
-                </button>
-              )}
+              <Art
+                id={
+                  menu === 'Propriedade'
+                    ? (property?.itemId ?? (plot ? 'plot' : 'Casa'))
+                    : menu
+                }
+              />
+              <b>{menu === 'Propriedade' ? selectedName : menu}</b>
+              {menu !== 'Propriedade' &&
+                menu !== 'Casa' &&
+                menu !== 'Sair' &&
+                menu !== 'Tutorial' && (
+                  <button className="back" onClick={() => open('Casa')}>
+                    Casa
+                  </button>
+                )}
               <button
                 hidden={menu === 'Tutorial'}
                 className="dismiss"
@@ -449,8 +532,17 @@ function Field({ r }: { r: Runtime }) {
             {menu === 'Tutorial' && (
               <Guide
                 finish={() => {
-                  send({ type: 'tutorial', step: 10 });
-                  open('');
+                  if (r.state.tutorial) {
+                    open('');
+                    return;
+                  }
+                  void r
+                    .dispatch({ type: 'tutorial', step: 10 })
+                    .then(() => {
+                      open('');
+                      void r.sync();
+                    })
+                    .catch(() => {});
                 }}
               />
             )}
@@ -608,9 +700,32 @@ function Field({ r }: { r: Runtime }) {
                   </article>
                 );
               })}
+            {menu === 'Propriedade' && picked === 'home' && (
+              <div className="property">
+                <p>
+                  {s.farmName} · {8 + s.house} × {8 + s.house}
+                </p>
+                <button onClick={() => open('Casa')}>Abrir Casa</button>
+                {s.house < 3 && (
+                  <button
+                    disabled={
+                      s.level < 5 + s.house * 10 || s.coins < cost(s.house)
+                    }
+                    onClick={() =>
+                      send({ type: 'manage', action: 'house', id: 'home' })
+                    }
+                  >
+                    Ampliar · Nível {5 + s.house * 10} · {cost(s.house)} moedas
+                  </button>
+                )}
+                <small>A casa tem posição fixa junto à cerca.</small>
+              </div>
+            )}
             {menu === 'Mapa' && (
               <>
                 <Atlas
+                  selected={activeId}
+                  inspect={inspect}
                   s={s}
                   go={(x, y) => {
                     cam?.centerOn(x, y);
@@ -635,58 +750,143 @@ function Field({ r }: { r: Runtime }) {
                     Ver portal
                   </button>
                 </div>
-                {s.objects.map((o) => (
-                  <article key={o.id} id={'object-' + o.id}>
-                    <Art id={o.itemId} />
-                    {catalog.find((i) => i.id === o.itemId)?.name}
-                    <Actions s={s} now={now} o={o} send={send} />
-                    <button onClick={() => equip(o.itemId, o.id)}>Mover</button>
-                    <button onClick={() => send({ type: 'store', id: o.id })}>
-                      {trees.includes(o.itemId)
-                        ? 'Cortar e guardar'
-                        : 'Guardar'}
-                    </button>
-                    {catalog.find((i) => i.id === o.itemId)?.category ===
-                      'production' && (
+                {entries.length > 0 && (
+                  <div className="registry">
+                    <label>
+                      Localizar no lote
+                      <select
+                        aria-label="Localizar no lote"
+                        value={activeId}
+                        onChange={(e) => pick(e.target.value)}
+                      >
+                        {entries.map((e) => (
+                          <option key={e.id} value={e.id}>
+                            {e.name} · {e.x + 1}, {e.y + 1}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button onClick={() => inspect(activeId!)}>Editar</button>
+                  </div>
+                )}
+              </>
+            )}
+            {(menu === 'Mapa' || menu === 'Propriedade') && (
+              <>
+                {s.objects
+                  .filter((o) => o.id === activeId)
+                  .map((o) => (
+                    <article
+                      className="property"
+                      key={o.id}
+                      id={'object-' + o.id}
+                    >
+                      {menu === 'Mapa' && (
+                        <>
+                          <Art id={o.itemId} />
+                          {catalog.find((i) => i.id === o.itemId)?.name}
+                        </>
+                      )}
+                      <Actions s={s} now={now} o={o} send={send} />
                       <button
+                        disabled={!!o.readyAt}
+                        onClick={() => equip(o.itemId, o.id)}
+                      >
+                        Mover
+                      </button>
+                      <button
+                        disabled={!!o.readyAt}
                         onClick={() =>
-                          task(o.readyAt ? 'collect' : 'produce', o.id)
+                          send({
+                            type: 'place',
+                            itemId: o.itemId,
+                            id: o.id,
+                            x: o.x,
+                            y: o.y,
+                            rotation: 1 - o.rotation,
+                          })
                         }
                       >
-                        {o.readyAt ? 'Coletar' : 'Produzir'}
+                        Girar · {o.rotation ? 'B' : 'A'}
                       </button>
-                    )}
-                  </article>
-                ))}
-                {s.tiles.map((p, i) => (
-                  <article key={p.id}>
-                    <Art id={p.cropId ? 'seed:' + p.cropId : 'plot'} />
-                    {p.state !== 'planted' && (
                       <button
                         onClick={() =>
-                          send({ type: 'manage', action: 'remove', id: p.id })
+                          void r
+                            .dispatch({ type: 'store', id: o.id })
+                            .then(() => open(''))
+                            .catch(() => {})
                         }
                       >
-                        Remover
+                        {trees.includes(o.itemId)
+                          ? 'Cortar e guardar'
+                          : 'Remover e guardar'}
                       </button>
-                    )}
-                    Canteiro {i + 1} ·{' '}
-                    {p.state === 'virgin'
-                      ? 'Terra'
-                      : p.state === 'plowed'
-                        ? 'Arado'
-                        : growth(p, now).ready
-                          ? 'Pronto'
-                          : Math.ceil(growth(p, now).remaining / 1000) + 's'}
-                    {(['plow', 'plant', 'water', 'harvest'] as const).map(
-                      (k) => (
-                        <button key={k} onClick={() => task(k, p.id)}>
-                          {labels[k]}
+                      {catalog.find((i) => i.id === o.itemId)?.category ===
+                        'production' && (
+                        <button
+                          onClick={() =>
+                            task(o.readyAt ? 'collect' : 'produce', o.id)
+                          }
+                        >
+                          {o.readyAt ? 'Coletar' : 'Produzir'}
                         </button>
-                      ),
-                    )}
-                  </article>
-                ))}
+                      )}
+                    </article>
+                  ))}
+                {s.tiles.map(
+                  (p, i) =>
+                    p.id === activeId && (
+                      <article className="property" key={p.id}>
+                        <button onClick={() => equip('plot', p.id)}>
+                          Mover
+                        </button>
+                        <button
+                          onClick={() =>
+                            send({
+                              type: 'manage',
+                              action: 'turnPlot',
+                              id: p.id,
+                            })
+                          }
+                        >
+                          Girar · {p.rotation ? 'B' : 'A'}
+                        </button>
+                        <Art id={p.cropId ? 'seed:' + p.cropId : 'plot'} />
+                        {p.state !== 'planted' && (
+                          <button
+                            onClick={() =>
+                              void r
+                                .dispatch({
+                                  type: 'manage',
+                                  action: 'remove',
+                                  id: p.id,
+                                })
+                                .then(() => open(''))
+                                .catch(() => {})
+                            }
+                          >
+                            Remover
+                          </button>
+                        )}
+                        Canteiro {i + 1} ·{' '}
+                        {p.state === 'virgin'
+                          ? 'Terra'
+                          : p.state === 'plowed'
+                            ? 'Arado'
+                            : growth(p, now).ready
+                              ? 'Pronto'
+                              : Math.ceil(growth(p, now).remaining / 1000) +
+                                's'}
+                        {(['plow', 'plant', 'water', 'harvest'] as const).map(
+                          (k) => (
+                            <button key={k} onClick={() => task(k, p.id)}>
+                              {labels[k]}
+                            </button>
+                          ),
+                        )}
+                      </article>
+                    ),
+                )}
               </>
             )}
             {menu === 'Opções' && <Settings r={r} exit={exit} />}{' '}

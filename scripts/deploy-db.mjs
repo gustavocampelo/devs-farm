@@ -26,20 +26,30 @@ const client = new pg.Client({
 });
 try {
   await client.connect();
-  const upgrade = process.argv.includes('--valley');
+  const care = process.argv.includes('--care');
+  const upgrade = care || process.argv.includes('--valley');
   const prev = await client.query(
     "select to_regnamespace('farm') is not null or to_regprocedure('public.bootstrap(uuid,bigint)') is not null or to_regprocedure('public.sync_commands(uuid,bigint,jsonb)') is not null as occupied",
   );
   if (prev.rows[0].occupied !== upgrade)
     throw Error('Objetos existentes, revisar antes de mudar.');
   await client.query('begin');
+  if (care) {
+    const { rows } = await client.query(
+      "select to_regprocedure('farm.apply_base(jsonb,jsonb,bigint,jsonb)') is not null as ready, farm.content()->'catalog' ? 'duck' as done",
+    );
+    if (!rows[0].ready || rows[0].done)
+      throw Error('Versão de origem incompatível');
+  }
   for (const file of readdirSync('supabase/migrations')
     .sort()
-    .filter(
-      (name) =>
-        !upgrade ||
-        name.startsWith('202612140003_') ||
-        name.startsWith('202612140004_'),
+    .filter((name) =>
+      care
+        ? name.startsWith('20261215')
+        : !upgrade ||
+          name.startsWith('202612140003_') ||
+          name.startsWith('202612140004_') ||
+          name.startsWith('20261215'),
     ))
     await client.query(readFileSync('supabase/migrations/' + file, 'utf8'));
   console.log(
@@ -49,6 +59,13 @@ try {
       )
     ).rows,
   );
+  if (care) {
+    const { rows } = await client.query(
+      "select farm.content()->'catalog' ?& array['goat','rabbit','duck'] as catalog, position('movePlot' in pg_get_functiondef('farm.apply(jsonb,jsonb,bigint,jsonb)'::regprocedure))>0 as plots",
+    );
+    if (!rows[0].catalog || !rows[0].plots) throw Error('Migração incompleta');
+    console.log(rows);
+  }
   await client.query('commit');
   console.log('Migração aplicada');
 } catch (e) {
