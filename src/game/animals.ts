@@ -1,4 +1,5 @@
-import { companion } from './companion';
+import { rabbit } from './companion';
+import { drawHorse, horseRows } from './horse';
 import { defaultTack } from '../domain/haven';
 const companions = [
   'dog',
@@ -42,7 +43,8 @@ export function animalSheet(id: string, tack = defaultTack, preview = false) {
     dark = '#56404a';
   const sheet = document.createElement('canvas');
   sheet.width = frameSize * (preview ? 1 : 12);
-  sheet.height = frameSize * (preview ? 1 : 3);
+  const rows = horse ? horseRows : 3;
+  sheet.height = frameSize * (preview ? 1 : rows);
   const c = sheet.getContext('2d')!;
   function oval(
     x: number,
@@ -74,7 +76,7 @@ export function animalSheet(id: string, tack = defaultTack, preview = false) {
     c.lineJoin = 'round';
     c.stroke();
   }
-  for (let i = 0; i < (preview ? 1 : 36); i++) {
+  for (let i = 0; i < (preview ? 1 : rows * 12); i++) {
     const t = ((i % 12) * Math.PI) / 6,
       walk = i >= 12 && i < 24,
       eat = i >= 24,
@@ -87,9 +89,15 @@ export function animalSheet(id: string, tack = defaultTack, preview = false) {
     c.rect(left, top, frameSize, frameSize);
     c.clip();
     c.translate(left + frameSize / 2, top + Math.round(frameSize * 0.92));
+    if (horse) {
+      if (preview) c.translate(-8, -15);
+      drawHorse(c, i, tack);
+      c.restore();
+      continue;
+    }
     oval(0, 0, 31, 6, '#263b304d');
-    if (horse || kind === 'rabbit') {
-      companion(c, i, tack, !horse);
+    if (kind === 'rabbit') {
+      rabbit(c, i);
       c.restore();
       continue;
     }

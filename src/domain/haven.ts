@@ -96,10 +96,10 @@ export const recipes = [
   { name: 'Creme de leite', crop: 'milk', energy: 60 },
 ];
 export const coat = [
-  '#b75c35',
+  '#be6b33',
   '#fae9c7',
-  '#53465a',
-  '#895440',
+  '#533124',
+  '#94502c',
   '#e3ac53',
   '#d77484',
   '#367d83',
@@ -107,7 +107,7 @@ export const coat = [
   '#c24333',
   '#344855',
 ];
-export const defaultTack = [0, 8, 2, 2];
+export const defaultTack = [0, 3, 2, 2];
 export function inside(
   s: State,
   p: Extract<Payload, { type: 'furnish' | 'rest' | 'cook' | 'ride' }>,

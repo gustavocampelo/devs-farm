@@ -4,7 +4,7 @@ import { Resident, useRoomWalk, type Walk } from './RoomWalk';
 import { walkable } from '../domain/interior';
 import type { Appearance } from '../core/types';
 import { chime } from '../game/barnSounds';
-import { useState, useMemo } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { Runtime } from '../sync/runtime';
 import { energy } from '../domain/engine';
 import {
@@ -17,7 +17,7 @@ import {
   type Layout,
   type Room,
 } from '../domain/haven';
-import { animalSheet } from '../game/animals';
+import { drawHorse, horseCycle } from '../game/horse';
 import { Art } from './Art';
 import './rooms.css';
 import './interior.css';
@@ -28,10 +28,40 @@ export function Stable({ r }: { r: Runtime }) {
   const [colors, dye] = useState(s.tack ?? defaultTack);
   const [msg, note] = useState('');
   const [busy, wait] = useState(false);
-  const portrait = useMemo(
-    () => animalSheet('horse', colors, true).toDataURL(),
-    [colors],
-  );
+
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [motion, pose] = useState(0);
+  useEffect(() => {
+    const el = canvas.current!;
+    const c = el.getContext('2d')!;
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    let tick = 0;
+    function paint() {
+      const frame = motion * horseCycle + (tick % horseCycle);
+      el.dataset.frame = String(frame);
+      c.clearRect(0, 0, el.width, el.height);
+      c.save();
+      c.translate(50, 88);
+      drawHorse(c, frame, colors);
+      c.restore();
+      tick++;
+    }
+    if (reduced && !motion) {
+      paint();
+      return;
+    }
+    paint();
+    const timer = setInterval(
+      () => {
+        paint();
+        if (reduced && tick > horseCycle) clearInterval(timer);
+      },
+      motion === 1 ? 78 : 128,
+    );
+    return () => clearInterval(timer);
+  }, [motion, colors]);
   async function ride(mounted: boolean) {
     wait(true);
     try {
@@ -54,7 +84,13 @@ export function Stable({ r }: { r: Runtime }) {
   return (
     <div className="stable">
       <div className="stud">
-        <img alt="Cavalo da Serra" src={portrait} />
+        <canvas
+          width={116}
+          height={100}
+          ref={canvas}
+          role="img"
+          aria-label="Cavalo da Serra"
+        />
         <div>
           <strong>Cavalo da Serra</strong>
           <small>
@@ -65,6 +101,17 @@ export function Stable({ r }: { r: Runtime }) {
                 : 'No estábulo'}
           </small>
         </div>
+      </div>
+      <div className="paces" role="group" aria-label="Prévia dos movimentos">
+        {['Respirar', 'Trotar', 'Pastar', 'Pata', 'Cabeça'].map((label, i) => (
+          <button
+            key={label}
+            aria-pressed={motion === i}
+            onClick={() => pose(i)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       {['Pelagem', 'Sela', 'Crina', 'Cauda'].map((label, i) => (
         <div key={label}>

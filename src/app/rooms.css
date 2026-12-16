@@ -63,9 +63,9 @@
   display: block;
   font-size: 19px;
 }
-.stud img {
-  width: 36%;
-  max-width: 172px;
+.stud canvas {
+  width: 45%;
+  max-width: 220px;
   image-rendering: pixelated;
 }
 .live .dyes button {
@@ -100,4 +100,23 @@
 .room [role='status'],
 .stable [role='status'] {
   color: #245644;
+}
+
+.live .paces {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 8px 0 12px;
+}
+.live .paces button {
+  min-width: 0;
+  flex: auto;
+  padding: 6px 4px;
+  font-size: 12px;
+  min-height: 36px;
+}
+.live .paces button[aria-pressed='true'] {
+  background: #34614c;
+  color: #fff8d9;
+  border-color: #203e31;
 }

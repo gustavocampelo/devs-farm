@@ -46,6 +46,21 @@ test('casa, edição no celeiro e passeio com o cavalo', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('Decoração salva');
   await click('Casa');
   await click('Montaria');
+  const preview = page.locator('.stud canvas');
+  for (const [index, label] of [
+    'Respirar',
+    'Trotar',
+    'Pastar',
+    'Pata',
+    'Cabeça',
+  ].entries()) {
+    await click(label);
+    await expect
+      .poll(async () =>
+        Math.floor(Number(await preview.getAttribute('data-frame')) / 12),
+      )
+      .toBe(index);
+  }
   await click('Crina 5');
   await click('Comprar e acompanhar · 100 moedas');
   await click('Montar');

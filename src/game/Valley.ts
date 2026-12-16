@@ -1,6 +1,6 @@
 import { actionMs, stepDistance, walkSpeed } from '../domain/background';
 import { barnArt, hinge, type Passage } from './door';
-import { rise } from './companion';
+import { restingHorse, horseScale, seatLift } from './horse';
 import { animalSheet, species, frameSize } from './animals';
 import { trees, pens, decorFrames } from '../content/catalog';
 import { footprint, occupied } from '../domain/landscape';
@@ -53,6 +53,7 @@ export class Valley extends Phaser.Scene {
   facing = 2;
   mirror = false;
   stride = 0;
+  private horseRest = 0;
   hover = false;
   settling = false;
   marker!: Phaser.GameObjects.Graphics;
@@ -1240,12 +1241,13 @@ export class Valley extends Phaser.Scene {
               t.action,
             )
           : 0;
+    if (this.route.length) this.horseRest = time;
     const gait = this.route.length
       ? 12 + (Math.floor(this.stride / 4) % 12)
-      : Math.floor(time / 148) % 12;
+      : restingHorse(time - this.horseRest, true);
     for (const layer of this.actor.list as Phaser.GameObjects.Sprite[])
       layer
-        .setY(mounted ? -19 - rise(gait) * 0.79 : 4)
+        .setY(mounted ? -27 - seatLift(gait) * horseScale : 4)
         .setFlipX(this.mirror)
         .setFrame(
           row * 24 +
@@ -1270,13 +1272,16 @@ export class Valley extends Phaser.Scene {
         dy = target.y - this.pet.y;
       const moving = mounted ? !!this.route.length : Math.hypot(dx, dy) > 1;
       const ease = mounted || first ? 1 : 1 - Math.exp(-delta / 85);
+      if (horse && moving) this.horseRest = time;
       const frame = mounted
         ? gait
-        : (moving ? 12 : !mounted && time % 9000 > 7200 ? 24 : 0) +
-          (Math.floor(time / (moving ? 68 : 148)) % 12);
+        : horse && !moving
+          ? restingHorse(time - this.horseRest, false)
+          : (moving ? 12 : !mounted && time % 9000 > 7200 ? 24 : 0) +
+            (Math.floor(time / (moving ? 68 : 148)) % 12);
       this.pet
         .setTexture(this.animalTexture(s.pet, s.tack), frame)
-        .setScale(horse ? 0.79 : 0.42)
+        .setScale(horse ? horseScale : 0.42)
         .setOrigin(0.5, 0.92)
         .setFlipX(
           mounted ? this.mirror : Math.abs(dx) > 1 ? dx < 0 : this.pet.flipX,
