@@ -1,3 +1,4 @@
+import { advanceQueue, type Progress } from '../domain/background';
 import Dexie, { type Table } from 'dexie';
 import { apply, fresh, seedChoice } from '../domain/engine';
 import {
@@ -111,6 +112,12 @@ export class Runtime {
     window.addEventListener('online', runtime.online);
     document.addEventListener('visibilitychange', runtime.onVisibility);
     window.addEventListener('focus', runtime.online);
+    window.addEventListener('pagehide', runtime.hide);
+    window.addEventListener('pageshow', runtime.onVisibility);
+    if (runtime.writer) {
+      runtime.autosave = setInterval(runtime.flush, 180000);
+      runtime.onVisibility();
+    }
     return runtime;
   }
   now() {
@@ -130,12 +137,116 @@ export class Runtime {
   emit() {
     for (const l of this.listeners) l();
   }
-  private onVisibility = () => {
-    if (document.hidden && !this.switched && this.writer)
-      void this.pending()
-        .then((batch) => (batch.length ? this.sync() : undefined))
-        .catch(() => undefined);
+
+  private envelope(
+    base: State,
+    payload: Payload,
+    now: number,
+    index: number,
+  ): Envelope & { userId: string } {
+    return {
+      id: crypto.randomUUID(),
+      userId: base.userId,
+      deviceId: this.deviceId,
+      epoch: this.epoch,
+      sequence: base.sequence + index + 1,
+      revision: base.revision + index,
+      adminRevision: base.adminRevision,
+      contentVersion: 2,
+      protocolVersion: 1,
+      at: now,
+      payload,
+    };
+  }
+  private autosave?: ReturnType<typeof setInterval>;
+  private background?: ReturnType<typeof setInterval>;
+  private away?: { from: number; progress?: Progress };
+  progress?: () => Progress | undefined;
+  resuming = false;
+  resumed?: { at: number; from: number; progress?: Progress };
+  private flush = () => {
+    if (!this.writer || this.disposed || this.switched) return;
+    void this.chain
+      .then(() => this.pending())
+      .then((batch) => (batch.length ? this.sync() : undefined))
+      .catch(() => undefined);
   };
+  private onVisibility = () => {
+    if (document.hidden) this.hide();
+    else this.show();
+  };
+  private hide = () => {
+    if (!this.writer || this.disposed || this.switched) return;
+    if (!this.away) {
+      this.away = { from: this.now(), progress: this.progress?.() };
+      if (this.state.tasks.length && !this.state.paused)
+        this.background = setInterval(() => this.advance(false), 5000);
+    }
+    this.flush();
+  };
+  private show = () => {
+    if (!this.away) return;
+    if (this.background) clearInterval(this.background);
+    this.background = undefined;
+    this.advance(true);
+    this.flush();
+  };
+  private advance(returning: boolean) {
+    const away = this.away;
+    if (!away) return;
+    if (returning) {
+      this.away = undefined;
+      this.resuming = true;
+    }
+    const until = this.now();
+    this.chain = this.chain
+      .then(async () => {
+        if (this.disposed || !this.writer || this.switched || this.state.paused)
+          return;
+        while (this.state.tasks.length && !this.disposed && this.writer) {
+          const { state, commands } = advanceQueue(
+            this.state,
+            away.from,
+            until,
+            away.progress,
+          );
+          if (!commands.length) break;
+          const batch = commands.map(({ at, payload }, i) =>
+            this.envelope(this.state, payload, at, i),
+          );
+          await gameDB.transaction(
+            'rw',
+            gameDB.worlds,
+            gameDB.commands,
+            async () => {
+              await gameDB.commands.bulkPut(batch);
+              await gameDB.worlds.put({ ...this.record(), state });
+            },
+          );
+          this.state = state;
+          away.from = state.lastClock;
+          away.progress = undefined;
+          this.status = navigator.onLine
+            ? 'Salvo neste dispositivo'
+            : 'Sem conexão';
+          this.schedule();
+          if (commands.length < 100) break;
+        }
+        if (returning) this.resumed = { ...away, at: until };
+        if (!this.state.tasks.length && this.background) {
+          clearInterval(this.background);
+          this.background = undefined;
+        }
+      })
+      .catch(() => {
+        this.notice =
+          'Não foi possível atualizar a fila. Verifique o armazenamento do dispositivo.';
+      })
+      .finally(() => {
+        if (returning) this.resuming = false;
+        this.emit();
+      });
+  }
   private async acquire() {
     if (navigator.locks) {
       await new Promise<void>((resolve) => {
@@ -261,19 +372,7 @@ export class Runtime {
         payload = { ...payload, cropId: choice.id };
       }
       const next = apply(this.state, payload, now);
-      const command: Envelope & { userId: string } = {
-        id: crypto.randomUUID(),
-        userId: this.state.userId,
-        deviceId: this.deviceId,
-        epoch: this.epoch,
-        sequence: next.sequence,
-        revision: this.state.revision,
-        adminRevision: this.state.adminRevision,
-        contentVersion: 2,
-        protocolVersion: 1,
-        at: now,
-        payload,
-      };
+      const command = this.envelope(this.state, payload, now, 0);
       if (premium && !mock) {
         if ((await this.pending()).length)
           throw new Error('Sincronize as ações antes de comprar.');
@@ -470,6 +569,10 @@ export class Runtime {
   }
   dispose() {
     this.disposed = true;
+    window.removeEventListener('pagehide', this.hide);
+    window.removeEventListener('pageshow', this.onVisibility);
+    if (this.autosave) clearInterval(this.autosave);
+    if (this.background) clearInterval(this.background);
     this.unlock?.();
     if (this.lease) clearInterval(this.lease);
     if (this.timer) clearTimeout(this.timer);

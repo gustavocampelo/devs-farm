@@ -1,3 +1,4 @@
+import { actionMs, stepDistance, walkSpeed } from '../domain/background';
 import { barnArt, hinge, type Passage } from './door';
 import { rise } from './companion';
 import { animalSheet, species, frameSize } from './animals';
@@ -254,6 +255,26 @@ export class Valley extends Phaser.Scene {
     super('Valley');
     this.r = r;
     this.controls = c;
+    this.r.progress = () => {
+      const task = this.r.state.tasks[0];
+      if (!task || task.id !== this.active || !this.actor || this.moving)
+        return;
+      if (task.status === 'executing')
+        return {
+          id: task.id,
+          remaining: Math.max(0, Math.ceil(actionMs - this.elapsed)),
+        };
+      const goal = this.route[0];
+      if (!goal) return { id: task.id, remaining: 0 };
+      const p = iso(goal.x, goal.y),
+        distance =
+          Math.hypot(p.x - this.actor.x, p.y - this.actor.y) +
+          (this.route.length - 1) * stepDistance;
+      return {
+        id: task.id,
+        remaining: Math.ceil(distance / walkSpeed(!!this.r.state.riding)),
+      };
+    };
   }
   preload() {
     const base = import.meta.env.BASE_URL + 'assets/';
@@ -1071,7 +1092,55 @@ export class Valley extends Phaser.Scene {
     this.plots.sort('depth');
   }
   update(time: number, delta: number) {
-    if (!this.actor || document.hidden) return;
+    if (!this.actor || document.hidden || this.r.resuming) return;
+    const resume = this.r.resumed;
+    if (resume) {
+      this.r.resumed = undefined;
+      const task = this.r.state.tasks[0];
+      if (!this.moving && this.active && task?.id !== this.active) {
+        this.active = '';
+        this.route = [];
+        this.dirty = '';
+      }
+      if (this.route.length && (this.moving || task?.status !== 'executing')) {
+        // Consume hidden time along the existing orthogonal route without
+        // skipping obstacle checks or replaying every missed animation frame.
+        let distance =
+          Math.max(0, resume.at - resume.from) *
+          walkSpeed(!!this.r.state.riding && !this.destination);
+        const barriers = blocked(this.r.state);
+        while (this.route.length && distance > 0) {
+          const next = this.route[0]!;
+          if (barriers.has(next.x + ',' + next.y)) break;
+          const p = iso(next.x, next.y),
+            dx = p.x - this.actor.x,
+            dy = p.y - this.actor.y,
+            d = Math.hypot(dx, dy);
+          const ratio = d ? Math.min(1, distance / d) : 1;
+          this.actor.setPosition(
+            this.actor.x + ratio * dx,
+            this.actor.y + ratio * dy,
+          );
+          distance -= d;
+          if (ratio < 1 || this.route.length === 1) break;
+          this.route.shift();
+        }
+        this.cameras.main.centerOn(this.actor.x, this.actor.y - 16);
+      }
+      if (task?.status === 'executing') {
+        const { x, y } = this.r.state.position;
+        const location = iso(x, y);
+        this.actor.setPosition(location.x, location.y);
+        this.cameras.main.centerOn(location.x, location.y - 16);
+        this.route = [];
+        this.active = task.id;
+        this.elapsed =
+          resume.progress?.id === task.id
+            ? actionMs - resume.progress.remaining + resume.at - resume.from
+            : resume.at - (task.startedAt ?? resume.at);
+        this.dirty = '';
+      }
+    }
     if (this.crossing || this.inside) return;
     if (this.pending && !this.settling) {
       const { room, id } = this.pending;
@@ -1240,7 +1309,7 @@ export class Valley extends Phaser.Scene {
         dx = p.x - this.actor.x,
         dy = p.y - this.actor.y,
         d = Math.hypot(dx, dy),
-        step = Math.min(60, delta) * (mounted ? 0.218 : 0.156);
+        step = Math.min(60, delta) * walkSpeed(mounted);
       this.face(dx, dy);
       this.stride += Math.min(d, step);
       if (mounted) this.trail = [];
@@ -1282,7 +1351,7 @@ export class Valley extends Phaser.Scene {
     if (!t || (!t.reserved && available(s, this.r.now()) < t.cost)) return;
     if (t.status === 'executing') {
       this.elapsed += Math.min(delta, 60);
-      if (this.elapsed < 3000) return;
+      if (this.elapsed < actionMs) return;
     }
     const pos = interactionPath(s, t).at(-1);
     if (!pos) {

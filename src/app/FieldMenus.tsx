@@ -491,7 +491,7 @@ export function Settings({ r, exit }: { r: Runtime; exit: () => void }) {
     set('Sincronizando…');
     try {
       await r.sync();
-      set(r.status);
+      set('');
     } catch {
       set('Não foi possível sincronizar.');
     }
@@ -520,6 +520,8 @@ export function Settings({ r, exit }: { r: Runtime; exit: () => void }) {
           <p role="status">
             {mock ? 'Prévia local · ' : ''}
             {status || r.status}
+            <br />
+            <small>Salvamento automático · verificação a cada 3 min</small>
           </p>
         </div>
         <button
