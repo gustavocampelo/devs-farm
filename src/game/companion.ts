@@ -67,9 +67,14 @@ export function companion(
     dot(-5, -24, 19, 16, '#fff4df');
     dot(-13, -18, 14, 15, '#f8e3cf', 0, 1.5);
     dot(-15, -22, 9, 8, '#fff4e5');
+    const reach = moving ? wave * 6.6 : 0;
+    const arm = 'M6 -22 Q7 -10 ' + (12 + reach) + ' -5';
+    path(arm, '', 10, ink);
+    path(arm, '', 7, '#fff4df');
+    dot(5, -21, 6, 8, '#fff4df');
     for (const x of [-10, 12])
       dot(
-        x + (moving ? wave * x * 0.55 : 0),
+        x + (x > 0 ? reach : -reach * 0.76),
         -4,
         x < 0 ? 13 : 7,
         4,

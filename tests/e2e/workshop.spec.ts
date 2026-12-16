@@ -75,3 +75,42 @@ test('fachada, compra de decoração, persistência e transferência para o cele
   await page.waitForTimeout(950);
   expect(errors).toEqual([]);
 });
+
+test('cauda, patas e orelhas ficam dentro de cada quadro de animação', async ({
+  page,
+}) => {
+  await page.goto('/?preview=1');
+  const cropped = await page.evaluate(async () => {
+    const modulePath = '/src/game/animals.ts';
+    const {
+      animalSheet,
+      frameSize: w,
+    }: typeof import('../../src/game/animals') = await import(modulePath);
+    const clipped: string[] = [];
+    for (const species of ['horse', 'rabbit']) {
+      const atlas = animalSheet(species);
+      const ctx = atlas.getContext('2d')!;
+      for (let row = 0; row < atlas.height / w; row++)
+        for (let column = 0; column < atlas.width / w; column++) {
+          const { data } = ctx.getImageData(column * w, row * w, w, w);
+          const alpha = (x: number, y: number) => data[(x + y * w) * 4 + 3];
+          let painted = false;
+          for (let n = 0; n < w; n++) {
+            if (
+              alpha(n, 0) ||
+              alpha(n, w - 1) ||
+              alpha(0, n) ||
+              alpha(w - 1, n)
+            ) {
+              clipped.push([species, row, column].join('-'));
+              break;
+            }
+            if (alpha(n, Math.floor(w * 0.7))) painted = true;
+          }
+          if (!painted) clipped.push(species + ' sem corpo');
+        }
+    }
+    return clipped;
+  });
+  expect(cropped).toEqual([]);
+});
