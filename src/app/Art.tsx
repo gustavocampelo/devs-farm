@@ -1,5 +1,7 @@
+import { animalSheet } from '../game/animals';
 import { catalog, trees, decorFrames } from '../content/catalog';
 import { cultures } from '../content/cultures';
+const portraits = new Map<string, string>();
 const base = import.meta.env.BASE_URL;
 const motifs: Record<string, string[]> = {
   Sair: [
@@ -103,6 +105,11 @@ const groups: Record<string, string> = {
   pen: 'trail',
   coop: 'Loja',
   'barn-production': 'Loja',
+  Quarto: 'Casa',
+  Celeiro: 'Casa',
+  Montaria: 'Visual',
+  manure: 'feed',
+  plume: 'egg',
   duckEgg: 'egg',
   goatMilk: 'milk',
   fiber: 'feed',
@@ -139,6 +146,16 @@ export function Art({ id }: { id: string }) {
         }}
       />
     );
+  if (
+    entry?.category === 'pet' ||
+    ['cattle', 'donkey', 'aviary', 'coop', 'barn-production', 'pen'].includes(
+      id,
+    )
+  ) {
+    if (!portraits.has(id))
+      portraits.set(id, animalSheet(id, undefined, true).toDataURL());
+    return <img className="pixel" alt="" src={portraits.get(id)} />;
+  }
   if (['duck', 'goat', 'rabbit'].includes(id)) {
     const fur =
       id === 'goat' ? '#d49d63' : id === 'duck' ? '#ffda5c' : '#fff6d8';
@@ -178,8 +195,6 @@ export function Art({ id }: { id: string }) {
   if (id === 'Casa') return image('valley/cottage');
   if (id === 'plot') return image('valley/soil1');
   if (id === 'lake') return image('valley/pool');
-  if (id === 'pen') return image('assets/fence');
-  if (id === 'coop' || id === 'barn-production') return image('assets/barn');
   if (tree >= 0)
     return image(
       'valley/' + (tree % 2 ? 'blossom' : 'orchard'),

@@ -47,6 +47,30 @@ export const fishValues = [5, 14, 35, 80, 225, 750];
 export const fruitValues = [2, 5, 10, 20, 45, 100];
 export const pastures = [
   {
+    id: 'donkey',
+    name: 'Piquete de burrinhos',
+    level: 1,
+    price: 120,
+    duration: 2400000,
+    output: 'manure',
+  },
+  {
+    id: 'aviary',
+    name: 'Viveiro de pássaros',
+    level: 1,
+    price: 80,
+    duration: 1200000,
+    output: 'plume',
+  },
+  {
+    id: 'cattle',
+    name: 'Pasto de vacas e bois',
+    level: 1,
+    price: 150,
+    duration: 7200000,
+    output: 'milk',
+  },
+  {
     id: 'duck',
     name: 'Viveiro de patos',
     level: 1,
@@ -189,6 +213,19 @@ export const catalog: Product[] = [
     unique: false,
   })),
   {
+    id: 'horse',
+    name: 'Cavalo da Serra',
+    category: 'pet',
+    currency: 'coins',
+    price: 100,
+    level: 1,
+    sprite: 'horse',
+    width: 1,
+    height: 1,
+    solid: false,
+    unique: true,
+  },
+  {
     id: 'feed',
     name: 'Ração de campo',
     category: 'supply',
@@ -206,6 +243,8 @@ export const productions: Record<
   string,
   { name: string; price: number; xp: number }
 > = {
+  plume: { name: 'Penas coloridas', price: 19, xp: 8 },
+  manure: { name: 'Adubo orgânico', price: 32, xp: 12 },
   duckEgg: { name: 'Ovos de pato', price: 28, xp: 12 },
   goatMilk: { name: 'Leite de cabra', price: 65, xp: 28 },
   fiber: { name: 'Fibra de angorá', price: 42, xp: 18 },

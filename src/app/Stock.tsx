@@ -348,6 +348,19 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
             button('Plantar ' + i.name.replace(/^Semente de /, ''), () =>
               plant(i.key),
             )
+          ) : i.id === 'horse' ? (
+            <>
+              {button('Personalizar e montar', () => open('Montaria'))}
+              {i.equipped &&
+                button(
+                  'Descansar',
+                  () =>
+                    void commit(
+                      { type: 'pet', id: '', name: s.petName },
+                      'Cavalo descansando',
+                    ),
+                )}
+            </>
           ) : i.group === 'pet' ? (
             button(
               i.equipped ? 'Descansar' : 'Acompanhar',

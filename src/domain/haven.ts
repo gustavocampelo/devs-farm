@@ -1,0 +1,118 @@
+import type { State, Payload } from './state';
+export const rooms = {
+  house: [
+    'bed',
+    'stove',
+    'table',
+    'chair',
+    'plant',
+    'lamp',
+    'chest',
+    'books',
+    'stool',
+  ],
+  barn: [
+    'hay',
+    'saddle',
+    'chest',
+    'stool',
+    'barrel',
+    'lamp',
+    'plant',
+    'table',
+    'chair',
+  ],
+};
+export const furniture: Record<string, string> = {
+  bed: 'Cama',
+  stove: 'Fogão',
+  table: 'Mesa',
+  chair: 'Cadeira',
+  plant: 'Samambaia',
+  lamp: 'Luminária',
+  chest: 'Baú',
+  books: 'Estante',
+  stool: 'Banco',
+  hay: 'Feno',
+  saddle: 'Cavalete',
+  barrel: 'Barril',
+};
+export type Room = keyof typeof rooms;
+export type Layout = Record<string, [number, number, number]>;
+export function layout(s: State, room: Room): Layout {
+  return (
+    s.rooms?.[room] ??
+    Object.fromEntries(
+      rooms[room]
+        .slice(0, 6)
+        .map((id, i) => [
+          id,
+          [[0, 4, 2, 2, 5, 0][i]!, [0, 0, 2, 3, 1, 3][i]!, 0],
+        ]),
+    )
+  );
+}
+export const recipes = [
+  { name: 'Rabanete assado', crop: 'radish', energy: 12 },
+  { name: 'Salada fresca', crop: 'lettuce', energy: 18 },
+  { name: 'Sopa de cenoura', crop: 'carrot', energy: 25 },
+  { name: 'Pão caseiro', crop: 'wheat', energy: 35 },
+  { name: 'Omelete', crop: 'egg', energy: 40 },
+  { name: 'Creme de leite', crop: 'milk', energy: 60 },
+];
+export const coat = [
+  '#b75c35',
+  '#fae9c7',
+  '#53465a',
+  '#895440',
+  '#e3ac53',
+  '#d77484',
+  '#367d83',
+  '#7667af',
+  '#c24333',
+  '#344855',
+];
+export const defaultTack = [0, 8, 2, 2];
+export function inside(
+  s: State,
+  p: Extract<Payload, { type: 'furnish' | 'rest' | 'cook' | 'ride' }>,
+  now: number,
+) {
+  if (p.type === 'furnish') {
+    const locations = new Set<string>();
+    for (const [id, [x, y]] of Object.entries(p.layout)) {
+      if (!rooms[p.room].includes(id) || locations.has(x + ',' + y))
+        throw Error('Cada móvel precisa de um espaço livre.');
+      locations.add(x + ',' + y);
+    }
+    s.rooms = { ...s.rooms, [p.room]: p.layout };
+    return;
+  }
+  if (p.type === 'ride') {
+    if (!s.inventory.horse) throw Error('Adquira o cavalo primeiro.');
+    s.pet = 'horse';
+    s.riding = p.mounted;
+    s.tack = p.colors;
+    return;
+  }
+  if (p.type === 'rest') {
+    if (!layout(s, 'house').bed || now < (s.restUntil ?? 0) || s.tasks.length)
+      throw Error('Coloque a cama e termine a fila antes de dormir.');
+    s.restUntil = now + 1800000;
+    s.energy = s.energyMax;
+    s.energyUpdatedAt = now;
+    for (const o of [...s.tiles, ...s.objects])
+      if (o.readyAt && o.readyAt > now)
+        o.readyAt = Math.max(now, o.readyAt - 900000);
+    return;
+  }
+  const dish = recipes.find((d) => d.crop === p.crop);
+  if (!dish || !layout(s, 'house').stove || s.energy >= s.energyMax)
+    throw Error('Use o fogão quando precisar de energia.');
+  const id = 'product:' + p.crop,
+    key = s.inventory[id] ? id : id + ':watered';
+  if (!s.inventory[key]) throw Error('Falta um ingrediente.');
+  s.inventory[key]!--;
+  s.energy = Math.min(s.energyMax, s.energy + dish.energy);
+  s.counters.cook = (s.counters.cook ?? 0) + 1;
+}

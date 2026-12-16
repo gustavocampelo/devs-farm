@@ -13,6 +13,38 @@ try {
     await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'));
   const sql = async (query, values = []) =>
     (await db.query('select ' + query + ' as result', values)).rows[0].result;
+  const simulate = async (payload, extra = {}) =>
+    sql(
+      "farm.apply(farm.content()->'initial'||$1::jsonb,$2::jsonb,1000000,farm.content())",
+      [JSON.stringify(extra), JSON.stringify(payload)],
+    );
+  const ride = { type: 'ride', mounted: true, colors: [1, 2, 3, 4] };
+  await assert.rejects(simulate(ride));
+  assert.equal(
+    (await simulate(ride, { inventory: { horse: 1 } })).riding,
+    true,
+  );
+  for (const itemId of ['donkey', 'aviary', 'cattle']) {
+    assert.equal(
+      (
+        await simulate(
+          { type: 'manage', id: 'pen', action: 'female' },
+          { objects: [{ id: 'pen', itemId }] },
+        )
+      ).objects[0].female,
+      1,
+    );
+  }
+  const cook = await simulate(
+    { type: 'cook', crop: 'radish' },
+    {
+      energy: 50,
+      energyUpdatedAt: 1000000,
+      inventory: { 'product:radish:watered': 1 },
+    },
+  );
+  assert.equal(cook.energy, 62);
+  assert.equal(cook.inventory['product:radish:watered'], 0);
   const start = await sql('bootstrap($1,0)', [device]);
   assert.equal(start.state.coins, 250);
   let state = start.state;
@@ -41,6 +73,18 @@ try {
     if (valid) assert.deepEqual((await sync(cmd)).state, result.state);
     state = result.state;
   }
+  await send({ type: 'furnish', room: 'barn', layout: { stool: [0, 1, 3] } });
+  await send(
+    {
+      type: 'furnish',
+      room: 'house',
+      layout: { bed: [1, 0, 0], chair: [1, 0, 2] },
+    },
+    false,
+  );
+  assert.equal(state.rooms.barn.stool[2], 3);
+  await send({ type: 'rest' });
+  await send({ type: 'rest' }, false);
   await send({ type: 'manage', action: 'dig', id: 'tile-0', x: 8, y: 8 });
   await send({ type: 'buy', id: 'seed:radish', quantity: 2 });
   assert.equal(state.coins, 240);
@@ -156,7 +200,13 @@ try {
     crypto.randomUUID(),
   ]);
   assert.equal(await sql('farm_admin_allowed()'), false);
-  await assert.rejects(save, { code: '42501' });
+  const directory = () => sql('farm_admin_directory()');
+  const history = () => sql('farm_admin_history($1)', [user]);
+  for (const call of [directory, history, () => sql('farm_presence()'), save])
+    await assert.rejects(call, { code: '42501' });
+  await assert.rejects(sql('(select count(*) from farm.last_seen)'), {
+    code: '42501',
+  });
   await assert.rejects(sql("farm_admin_search('owner@example.invalid')"), {
     code: '42501',
   });
@@ -166,6 +216,11 @@ try {
     (await sql("farm_admin_search('owner@example.invalid')"))[0].id,
     user,
   );
+  assert.equal((await directory()).online, 0);
+  await sql('farm_presence()');
+  assert.equal((await directory()).online, 1);
+  assert.equal((await directory()).players[0].id, user);
+  assert.equal((await history()).length, 0);
   args[5] = 99;
   await assert.rejects(save, { code: '22023' });
   args[5] = 100;
@@ -176,7 +231,29 @@ try {
     await sql("(select updated->>'crystals' from farm.player_edits)"),
     '10',
   );
-  await db.exec('delete from auth.sessions');
+  await db.exec(
+    'insert into auth.users(id) select gen_random_uuid() from generate_series(1,11); set role authenticated',
+  );
+  assert.equal((await directory()).total, 12);
+  assert.equal(
+    (await sql("farm_admin_directory('',10,false)")).players.length,
+    2,
+  );
+  assert.equal(
+    (await sql("farm_admin_directory('',0,true)")).players.length,
+    1,
+  );
+  assert.equal((await history())[0].previous.coins, 1000);
+  assert.equal((await history())[0].updated.coins, 145);
+  assert.equal(
+    (await sql('farm_admin_history($1)', [crypto.randomUUID()])).length,
+    0,
+  );
+  await db.exec(
+    "reset role;update farm.last_seen set seen_at=now()-interval '3 minutes';set role authenticated",
+  );
+  assert.equal((await directory()).online, 0);
+  await db.exec('reset role; delete from auth.sessions');
   assert.equal(await sql('farm_admin_allowed()'), false);
   console.log('Postgres OK', state.revision);
 } catch (e) {

@@ -27,7 +27,8 @@ const client = new pg.Client({
 try {
   await client.connect();
   const care = process.argv.includes('--care');
-  const upgrade = care || process.argv.includes('--valley');
+  const haven = process.argv.includes('--haven');
+  const upgrade = haven || care || process.argv.includes('--valley');
   const prev = await client.query(
     "select to_regnamespace('farm') is not null or to_regprocedure('public.bootstrap(uuid,bigint)') is not null or to_regprocedure('public.sync_commands(uuid,bigint,jsonb)') is not null as occupied",
   );
@@ -44,12 +45,14 @@ try {
   for (const file of readdirSync('supabase/migrations')
     .sort()
     .filter((name) =>
-      care
-        ? name.startsWith('20261215')
-        : !upgrade ||
-          name.startsWith('202612140003_') ||
-          name.startsWith('202612140004_') ||
-          name.startsWith('20261215'),
+      haven
+        ? name.startsWith('20261216')
+        : care
+          ? name.startsWith('20261215')
+          : !upgrade ||
+            name.startsWith('202612140003_') ||
+            name.startsWith('202612140004_') ||
+            name.startsWith('20261215'),
     ))
     await client.query(readFileSync('supabase/migrations/' + file, 'utf8'));
   console.log(
@@ -65,6 +68,12 @@ try {
     );
     if (!rows[0].catalog || !rows[0].plots) throw Error('Migração incompleta');
     console.log(rows);
+  }
+  if (haven) {
+    const { rows } = await client.query(
+      "select farm.content()->'catalog' ?& array['horse','cattle','donkey','aviary'] and to_regprocedure('farm.apply_field(jsonb,jsonb,bigint,jsonb)') is not null as complete",
+    );
+    if (!rows[0].complete) throw Error('Migração de interiores incompleta');
   }
   await client.query('commit');
   console.log('Migração aplicada');

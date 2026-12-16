@@ -12,11 +12,14 @@ try {
     await load('content/catalog');
   const { cultures } = await load('content/cultures');
   const { levels } = await load('content/levels');
+  const { recipes, rooms } = await load('domain/haven');
   const initial = fresh('', 0);
   const index = (items) =>
     Object.fromEntries(items.map((item) => [item.id, item]));
   const content = {
     initial,
+    recipes: Object.fromEntries(recipes.map((d) => [d.crop, d.energy])),
+    rooms,
     blocked: [...blocked(initial)],
     catalog: index(catalog),
     quests: index(quests),
@@ -26,7 +29,7 @@ try {
     levels,
   };
   writeFileSync(
-    'supabase/migrations/202612150001_content.sql',
+    'supabase/migrations/202612160001_content.sql',
     `create schema if not exists farm;
 revoke all on schema farm from public, anon, authenticated;
 create or replace function farm.content() returns jsonb language sql immutable set search_path='' as $body$ select $data$${JSON.stringify(content)}$data$::jsonb $body$;

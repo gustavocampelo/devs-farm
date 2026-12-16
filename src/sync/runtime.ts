@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import { apply, fresh } from '../domain/engine';
+import { apply, fresh, seedChoice } from '../domain/engine';
 import {
   stateSchema,
   type State,
@@ -234,11 +234,11 @@ export class Runtime {
       .equals(this.state.userId)
       .sortBy('sequence');
   }
-  async dispatch(payload: Payload): Promise<void> {
+  async dispatch(input: Payload): Promise<void> {
     const premium =
-      (payload.type === 'manage' && payload.action === 'premium') ||
-      (payload.type === 'buy' &&
-        catalog.find((i) => i.id === payload.id)?.currency === 'crystals');
+      (input.type === 'manage' && input.action === 'premium') ||
+      (input.type === 'buy' &&
+        catalog.find((i) => i.id === input.id)?.currency === 'crystals');
     if (premium && !mock) {
       if (!navigator.onLine) {
         this.notice = 'Compras com cristais precisam de conexão.';
@@ -253,6 +253,13 @@ export class Runtime {
       if (!this.writer || this.disposed)
         throw new Error('Esta aba não é o dispositivo escritor.');
       const now = this.now();
+      let payload = input;
+      if (payload.type === 'enqueue' && payload.action === 'plant') {
+        const choice = seedChoice(this.state, payload.cropId ?? '');
+        if (!choice)
+          throw Error('Sem sementes disponíveis. Compre mais na Loja.');
+        payload = { ...payload, cropId: choice.id };
+      }
       const next = apply(this.state, payload, now);
       const command: Envelope & { userId: string } = {
         id: crypto.randomUUID(),

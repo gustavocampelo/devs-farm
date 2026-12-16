@@ -1,3 +1,4 @@
+alter table auth.users add column last_sign_in_at timestamptz,add column deleted_at timestamptz;
 alter table auth.users add column email text, add column email_confirmed_at timestamptz;
 create table auth.identities(user_id uuid, provider text, provider_id text);
 create table auth.sessions(id uuid, user_id uuid);

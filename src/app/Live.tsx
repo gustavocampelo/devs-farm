@@ -1,3 +1,6 @@
+import { Interior, Stable } from './Rooms';
+import { defaultTack } from '../domain/haven';
+import { trackPresence } from '../services/presence';
 import { Options } from './Admin';
 import { logout } from '../services/auth';
 import { Wardrobe, Atlas } from './FieldMenus';
@@ -12,7 +15,13 @@ import { useEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
 import { Runtime } from '../sync/runtime';
 import { Valley, type Controls } from '../game/Valley';
-import { available, energy, reserved, growth } from '../domain/engine';
+import {
+  seedChoice,
+  available,
+  energy,
+  reserved,
+  growth,
+} from '../domain/engine';
 import { catalog, quests, expansions } from '../content/catalog';
 import { cultures } from '../content/cultures';
 
@@ -65,6 +74,7 @@ export function Live({ user }: { user: string }) {
   );
 }
 function Field({ r }: { r: Runtime }) {
+  useEffect(trackPresence, []);
   const host = useRef<HTMLDivElement>(null),
     [, tick] = useState(0),
     [menu, open] = useState(r.state.tutorial ? '' : 'Tutorial'),
@@ -166,7 +176,18 @@ function Field({ r }: { r: Runtime }) {
   });
   const scene = useRef<Valley | null>(null);
   useEffect(() => {
-    const update = () => tick((n) => n + 1),
+    const update = () => {
+        const c = controls.current;
+        const choice = seedChoice(r.state, c.seed);
+        if (!choice && r.notice.startsWith('Semente selecionada'))
+          r.notice = '';
+        if (choice && choice.id !== c.seed) {
+          c.seed = choice.id;
+          if (c.tool === 'plant')
+            r.notice = 'Semente selecionada · ' + choice.name;
+        }
+        tick((n) => n + 1);
+      },
       off = r.subscribe(update),
       timer = setInterval(update, 500);
     const v = new Valley(r, controls.current);
@@ -363,6 +384,21 @@ function Field({ r }: { r: Runtime }) {
             {d > 0 ? '+' : '−'}
           </button>
         ))}
+        {s.pet === 'horse' && (
+          <button
+            aria-label={s.riding ? 'Desmontar' : 'Montar'}
+            onClick={() =>
+              send({
+                type: 'ride',
+                mounted: !s.riding,
+                colors: s.tack ?? defaultTack,
+              })
+            }
+          >
+            <Art id="horse" />
+            {s.riding ? '↓' : '↑'}
+          </button>
+        )}
         <button onClick={() => cam?.centerOn(10, 255)}>⌂</button>
       </div>
       {r.switched && !menu && (
@@ -402,6 +438,8 @@ function Field({ r }: { r: Runtime }) {
                 : '× ' + s.inventory[c.place.itemId]}{' '}
               · {r.notice || 'Escolha o local'}
             </>
+          ) : tool === 'plant' && !seedChoice(s, c.seed) ? (
+            'Sem sementes disponíveis. Compre mais na Loja.'
           ) : s.rain > now ? (
             'Chuva · crescimento acelerado'
           ) : s.tasks.length ? (
@@ -412,7 +450,7 @@ function Field({ r }: { r: Runtime }) {
           ) : tool === 'plant' ? (
             cultures.find((i) => i.id === c.seed)?.name +
             ' · ' +
-            (s.inventory['seed:' + c.seed] ?? 0) +
+            (seedChoice(s, c.seed)?.count ?? 0) +
             ' sementes'
           ) : tool === 'pan' ? (
             'Arraste para explorar'
@@ -432,6 +470,7 @@ function Field({ r }: { r: Runtime }) {
                 aria-pressed={tool === k}
                 onClick={() => {
                   c.place = undefined;
+                  r.notice = '';
                   c.tool = k;
                   select(k);
                 }}
@@ -553,6 +592,14 @@ function Field({ r }: { r: Runtime }) {
                 }}
               />
             )}
+            {(menu === 'Quarto' || menu === 'Celeiro') && (
+              <Interior
+                room={menu === 'Quarto' ? 'house' : 'barn'}
+                r={r}
+                open={open}
+              />
+            )}
+            {menu === 'Montaria' && <Stable r={r} />}
             {menu === 'Casa' && (
               <Home s={s} open={open} send={send} equip={equip} />
             )}
@@ -567,6 +614,7 @@ function Field({ r }: { r: Runtime }) {
 
                 plant={(id) => {
                   c.place = undefined;
+                  r.notice = '';
                   c.seed = id;
                   c.tool = 'plant';
                   select('plant');
@@ -712,6 +760,7 @@ function Field({ r }: { r: Runtime }) {
                 <p>
                   {s.farmName} · {8 + s.house} × {8 + s.house}
                 </p>
+                <button onClick={() => open('Quarto')}>Entrar na casa</button>
                 <button onClick={() => open('Casa')}>Abrir Casa</button>
                 {s.house < 3 && (
                   <button
@@ -793,6 +842,11 @@ function Field({ r }: { r: Runtime }) {
                           <Art id={o.itemId} />
                           {catalog.find((i) => i.id === o.itemId)?.name}
                         </>
+                      )}
+                      {o.itemId.startsWith('decor-9-') && (
+                        <button onClick={() => open('Celeiro')}>
+                          Entrar no celeiro
+                        </button>
                       )}
                       <Actions s={s} now={now} o={o} send={send} />
                       <button

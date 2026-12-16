@@ -8,8 +8,8 @@ export function animalCall(kind: string) {
     return;
   audio ??= new AudioContext();
   void audio.resume();
-  const hen = kind === 'coop' || kind === 'duck',
-    cow = kind === 'barn-production';
+  const hen = kind === 'aviary' || kind === 'coop' || kind === 'duck',
+    cow = kind === 'cattle' || kind === 'donkey' || kind === 'barn-production';
   const start = audio.currentTime;
   for (let i = 0; i < (hen ? 3 : 1); i++) {
     const oscillator = audio.createOscillator(),
@@ -18,17 +18,21 @@ export function animalCall(kind: string) {
       duration = hen ? 0.12 : cow ? 0.95 : 0.6;
     oscillator.type = cow ? 'triangle' : 'sine';
     const freq =
-      kind === 'duck'
-        ? 390
-        : kind === 'goat'
-          ? 242
-          : kind === 'rabbit'
-            ? 800
-            : hen
-              ? 620 + i * 55
-              : cow
-                ? 137
-                : 320;
+      kind === 'aviary'
+        ? 1400 + 220 * i
+        : kind === 'donkey'
+          ? 205
+          : kind === 'duck'
+            ? 390
+            : kind === 'goat'
+              ? 242
+              : kind === 'rabbit'
+                ? 800
+                : hen
+                  ? 620 + i * 55
+                  : cow
+                    ? 137
+                    : 320;
     oscillator.frequency.setValueAtTime(freq, t);
     oscillator.frequency.exponentialRampToValueAtTime(
       freq * 1.18,

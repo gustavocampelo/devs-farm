@@ -181,6 +181,22 @@ export function Home({ s, send, equip, open }: Props) {
         <Art id="Casa" />
         {s.farmName} · {8 + s.house} × {8 + s.house}
       </h3>
+      <div className="tabs roomDoors">
+        {['Quarto', 'Celeiro', 'Montaria'].map((m) => (
+          <button key={m} onClick={() => open(m)}>
+            <Art
+              id={
+                m === 'Montaria'
+                  ? 'horse'
+                  : m === 'Celeiro'
+                    ? 'decor-9-0'
+                    : 'Casa'
+              }
+            />
+            {m === 'Quarto' ? 'Entrar na casa' : m}
+          </button>
+        ))}
+      </div>
       <div className="tabs">
         {[
           'Tutorial',
@@ -355,8 +371,16 @@ export function Actions({
           <span>
             {o.male ?? 0} ♂ + {o.female ?? 0} ♀ · limite {5 + 5 * tier}
           </span>
-          <button onClick={() => act('male')}>Macho · 40</button>
-          <button onClick={() => act('female')}>Fêmea · 40</button>
+          <button onClick={() => act('male')}>
+            {['cattle', 'barn-production'].includes(o.itemId) ? 'Boi' : 'Macho'}{' '}
+            · 40
+          </button>
+          <button onClick={() => act('female')}>
+            {['cattle', 'barn-production'].includes(o.itemId)
+              ? 'Vaca'
+              : 'Fêmea'}{' '}
+            · 40
+          </button>
           <button onClick={() => act('feed')}>
             Alimentar ({s.inventory.feed ?? 0})
           </button>

@@ -31,14 +31,14 @@
   font-size: 25px;
 }
 .live .ledgerDoor small,
-.ledger small {
+.adminLedger small {
   display: block;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.45;
   margin-top: 4px;
 }
-.ledger {
+.adminLedger {
   display: grid;
   gap: 14px;
   color: var(--bark);
@@ -56,7 +56,7 @@
   font-size: 20px;
   color: var(--pine);
 }
-.ledger form,
+.adminLedger form,
 .ledgerName,
 .ledgerGrid label {
   background: #fff6da;
@@ -66,10 +66,10 @@
   min-width: 0;
   font-weight: 700;
 }
-.ledger form .ledgerBar {
+.adminLedger form .ledgerBar {
   margin-top: 8px;
 }
-.live .ledger input {
+.live .adminLedger input {
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
@@ -81,7 +81,7 @@
   font: inherit;
   font-size: 16px;
 }
-.live .ledger input:focus {
+.live .adminLedger input:focus {
   outline: 3px solid #488a72;
 }
 .ledgerGrid {
@@ -103,11 +103,11 @@
   width: 64px;
   height: 64px;
 }
-.ledger [role='status'] {
+.adminLedger [role='status'] {
   color: var(--pine);
   font-weight: bold;
 }
-.ledger [role='alert'] {
+.adminLedger [role='alert'] {
   color: #882d16;
 }
 @media (max-width: 400px) {
@@ -117,4 +117,69 @@
   .ledgerBar strong {
     font-size: 16px;
   }
+}
+
+.playerFilters {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 6px;
+}
+.live .playerFilters button {
+  font-size: 14px;
+  padding: 7px;
+}
+.live .playerFilters [aria-pressed='true'] {
+  background: #235740;
+  color: #ffefbb;
+  box-shadow: inset 0 2px #153528;
+}
+.live .adminLedger .clearQuery {
+  font-size: 13px;
+  margin-top: 10px;
+  max-width: 100%;
+  white-space: normal;
+}
+.ledgerRow span {
+  white-space: normal;
+}
+.isHere,
+.isAway {
+  display: inline-block;
+  color: #18543a;
+  background: #daedbd;
+  padding: 2px 7px;
+  border-radius: 8px;
+}
+.isAway {
+  background: #eee3cf;
+  color: #5c5047;
+}
+.editLog {
+  border-top: 2px dashed #c89255;
+  padding-top: 12px;
+  display: grid;
+  gap: 10px;
+}
+.editItem {
+  border-left: 4px solid #458460;
+  padding: 10px;
+  background: #fff9e2;
+  border-radius: 8px;
+}
+.editItem time {
+  display: block;
+  color: #265843;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.editItem .ledgerBar {
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+
+.live .adminLedger .ledgerRow {
+  width: auto;
+  min-width: 0;
+  transform: none;
+  margin: 0;
 }

@@ -1,0 +1,56 @@
+import { test, expect } from '@playwright/test';
+test('casa, edição no celeiro e passeio com o cavalo', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?preview=1');
+  const click = async (name: string) =>
+    page
+      .getByRole('button', { name, exact: true })
+      .filter({ visible: true })
+      .last()
+      .click({ timeout: 6500 });
+  await click('Pular tutorial');
+  await click('Casa');
+  await click('Entrar na casa');
+  await page.locator('.pieces').getByText('Cama').click();
+  await click('Dormir');
+  await expect(page.getByRole('status')).toContainText('Bom dia');
+  await page.locator('.pieces').getByText('Fogão').click();
+  await expect(page.getByText(/Rabanete assado/)).toBeDisabled();
+  await click('Casa');
+  await click('Celeiro');
+  await click('Editar');
+  await click('Girar à direita');
+  await click('Direita');
+  await click('Confirmar');
+  await expect(page.getByRole('status')).toContainText('Decoração salva');
+  await click('Casa');
+  await click('Montaria');
+  await click('Crina 5');
+  await click('Comprar e acompanhar · 100 moedas');
+  await click('Montar');
+  await expect(page.locator('.stud')).toContainText('Montado');
+  await click('Fechar');
+  await page.mouse.click(232, 451);
+  await page.waitForTimeout(900);
+  await click('Desmontar');
+  await expect(
+    page.getByRole('button', { name: 'Montar', exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await click('Casa');
+  await click('Celeiro');
+  await expect(page.locator('polygon[aria-label="Feno"]')).toHaveAttribute(
+    'points',
+    /^285,121/,
+  );
+  await click('Casa');
+  await click('Montaria');
+  await expect(page.getByRole('button', { name: 'Crina 5' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('.stud')).toContainText('Acompanhando');
+  expect(errors).toEqual([]);
+});

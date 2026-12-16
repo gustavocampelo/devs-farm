@@ -1,3 +1,4 @@
+import { inside } from './haven';
 import { manage, footprint, occupied, starter } from './landscape';
 import { cultures } from '../content/cultures';
 import { catalog, expansions, productions, quests } from '../content/catalog';
@@ -166,6 +167,8 @@ function valid(s: State, task: Task, now: number, projected = false) {
       );
     must(o && item?.category === 'production', 'Produção não encontrada.');
     if (task.action === 'produce') {
+      if (o!.itemId === 'cattle')
+        must(o!.female, 'Adicione uma vaca para produzir leite.');
       if (o!.itemId !== 'apiary')
         must(
           (o!.male || o!.female) && now < (o!.fed ?? 0) + 259200000,
@@ -401,9 +404,17 @@ export function apply(previous: State, input: Payload, now: number): State {
           (s.inventory[p.id] ?? 0) > 0),
       'Pet não adquirido.',
     );
+    s.riding = false;
     s.pet = p.id;
     s.petName = p.name;
   }
+  if (
+    p.type === 'furnish' ||
+    p.type === 'ride' ||
+    p.type === 'cook' ||
+    p.type === 'rest'
+  )
+    inside(s, p, now);
   if (p.type === 'manage') manage(s, p, now);
   if (p.type === 'place') {
     const item = catalog.find((i) => i.id === p.itemId);
@@ -503,4 +514,23 @@ export function apply(previous: State, input: Payload, now: number): State {
   s.sequence++;
   s.revision++;
   return s;
+}
+
+export function seedChoice(s: State, selected: string) {
+  const reserved = new Map<string, number>();
+  for (const task of s.tasks)
+    if (task.action === 'plant' && task.cropId)
+      reserved.set(task.cropId, (reserved.get(task.cropId) ?? 0) + 1);
+  const count = (id: string) =>
+    (s.inventory['seed:' + id] ?? 0) - (reserved.get(id) ?? 0);
+  const start = Math.max(
+    0,
+    cultures.findIndex((c) => c.id === selected),
+  );
+  for (let i = 0; i < cultures.length; i++) {
+    const c = cultures[(start + i) % cultures.length]!;
+    if (c.level <= s.level && count(c.id) > 0)
+      return { ...c, count: count(c.id) };
+  }
+  return undefined;
 }

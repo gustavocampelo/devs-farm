@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { mock, supabase } from '../services/auth';
 import type { Runtime } from '../sync/runtime';
 import { levels } from '../content/levels';
@@ -19,6 +19,9 @@ type Player = Record<Key, number> & {
   name: string;
   farm: string;
   revision: number;
+  ready: boolean;
+  seen: string | null;
+  online: boolean;
 };
 const maximum = {
   coins: Number.MAX_SAFE_INTEGER,
@@ -71,24 +74,19 @@ export function Options({ r, exit }: { r: Runtime; exit: () => void }) {
       window.removeEventListener('focus', check);
     };
   }, [user]);
+  const deny = useCallback(() => {
+    allow(false);
+    show(false);
+  }, []);
   if (allowed && open)
-    return (
-      <Ledger
-        r={r}
-        back={() => show(false)}
-        deny={() => {
-          allow(false);
-          show(false);
-        }}
-      />
-    );
+    return <Ledger r={r} back={() => show(false)} deny={deny} />;
   return (
     <>
       {allowed && (
         <button className="ledgerDoor" onClick={() => show(true)}>
           <Art id="Missões" />
           <span>
-            Administração<small>Pesquisar jogadores e ajustar progresso</small>
+            Administração<small>Jogadores, presença e histórico</small>
           </span>
           <b aria-hidden>›</b>
         </button>
@@ -98,6 +96,97 @@ export function Options({ r, exit }: { r: Runtime; exit: () => void }) {
   );
 }
 
+const dateTime = (t: string) =>
+  new Date(t).toLocaleString('pt-BR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  });
+type Edit = {
+  revision: number;
+  recorded_at: string;
+  previous: Record<Key, number>;
+  updated: Record<Key, number>;
+};
+function History({ id, deny }: { id: string; deny: () => void }) {
+  const [entries, setEntries] = useState<Edit[]>([]);
+  const [before, older] = useState<number | null>(null);
+  const [more, setMore] = useState(false);
+  const [error, fail] = useState(false);
+  const [loading, wait] = useState(true);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      wait(true);
+      fail(false);
+      try {
+        const { data, error } = await supabase!.rpc('farm_admin_history', {
+          p_player: id,
+          p_before: before,
+        });
+        if (!active) return;
+        if (error?.code === '42501') return deny();
+        if (error) throw error;
+        setEntries((prev) => [...prev, ...data.slice(0, 10)]);
+        setMore(data.length > 10);
+      } catch {
+        if (active) fail(true);
+      } finally {
+        if (active) wait(false);
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [id, before, attempt, deny]);
+  return (
+    <div className="editLog">
+      <strong>Histórico de alterações</strong>
+      {!loading && !error && !entries.length && (
+        <small>Você ainda não fez alterações pelo painel nesta conta.</small>
+      )}
+      {entries.map((e) => (
+        <div key={e.revision} className="editItem">
+          <time dateTime={e.recorded_at}>{dateTime(e.recorded_at)}</time>
+          {keys
+            .filter((k) => e.previous[k] !== e.updated[k])
+            .map((k) => (
+              <div className="ledgerBar" key={k}>
+                <span>{labels[k]}</span>
+                <b>
+                  {format(e.previous[k])} → {format(e.updated[k])}
+                </b>
+              </div>
+            ))}
+        </div>
+      ))}
+      {loading ? (
+        <small>Consultando histórico…</small>
+      ) : error ? (
+        <button onClick={() => retry(attempt + 1)}>
+          Tentar carregar histórico novamente
+        </button>
+      ) : (
+        more && (
+          <button onClick={() => older(entries.at(-1)!.revision)}>
+            Ver mais antigas
+          </button>
+        )
+      )}
+    </div>
+  );
+}
+function Status({ p }: { p: Player }) {
+  return (
+    <small>
+      <b className={p.online ? 'isHere' : 'isAway'}>
+        {p.online ? 'Online' : 'Offline'}
+      </b>{' '}
+      · Último acesso {p.seen ? dateTime(p.seen) : 'sem registro'}
+    </small>
+  );
+}
 function Ledger({
   r,
   back,
@@ -146,28 +235,68 @@ function Ledger({
       xp: String(p.xp),
     });
   }
-  async function search(at: number) {
-    if (busy) return;
-    wait(true);
+  const [filter, searchFor] = useState('');
+  const [online, restrict] = useState(false);
+  const [refresh, refreshNow] = useState(0);
+  const [counts, count] = useState({ total: 0, online: 0 });
+  const [problem, report] = useState('');
+  const [loading, loadingList] = useState(true);
+  const size = online ? counts.online : counts.total;
+  function search(at: number, term = filter, only = online) {
+    page(at);
+    searchFor(term);
+    restrict(only);
     note('');
     list([]);
-    try {
-      if (r.writer) await r.sync();
-      const { data, error } = await supabase!.rpc('farm_admin_search', {
-        p_query: query.trim(),
-        p_offset: at,
-      });
-      if (error?.code === '42501') return deny();
-      if (error) throw error;
-      list(data);
-      page(at);
-      if (!data.length) note('Nenhum jogador encontrado. Confira a pesquisa.');
-    } catch {
-      note('Falha na consulta. Confira a conexão e tente novamente.');
-    } finally {
-      wait(false);
-    }
+    loadingList(true);
+    refreshNow((x) => x + 1);
   }
+  useEffect(() => {
+    if (player) return;
+    let active = true,
+      pending = false;
+    async function load(initial = false) {
+      if (pending || (!initial && document.hidden)) return;
+      pending = true;
+      try {
+        if (initial && r.writer) await r.sync();
+        if (!active) return;
+        const { data, error } = await supabase!.rpc('farm_admin_directory', {
+          p_query: filter,
+          p_offset: offset,
+          p_online: online,
+        });
+        if (!active) return;
+        if (error?.code === '42501') return deny();
+        if (error) throw error;
+        if (!data.players.length && offset) {
+          page(0);
+          return;
+        }
+        list(data.players);
+        count({ total: data.total, online: data.online });
+        report('');
+      } catch {
+        if (active) {
+          list([]);
+          count({ total: 0, online: 0 });
+          report('Falha na consulta. Tente atualizar a lista.');
+        }
+      } finally {
+        pending = false;
+        if (active) loadingList(false);
+      }
+    }
+    void load(true);
+    const update = () => void load();
+    const timer = window.setInterval(update, 30000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [filter, offset, online, refresh, player, r, deny]);
   async function save() {
     if (!player || !review || busy || !valid || !changes.length) return;
     wait(true);
@@ -207,13 +336,14 @@ function Ledger({
       );
     } finally {
       pick(undefined);
+      loadingList(true);
       list([]);
       confirm(false);
       wait(false);
     }
   }
   return (
-    <div className="ledger" aria-busy={busy}>
+    <div className="adminLedger" aria-busy={busy}>
       <div className="ledgerBar">
         <strong>Administração</strong>
         <button
@@ -221,7 +351,11 @@ function Ledger({
           onClick={() => {
             if (!player) return back();
             if (review) confirm(false);
-            else pick(undefined);
+            else {
+              list([]);
+              loadingList(true);
+              pick(undefined);
+            }
           }}
         >
           Voltar
@@ -229,11 +363,28 @@ function Ledger({
       </div>
       {!player ? (
         <>
+          <div className="playerFilters">
+            <button
+              aria-pressed={!online}
+              onClick={() => search(0, filter, false)}
+            >
+              Todos · {counts.total}
+            </button>
+            <button
+              aria-pressed={online}
+              onClick={() => search(0, filter, true)}
+            >
+              Online · {counts.online}
+            </button>
+            <button aria-label="Atualizar lista" onClick={() => search(offset)}>
+              ↻
+            </button>
+          </div>
           <form
             autoComplete="off"
             onSubmit={(e) => {
               e.preventDefault();
-              void search(0);
+              search(0, query.trim());
             }}
           >
             <label htmlFor="lookup">Nome, fazenda, e-mail completo ou ID</label>
@@ -243,55 +394,75 @@ function Ledger({
                 id="lookup"
                 value={query}
                 maxLength={128}
-                disabled={busy}
                 placeholder="Buscar jogador"
                 spellCheck={false}
                 onChange={(e) => {
                   setQuery(e.target.value);
-                  list([]);
-                  note('');
+                  if (!e.target.value && filter) search(0, '');
                 }}
               />
-              <button disabled={busy || query.trim().length < 2}>Buscar</button>
+              <button>Buscar</button>
             </div>
+            {filter && (
+              <button
+                type="button"
+                className="clearQuery"
+                onClick={() => {
+                  setQuery('');
+                  search(0, '');
+                }}
+              >
+                Limpar filtro · {filter}
+              </button>
+            )}
+            <small>
+              Online indica atividade nos últimos 2 minutos. Horários locais.
+            </small>
           </form>
-          {!rows.length && !message && !busy && (
-            <div className="ledgerEmpty">
-              <Art id="Casa" />
-              Digite pelo menos dois caracteres.
-            </div>
+          {message && <div role="status">{message}</div>}
+          {loading ? (
+            <small>Consultando jogadores…</small>
+          ) : problem ? (
+            <div role="alert">{problem}</div>
+          ) : (
+            !rows.length && (
+              <div className="ledgerEmpty">
+                <Art id="Casa" />
+                {online
+                  ? 'Nenhum jogador online neste filtro.'
+                  : 'Nenhum jogador encontrado.'}
+              </div>
+            )
           )}
-          {rows.slice(0, 10).map((p) => (
-            <button
-              className="ledgerRow"
-              key={p.id}
-              disabled={busy}
-              onClick={() => select(p)}
-            >
+          {rows.map((p) => (
+            <button className="ledgerRow" key={p.id} onClick={() => select(p)}>
               <Art id="Casa" />
               <span>
                 {p.name} · {p.farm}
-                <small>
-                  Nv. {p.level} · {format(p.coins)} moedas ·{' '}
-                  {format(p.crystals)} cristais
-                </small>
+                <Status p={p} />
+                {p.ready && (
+                  <small>
+                    Nv. {p.level} · {format(p.coins)} moedas ·{' '}
+                    {format(p.crystals)} cristais
+                  </small>
+                )}
                 <small>#{p.id.slice(0, 8)}</small>
               </span>
               <b aria-hidden>›</b>
             </button>
           ))}
-          {rows.length > 0 && (offset > 0 || rows.length > 10) && (
+          {size > 10 && (
             <div className="ledgerBar">
               <button
-                disabled={!offset || busy}
-                onClick={() => void search(offset - 10)}
+                disabled={!offset || loading}
+                onClick={() => search(offset - 10)}
               >
                 Anterior
               </button>
-              Página {offset / 10 + 1}
+              {offset / 10 + 1} de {Math.ceil(size / 10)}
               <button
-                disabled={rows.length <= 10 || busy}
-                onClick={() => void search(offset + 10)}
+                disabled={offset + 10 >= size || loading}
+                onClick={() => search(offset + 10)}
               >
                 Próxima
               </button>
@@ -302,9 +473,14 @@ function Ledger({
         <>
           <div className="ledgerName">
             <Art id="Casa" /> {player.name} · {player.farm}
+            <Status p={player} />
             <small>{player.id}</small>
           </div>
-          {review ? (
+          {!player.ready ? (
+            <small>
+              A edição ficará disponível quando o jogador iniciar a fazenda.
+            </small>
+          ) : review ? (
             <>
               <strong>Confira antes de salvar</strong>
               {changes.map((k) => (
@@ -363,7 +539,10 @@ function Ledger({
           )}
         </>
       )}
-      <div role="status">{busy ? 'Aguarde…' : message}</div>
+      {player && !review && (
+        <History key={player.id} id={player.id} deny={deny} />
+      )}
+      {busy && <div role="status">Salvando…</div>}
     </div>
   );
 }

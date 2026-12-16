@@ -1,0 +1,104 @@
+.room,
+.stable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.roomBar,
+.stud,
+.pieces,
+.arrows,
+.dyes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.roomBar,
+.arrows,
+.dyes {
+  justify-content: space-between;
+}
+.roomBar strong,
+.stable strong {
+  color: #285741;
+}
+.floorPlan,
+.stud {
+  width: 100%;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 60%, #8cb377, #315f50);
+  box-shadow:
+    inset 0 0 0 3px #674430,
+    inset 0 0 0 6px #e3ae5b;
+}
+.floorPlan {
+  max-height: 42vh;
+  touch-action: manipulation;
+}
+.floorPlan polygon[role='button'],
+.floorPlan g {
+  cursor: pointer;
+}
+.floorPlan polygon[role='button']:hover,
+.floorPlan polygon[role='button']:focus {
+  fill: #ffea93;
+}
+.pieces {
+  flex-wrap: wrap;
+}
+.live .pieces button {
+  padding: 6px 9px;
+  font-size: 13px;
+}
+.live .arrows button {
+  flex: 1;
+  font-size: 21px;
+  padding: 4px;
+}
+.live .stud {
+  justify-content: center;
+  color: #ffe8ac;
+}
+.live .stud strong {
+  color: #fff3cf;
+  display: block;
+  font-size: 19px;
+}
+.stud img {
+  width: 36%;
+  max-width: 172px;
+  image-rendering: pixelated;
+}
+.live .dyes button {
+  min-width: 0;
+  flex: 1;
+  border: 2px solid #71412d;
+  padding: 0;
+  aspect-ratio: 1;
+  max-width: 42px;
+  color: white;
+  text-shadow: 0 1px 3px black;
+}
+.live .dyes button[aria-pressed='true'] {
+  outline: 2px solid #234f40;
+  outline-offset: 1px;
+  box-shadow: inset 0 0 0 2px #fff8dc;
+}
+.live .roomDoors button {
+  flex: 1;
+  color: #fff1c9;
+  background: #316248;
+  box-shadow: inset 0 -3px #163e32;
+}
+.live .roomDoors {
+  margin-bottom: 12px;
+}
+.room small,
+.stable small {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.room [role='status'],
+.stable [role='status'] {
+  color: #245644;
+}

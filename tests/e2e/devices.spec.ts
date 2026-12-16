@@ -39,6 +39,9 @@ test('dois navegadores alternam o controle da fazenda e preservam o tutorial', a
         const args = JSON.parse(route.request().postData()!);
         const method = route.request().url().split('/').pop()!;
         const admin: Record<string, string[]> = {
+          farm_presence: [],
+          farm_admin_directory: ['p_query', 'p_offset', 'p_online'],
+          farm_admin_history: ['p_player', 'p_before'],
           farm_admin_allowed: [],
           farm_admin_search: ['p_query', 'p_offset'],
           farm_admin_save: [
@@ -114,23 +117,29 @@ test('dois navegadores alternam o controle da fazenda e preservam o tutorial', a
       p.setDefaultTimeout(10000);
       await btn(p, 'Opções').click();
       await p.getByRole('button', { name: /Administração/ }).click();
+      await expect(p.locator('.ledgerRow')).toContainText('Último acesso');
+      await expect(p.locator('.isHere')).toHaveText('Online');
       await p.locator('#lookup').fill('owner@example.invalid');
       await btn(p, 'Buscar').click();
       await p.locator('.ledgerRow').click();
       const fields = p.locator('.ledgerGrid input');
       await expect(fields.first()).toHaveValue(p === pc ? '245' : '321');
+      if (p === mobile)
+        await expect(p.locator('.editLog')).toContainText('245 → 321');
       if (p === pc) {
         await fields.first().fill('321');
         await fields.nth(2).fill('2');
         await expect(fields.last()).toHaveValue('100');
         await btn(p, 'Revisar alterações').click();
         await btn(p, 'Confirmar alterações').click();
-        await expect(p.locator('.ledger')).toContainText('Alterações salvas');
+        await expect(p.locator('.adminLedger')).toContainText(
+          'Alterações salvas',
+        );
         await expect(p.locator('.summary')).toContainText('321 moedas');
       }
       expect(
         await p
-          .locator('.ledger')
+          .locator('.adminLedger')
           .evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
     }

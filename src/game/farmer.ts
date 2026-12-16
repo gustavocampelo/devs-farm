@@ -1,7 +1,12 @@
 import type { Appearance } from '../core/types';
 import { ramps } from '../data/palette';
 /** One 64 × 96 cell per pose. Draw only the equipped costume. */
-export function farmer(a: Appearance, idleOnly = false, thumbnail = false) {
+export function farmer(
+  a: Appearance,
+  idleOnly = false,
+  thumbnail = false,
+  riding = false,
+) {
   const canvas = document.createElement('canvas');
   canvas.width = 64 * (thumbnail ? 1 : 24);
   canvas.height = 96 * (idleOnly ? 1 : 8);
@@ -53,16 +58,18 @@ export function farmer(a: Appearance, idleOnly = false, thumbnail = false) {
           for (let j = 0; j <= n; j++)
             rect(x + ((u - x) * j) / n, y + ((v - y) * j) / n, w, w, c);
         }
-        oval(32, 89, 22, 5, '#38452b44');
+        if (!riding) oval(32, 89, 22, 5, '#38452b44');
         for (const sign of [-1, 1]) {
-          const x = 32 + sign * (side ? 6 + step * 2 : 8),
-            y =
-              83 +
-              Math.min(0, step * sign * 2) +
-              (side ? sign * (back ? 2 : -2) : 0);
-          stroke(27 + sign * 6, 65, x - 5, y - 6, 11, ink);
+          if (riding && sign < 0) continue;
+          const x = riding ? 34 : 32 + sign * (side ? 6 + step * 2 : 8),
+            y = riding
+              ? 85
+              : 83 +
+                Math.min(0, step * sign * 2) +
+                (side ? sign * (back ? 2 : -2) : 0);
+          stroke(riding ? 32 : 27 + sign * 6, 65, x - 5, y - 6, 11, ink);
           stroke(
-            28 + sign * 6,
+            riding ? 33 : 28 + sign * 6,
             65,
             x - 4,
             y - 6,
@@ -377,6 +384,15 @@ export function farmer(a: Appearance, idleOnly = false, thumbnail = false) {
               oval(x, 17, 2, 2, '#ffad29');
             }
           }
+        }
+        if (riding && row === 0) {
+          stroke(25, 50, 32, 60, 8, ink);
+          stroke(26, 51, 33, 60, 6, outfit[2]);
+          stroke(33, 60, 45, 54, 6, ink);
+          stroke(34, 60, 45, 55, 4, skin[2]);
+          oval(48, 56, 4, 4, ink);
+          oval(48, 56, 3, 3, skin[2]);
+          rect(27, 89, 16, 2, '#ffc560');
         }
         if (row > 1) {
           if (row === 4) {

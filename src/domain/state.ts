@@ -37,6 +37,11 @@ export const objectSchema = pointSchema.extend({
   rotation: int.max(1),
   readyAt: int.optional(),
 });
+const arrangement = z.record(
+  z.string(),
+  z.tuple([int.max(5), int.max(4), int.max(3)]),
+);
+const colors = z.array(int.max(9)).length(4);
 export const stateSchema = z
   .object({
     version: z.literal(2),
@@ -58,6 +63,12 @@ export const stateSchema = z
     tasks: z.array(taskSchema),
     inventory: z.record(z.string(), int),
     position: pointSchema,
+    rooms: z
+      .object({ house: arrangement.optional(), barn: arrangement.optional() })
+      .optional(),
+    riding: z.boolean().optional(),
+    tack: colors.optional(),
+    restUntil: int.optional(),
     pet: z.string(),
     petName: z.string().max(30),
     objects: z.array(objectSchema),
@@ -84,6 +95,14 @@ export type State = z.infer<typeof stateSchema>;
 export type Tile = z.infer<typeof tileSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export const payloadSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('ride'), mounted: z.boolean(), colors }),
+  z.object({
+    type: z.literal('furnish'),
+    room: z.enum(['house', 'barn']),
+    layout: arrangement,
+  }),
+  z.object({ type: z.literal('rest') }),
+  z.object({ type: z.literal('cook'), crop: z.string() }),
   z.object({
     type: z.literal('enqueue'),
     id: z.string(),
