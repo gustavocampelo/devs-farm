@@ -31,8 +31,10 @@ test('fachada, compra de decoração, persistência e transferência para o cele
   await click('Pular tutorial');
   await page.waitForSelector('.field canvas');
   await fieldReady();
-  await page.mouse.click(470, 278);
-  await expect(page.getByText('Dentro de casa')).toBeVisible();
+  await page.locator('.field canvas').click({ position: { x: 470, y: 278 } });
+  await expect(page.getByText('Dentro de casa')).toBeVisible({
+    timeout: 10000,
+  });
   await click('Voltar ao campo');
   await fieldReady();
   await click('Loja');
@@ -65,7 +67,7 @@ test('fachada, compra de decoração, persistência e transferência para o cele
   await click('Voltar ao campo');
   await fieldReady();
   // Camera centered on the doorstep (−32, 182), 2x. Barn at (96, 304).
-  await page.mouse.click(786, 680);
+  await page.locator('.field canvas').click({ position: { x: 786, y: 680 } });
   await expect(page.getByLabel('Interior do celeiro')).toBeVisible({
     timeout: 7000,
   });

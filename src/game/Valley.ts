@@ -518,7 +518,11 @@ export class Valley extends Phaser.Scene {
     });
     this.input.keyboard?.on('keydown-HOME', () => cam.centerOn(10, 255));
     this.draw();
-    this.game.canvas.setAttribute('aria-busy', 'false');
+    // Wait for the first frame so the camera's world transform is valid.
+    this.game.events.once(Phaser.Core.Events.POST_RENDER, () => {
+      if (this.sys.isActive() && !this.crossing && !this.inside)
+        this.game.canvas.setAttribute('aria-busy', 'false');
+    });
   }
 
   floor!: Phaser.GameObjects.TileSprite;
