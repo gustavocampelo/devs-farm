@@ -282,6 +282,7 @@ export class Valley extends Phaser.Scene {
 
   floor!: Phaser.GameObjects.TileSprite;
   grid!: Phaser.GameObjects.Graphics;
+  entrance!: Phaser.GameObjects.Container;
   master!: Phaser.GameObjects.Container;
   drops: Phaser.GameObjects.BitmapText[] = [];
   weatherLayer!: Phaser.GameObjects.Graphics;
@@ -305,6 +306,8 @@ export class Valley extends Phaser.Scene {
       .setScale(0.5)
       .setDepth(-10);
     this.master = this.add.container().setDepth(-3);
+    // The front edge and portal must occlude props even after depth sorting.
+    this.entrance = this.add.container().setDepth(2);
     this.grid = this.add.graphics().setDepth(3);
     this.weatherLayer = this.add.graphics().setDepth(5);
     this.seasons = new Seasons(this);
@@ -328,6 +331,7 @@ export class Valley extends Phaser.Scene {
     if (key !== this.borderKey) {
       this.borderKey = key;
       this.master.removeAll(true);
+      this.entrance.removeAll(true);
       for (const side of [0, 1, 2, 3]) {
         const along = side % 2 ? cy : cx;
         for (
@@ -338,7 +342,7 @@ export class Valley extends Phaser.Scene {
           const edge = side < 2 ? -0.5 : s.size - 0.5;
           const p = side % 2 ? iso(edge, i) : iso(i, edge);
           if (Math.abs(p.x - mid.x) > w || Math.abs(p.y - mid.y) > h) continue;
-          this.master.add(
+          (side < 2 ? this.master : this.entrance).add(
             this.add
               .image(p.x, p.y, 'rail')
               .setOrigin(0.5, 0.55)
@@ -360,7 +364,27 @@ export class Valley extends Phaser.Scene {
         .fillRoundedRect(-42, g.y - 65, 84, 22, 4)
         .fillStyle(0x316452)
         .fillRoundedRect(-39, g.y - 62, 78, 16, 3);
-      this.master.add([
+      gate
+        .fillStyle(0xe5a253)
+        .fillRect(-38, g.y - 64, 76, 2)
+        .fillStyle(0x204434)
+        .fillRect(-37, g.y - 48, 74, 2);
+      for (const d of [-1, 1]) {
+        gate
+          .fillStyle(0xfdd87a)
+          .fillRect(35 * d - 1, g.y - 55, 2, 2)
+          .fillStyle(0x653934)
+          .fillRect(d * 31 - 6, g.y - 22, 12, 11)
+          .fillStyle(0xc57b44)
+          .fillRect(d * 31 - 4, g.y - 20, 8, 7)
+          .fillStyle(0x60332b)
+          .fillRect(d * 31 - 5, g.y - 43, 10, 4)
+          .fillStyle(0xf2be65)
+          .fillRect(d * 31 - 4, g.y - 42, 8, 2)
+          .fillStyle(0x794631)
+          .fillRect(d * 31, g.y - 37, 1, 12);
+      }
+      this.entrance.add([
         gate,
         this.add
           .text(0, g.y - 54, 'DEVS FARM', {
@@ -781,7 +805,9 @@ export class Valley extends Phaser.Scene {
         )
         .setOrigin(0.5, lake ? 0.5 : tree >= 0 ? 0.87 : 1)
         .setFlipX(!!o.rotation)
-        .setDepth(lake ? -3 : p.y);
+        .setDepth(
+          lake ? -3 : item.name.startsWith('Portão') ? 90000 + p.y : p.y,
+        );
       if (tree >= 0)
         img
           .setScale(0.22 * w)

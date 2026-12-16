@@ -255,7 +255,7 @@ export const productions: Record<
 export const expansions = [30, 60, 90].map((level, i) => ({
   level,
   price: 0,
-  size: 20 + 500 * (i + 1),
+  size: [50, 80, 120][i]!,
 }));
 export const quests = Array.from({ length: 20 }, (_, i) => ({
   id: `quest-${i}`,

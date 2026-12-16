@@ -127,9 +127,10 @@ function Field({ r }: { r: Runtime }) {
   useEffect(() => {
     if (menu !== 'Loja') request('');
   }, [menu]);
+  const indoors = menu === 'Quarto' || menu === 'Celeiro';
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!menu) return;
+    if (!menu || indoors) return;
     const el = panel.current!;
     el.scrollTop = 0;
     const stock = menu === 'Loja' || menu === 'Mochila';
@@ -157,7 +158,7 @@ function Field({ r }: { r: Runtime }) {
     };
     el.addEventListener('keydown', trap);
     return () => el.removeEventListener('keydown', trap);
-  }, [menu]);
+  }, [menu, indoors]);
   const controls = useRef<Controls>({
     tool: 'walk',
     seed: 'radish',
@@ -332,7 +333,10 @@ function Field({ r }: { r: Runtime }) {
       : picked;
 
   return (
-    <main className="live" onPointerDownCapture={unlockSounds}>
+    <main
+      className={indoors ? 'live indoors' : 'live'}
+      onPointerDownCapture={unlockSounds}
+    >
       <div className="field" ref={host} />
       {celebrate > 0 && menu && (
         <div className="celebrate" role="status">
@@ -491,7 +495,15 @@ function Field({ r }: { r: Runtime }) {
           ))}
         </nav>
       </div>
-      {menu && (
+      {indoors && (
+        <Interior
+          key={menu}
+          room={menu === 'Quarto' ? 'house' : 'barn'}
+          r={r}
+          open={open}
+        />
+      )}
+      {menu && !indoors && (
         <div
           className={menu === 'Propriedade' ? 'veil focused' : 'veil'}
           onClick={() => {
@@ -590,13 +602,6 @@ function Field({ r }: { r: Runtime }) {
                     })
                     .catch(() => {});
                 }}
-              />
-            )}
-            {(menu === 'Quarto' || menu === 'Celeiro') && (
-              <Interior
-                room={menu === 'Quarto' ? 'house' : 'barn'}
-                r={r}
-                open={open}
               />
             )}
             {menu === 'Montaria' && <Stable r={r} />}
@@ -795,7 +800,7 @@ function Field({ r }: { r: Runtime }) {
                       disabled={s.level < e.level}
                       onClick={() => send({ type: 'expand' })}
                     >
-                      Expandir +500 × 500 · nível {e.level}
+                      Expandir para {e.size} × {e.size} · nível {e.level}
                     </button>
                   )}
                   <button

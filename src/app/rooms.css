@@ -39,7 +39,6 @@
 .floorPlan g {
   cursor: pointer;
 }
-.floorPlan polygon[role='button']:hover,
 .floorPlan polygon[role='button']:focus {
   fill: #ffea93;
 }

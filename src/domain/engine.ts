@@ -473,7 +473,7 @@ export function apply(previous: State, input: Payload, now: number): State {
     );
     s.coins -= e!.price;
     s.expansion++;
-    s.size += 500;
+    s.size = e!.size;
   }
   if (p.type === 'claim') {
     must(!s.claimed.includes(p.id), 'Recompensa já recebida.');

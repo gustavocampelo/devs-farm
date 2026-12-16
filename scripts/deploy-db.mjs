@@ -27,8 +27,9 @@ const client = new pg.Client({
 try {
   await client.connect();
   const care = process.argv.includes('--care');
+  const bounds = process.argv.includes('--bounds');
   const haven = process.argv.includes('--haven');
-  const upgrade = haven || care || process.argv.includes('--valley');
+  const upgrade = bounds || haven || care || process.argv.includes('--valley');
   const prev = await client.query(
     "select to_regnamespace('farm') is not null or to_regprocedure('public.bootstrap(uuid,bigint)') is not null or to_regprocedure('public.sync_commands(uuid,bigint,jsonb)') is not null as occupied",
   );
@@ -45,14 +46,16 @@ try {
   for (const file of readdirSync('supabase/migrations')
     .sort()
     .filter((name) =>
-      haven
-        ? name.startsWith('20261216')
-        : care
-          ? name.startsWith('20261215')
-          : !upgrade ||
-            name.startsWith('202612140003_') ||
-            name.startsWith('202612140004_') ||
-            name.startsWith('20261215'),
+      bounds
+        ? name === '202612160003_bounds.sql'
+        : haven
+          ? name.startsWith('20261216')
+          : care
+            ? name.startsWith('20261215')
+            : !upgrade ||
+              name.startsWith('202612140003_') ||
+              name.startsWith('202612140004_') ||
+              name.startsWith('20261215'),
     ))
     await client.query(readFileSync('supabase/migrations/' + file, 'utf8'));
   console.log(

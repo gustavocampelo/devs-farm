@@ -9,8 +9,35 @@ try {
     `create role anon; create role authenticated;create schema auth;create table auth.users(id uuid primary key);insert into auth.users values('${user}');create function auth.uid() returns uuid language sql as $$ select coalesce(nullif(current_setting('test.uid',true),'')::uuid,'${user}'::uuid) $$;`,
   );
   await db.exec(readFileSync('scripts/test-auth.sql', 'utf8'));
-  for (const file of readdirSync('supabase/migrations').sort())
-    await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'));
+  for (const file of readdirSync('supabase/migrations').sort()) {
+    const migration = readFileSync('supabase/migrations/' + file, 'utf8');
+    if (file.endsWith('_bounds.sql')) {
+      await db.query(
+        "insert into farm.player_state(user_id,device,state) values($1,$2,(farm.content()->'initial')||$3::jsonb)",
+        [
+          user,
+          device,
+          JSON.stringify({
+            expansion: 1,
+            size: 520,
+            position: { x: 501, y: 501 },
+            tiles: [{ x: 510, y: 14 }],
+          }),
+        ],
+      );
+      await assert.rejects(db.exec(migration), /Layout review required/);
+      await db.exec(
+        "update farm.player_state set state=jsonb_set(state,'{tiles,0,x}','14')",
+      );
+      await db.exec(migration);
+      const { state } = (await db.query('select state from farm.player_state'))
+        .rows[0];
+      assert.equal(state.size, 50);
+      assert.equal(state.tiles[0].x, 14);
+      assert.ok(state.position.x < 50 && state.position.y < 50);
+      await db.query('delete from farm.player_state where user_id=$1', [user]);
+    } else await db.exec(migration);
+  }
   const sql = async (query, values = []) =>
     (await db.query('select ' + query + ' as result', values)).rows[0].result;
   const simulate = async (payload, extra = {}) =>
@@ -18,6 +45,17 @@ try {
       "farm.apply(farm.content()->'initial'||$1::jsonb,$2::jsonb,1000000,farm.content())",
       [JSON.stringify(extra), JSON.stringify(payload)],
     );
+  for (const [i, size] of [50, 80, 120].entries()) {
+    const expanded = await simulate(
+      { type: 'expand' },
+      { level: 30 * (i + 1), expansion: i, size: [20, 50, 80][i] },
+    );
+    assert.equal(expanded.size, size);
+    assert.equal(expanded.expansion, i + 1);
+  }
+  await assert.rejects(
+    simulate({ type: 'expand' }, { level: 100, expansion: 3, size: 120 }),
+  );
   const ride = { type: 'ride', mounted: true, colors: [1, 2, 3, 4] };
   await assert.rejects(simulate(ride));
   assert.equal(

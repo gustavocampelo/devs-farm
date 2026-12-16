@@ -83,7 +83,7 @@ test('expansões não criam milhões de células em memória', () => {
       apply({ ...s, level: level - 1 }, { type: 'expand' }, hour),
     ).toThrow();
     s = apply({ ...s, level }, { type: 'expand' }, hour);
-    expect(s.size).toBe(20 + (500 * level) / 30);
+    expect(s.size).toBe([50, 80, 120][level / 30 - 1]);
   }
   expect(s.tiles.length).toBe(0);
   expect(() => apply(s, { type: 'expand' }, hour)).toThrow();
