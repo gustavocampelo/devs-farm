@@ -85,7 +85,7 @@ test('fachada, compra de decoração, persistência e transferência para o cele
   expect(errors).toEqual([]);
 });
 
-test('cauda, patas e orelhas ficam dentro de cada quadro de animação', async ({
+test('animais inteiros, com cauda, patas e orelhas dentro de cada quadro de animação', async ({
   page,
 }) => {
   await page.goto('/?preview=1');
@@ -96,8 +96,19 @@ test('cauda, patas e orelhas ficam dentro de cada quadro de animação', async (
       frameSize: w,
     }: typeof import('../../src/game/animals') = await import(modulePath);
     const clipped: string[] = [];
-    for (const species of ['horse', 'rabbit']) {
+    for (const species of [
+      'horse',
+      'donkey',
+      'ox',
+      'coop',
+      'aviary',
+      'bee',
+      'barn-production',
+      ...Array.from({ length: 10 }, (_, i) => 'pet-' + i),
+    ]) {
       const atlas = animalSheet(species);
+      if (atlas.width !== 12 * w || atlas.height !== 5 * w)
+        clipped.push(species + ' incompleto');
       const ctx = atlas.getContext('2d')!;
       for (let row = 0; row < atlas.height / w; row++)
         for (let column = 0; column < atlas.width / w; column++) {

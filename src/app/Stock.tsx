@@ -1,3 +1,5 @@
+import { animalSheet, frameSize, species } from '../game/animals';
+import { animalFrame } from '../game/companion';
 import { animalCall, chime } from '../game/barnSounds';
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { Art } from './Art';
@@ -14,6 +16,56 @@ import { footprint } from '../domain/landscape';
 import type { State, Payload } from '../domain/state';
 import type { Runtime } from '../sync/runtime';
 import { Portrait, Fitting } from './Homestead';
+
+function AnimalPreview({ id }: { id: string }) {
+  const preview = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = preview.current!;
+    const ctx = canvas.getContext('2d')!;
+    const atlas = animalSheet(id);
+    const kind = species(id);
+    const start = performance.now();
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function paint() {
+      const time = performance.now() - start;
+      const phase = time % 11000;
+      const n = still
+        ? 0
+        : animalFrame(
+            kind,
+            time,
+            phase > 7800 && phase < 9600,
+            phase >= 9600 && pens.includes(id),
+          );
+      ctx.clearRect(0, 0, frameSize, frameSize);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(
+        atlas,
+        (n % 12) * frameSize + 14,
+        Math.floor(n / 12) * frameSize + 28,
+        116,
+        116,
+        0,
+        0,
+        frameSize,
+        frameSize,
+      );
+    }
+    paint();
+    if (still) return;
+    const timer = setInterval(paint, 50);
+    return () => clearInterval(timer);
+  }, [id]);
+  return (
+    <canvas
+      aria-hidden
+      className="pixel"
+      ref={preview}
+      width={frameSize}
+      height={frameSize}
+    />
+  );
+}
 const categories: Record<string, string> = {
   all: 'Tudo',
   seed: 'Sementes',
@@ -254,6 +306,8 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
         <div className="itemView">
           {i.group === 'cosmetic' ? (
             <Portrait s={{ ...s, appearance: i.appearance }} />
+          ) : i.id.startsWith('pet-') || pens.includes(i.id) ? (
+            <AnimalPreview id={i.id} />
           ) : (
             <Art id={i.id} />
           )}
