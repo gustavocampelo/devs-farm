@@ -1,3 +1,5 @@
+import { barnArt } from '../game/door';
+import { Piece } from './Piece';
 import { animalSheet } from '../game/animals';
 import { catalog, trees, decorFrames } from '../content/catalog';
 import { cultures } from '../content/cultures';
@@ -116,6 +118,12 @@ const groups: Record<string, string> = {
   apiary: 'honey',
 };
 export function Art({ id }: { id: string }) {
+  if (id.startsWith('furn-'))
+    return (
+      <svg aria-hidden="true" className="pixel" viewBox="-38 -66 76 88">
+        <Piece id={id} turn={0} />
+      </svg>
+    );
   const entry = catalog.find((i) => i.id === id),
     key = id.split(':')[1] ?? id,
     tree = trees.indexOf(id);
@@ -129,6 +137,11 @@ export function Art({ id }: { id: string }) {
       style={{ filter }}
     />
   );
+  if (id.startsWith('decor-9-')) {
+    if (!portraits.has(id))
+      portraits.set(id, barnArt(Number(id.split('-')[2])).toDataURL());
+    return <img className="pixel" alt="" src={portraits.get(id)} />;
+  }
   const frame = decorFrames.get(id);
   if (frame !== undefined)
     return (
@@ -148,49 +161,21 @@ export function Art({ id }: { id: string }) {
     );
   if (
     entry?.category === 'pet' ||
-    ['cattle', 'donkey', 'aviary', 'coop', 'barn-production', 'pen'].includes(
-      id,
-    )
+    [
+      'rabbit',
+      'duck',
+      'goat',
+      'cattle',
+      'donkey',
+      'aviary',
+      'coop',
+      'barn-production',
+      'pen',
+    ].includes(id)
   ) {
     if (!portraits.has(id))
       portraits.set(id, animalSheet(id, undefined, true).toDataURL());
     return <img className="pixel" alt="" src={portraits.get(id)} />;
-  }
-  if (['duck', 'goat', 'rabbit'].includes(id)) {
-    const fur =
-      id === 'goat' ? '#d49d63' : id === 'duck' ? '#ffda5c' : '#fff6d8';
-    return (
-      <svg
-        className="pixel"
-        aria-hidden
-        viewBox="0 0 32 32"
-        shapeRendering="crispEdges"
-      >
-        <path fill="#a5b94e" d="M1 26h30v3H1z" />
-        <path fill="#8e5030" d="M2 17h28v3H2zM3 14h3v14H3zm23 0h3v14h-3z" />
-        {id === 'rabbit' ? (
-          <path
-            fill="#ffc0aa"
-            stroke="#68453c"
-            strokeWidth="2"
-            d="M10 15L6 3h5l4 11m2 0l4-12h5l-5 14"
-          />
-        ) : id === 'goat' ? (
-          <path fill="#88532f" d="M8 4l6 5v6H9zM24 4l-6 5v6h5z" />
-        ) : null}
-        <path
-          fill={fur}
-          stroke="#583a33"
-          strokeWidth="2"
-          d="M8 13h3v-3h10v3h3v10h-3v3H11v-3H8z"
-        />
-        <path fill="#482e2c" d="M11 15h3v4h-3zm8 0h3v4h-3z" />
-        <path
-          fill={id === 'duck' ? '#ef822e' : '#b97565'}
-          d={id === 'duck' ? 'M10 21h12v3H10z' : 'M14 21h4v2h-4z'}
-        />
-      </svg>
-    );
   }
   if (id === 'Casa') return image('valley/cottage');
   if (id === 'plot') return image('valley/soil1');

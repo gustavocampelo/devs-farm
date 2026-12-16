@@ -1,3 +1,4 @@
+import { baseId, design, furnishings } from '../content/furnishings';
 import type { State, Payload } from './state';
 export const rooms = {
   house: [
@@ -52,6 +53,40 @@ export function layout(s: State, room: Room): Layout {
     )
   );
 }
+
+export function furnitureName(k: string) {
+  return furnishings[design(k)]?.name ?? furniture[k];
+}
+export function remaining(s: State, room: Room, items: Layout, strict = true) {
+  const counts = { ...s.inventory };
+  for (const [plan, n] of [
+    [layout(s, room), 1],
+    [items, -1],
+  ] as const)
+    for (const key of Object.keys(plan)) {
+      if (design(key) < 0) continue;
+      const id = baseId(key);
+      counts[id] = (counts[id] ?? 0) + n;
+      if (strict && counts[id]! < 0)
+        throw Error('Peça indisponível na mochila.');
+    }
+  return counts;
+}
+export function palette(s: State, room: Room, items: Layout) {
+  const stock = remaining(s, room, items, false);
+  const extra = furnishings
+    .filter((f) => (stock[f.id] ?? 0) > 0)
+    .map(({ id }) => {
+      let i = 0;
+      while (items[id + ':' + i]) i++;
+      return id + ':' + i;
+    });
+  return [
+    ...extra,
+    ...rooms[room],
+    ...Object.keys(items).filter((k) => design(k) >= 0),
+  ];
+}
 export const recipes = [
   { name: 'Rabanete assado', crop: 'radish', energy: 12 },
   { name: 'Salada fresca', crop: 'lettuce', energy: 18 },
@@ -81,10 +116,17 @@ export function inside(
   if (p.type === 'furnish') {
     const locations = new Set<string>();
     for (const [id, [x, y]] of Object.entries(p.layout)) {
-      if (!rooms[p.room].includes(id) || locations.has(x + ',' + y))
+      if (
+        (!rooms[p.room].includes(id) &&
+          !(design(id) >= 0 && /^furn-[0-9]{2}:([0-9]|[12][0-9])$/.test(id))) ||
+        locations.has(x + ',' + y)
+      )
         throw Error('Cada móvel precisa de um espaço livre.');
       locations.add(x + ',' + y);
     }
+    if (locations.size >= 30)
+      throw Error('Reserve um quadrado livre para o fazendeiro.');
+    s.inventory = remaining(s, p.room, p.layout);
     s.rooms = { ...s.rooms, [p.room]: p.layout };
     return;
   }

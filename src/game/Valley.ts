@@ -1,4 +1,6 @@
-import { animalSheet, species } from './animals';
+import { barnArt, hinge, type Passage } from './door';
+import { rise } from './companion';
+import { animalSheet, species, frameSize } from './animals';
 import { trees, pens, decorFrames } from '../content/catalog';
 import { footprint, occupied } from '../domain/landscape';
 import { AsciiFx } from './fx/AsciiFx';
@@ -53,6 +55,172 @@ export class Valley extends Phaser.Scene {
   hover = false;
   settling = false;
   marker!: Phaser.GameObjects.Graphics;
+  private destination?: Passage;
+  private inside?: Passage;
+  entering = false;
+  private crossing = false;
+  private pending?: { room: Passage['room']; id?: string };
+  enter(room: Passage['room'], id?: string) {
+    this.pending = { room, id };
+  }
+  private visit(room: Passage['room'], id?: string) {
+    const s = this.r.state;
+    const fail = (message: string) => {
+      this.r.notice = message;
+      this.r.emit();
+    };
+    if (s.tasks.length || !this.r.writer || this.placing) {
+      fail('Termine as tarefas e ative esta sessão para entrar.');
+      return;
+    }
+    const barn =
+      room === 'Celeiro'
+        ? s.objects
+            .filter(
+              (o) => o.itemId.startsWith('decor-9-') && (!id || id === o.id),
+            )
+            .sort(
+              (a, b) =>
+                Math.hypot(a.x - s.position.x, a.y - s.position.y) -
+                Math.hypot(b.x - s.position.x, b.y - s.position.y),
+            )[0]
+        : undefined;
+    const n = 8 + s.house,
+      scale = 0.085 * n,
+      home = iso((n - 1) / 2, (n - 1) / 2),
+      p = barn ? iso(barn.x, barn.y) : home;
+    const side = barn?.rotation ? -1 : 1;
+    const cells = barn
+      ? [
+          { x: barn.x, y: barn.y + 1 },
+          { x: barn.x + 1, y: barn.y },
+        ]
+      : [
+          { x: n - 1, y: n },
+          { x: n - 2, y: n },
+          { x: n, y: n - 1 },
+          { x: 7, y: n },
+        ];
+    if (side === -1) cells.reverse();
+    const barriers = blocked(s),
+      roads = trails(s),
+      next = this.route[0];
+    for (const front of cells) {
+      const path = findPath(
+        next ?? s.position,
+        front,
+        s.size,
+        s.size,
+        barriers,
+        roads,
+      );
+      if (!path.length) continue;
+      const door: Passage = barn
+        ? {
+            barn: true,
+            room,
+            front,
+            x: p.x - side * 12,
+            y: p.y,
+            width: 14,
+            height: 27,
+            slope: 0.29 * side,
+          }
+        : {
+            barn: false,
+            room,
+            front,
+            x: -37 * scale,
+            y: home.y + 30 + 24 * scale,
+            width: 35 * scale,
+            height: 69 * scale,
+            slope: 0.5,
+          };
+      this.destination = door;
+      this.r.notice = '';
+      this.route = next ? path : path.slice(1);
+      this.moving = !!this.route.length;
+
+      return;
+    }
+    fail('A entrada está bloqueada. Libere um quadrado em frente à porta.');
+  }
+  leave() {
+    this.pending = undefined;
+    this.destination = undefined;
+    if (!this.inside) return;
+    const door = this.inside;
+    this.inside = undefined;
+    this.cross(door, true);
+  }
+  private cross(door: Passage, out: boolean) {
+    this.destination = undefined;
+    this.crossing = true;
+    this.entering = !out;
+    const cam = this.cameras.main,
+      from = iso(door.front.x, door.front.y),
+      leaf = this.add.graphics().setDepth(99989),
+      actor = this.actor;
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    const initial = { x: cam.midPoint.x, y: cam.midPoint.y };
+    const rider = actor.list[0] as Phaser.GameObjects.Sprite;
+    this.plots.add(leaf);
+    actor.setDepth(99990);
+    this.plots.sort('depth');
+    this.trail = [];
+    this.pet.setVisible(false);
+    const paint = (v: number) => {
+      const t = out ? 1 - v : v,
+        f = Phaser.Math.Clamp((t - 0.19) / 0.68, 0, 1);
+      const open = Math.sin((Math.min(1, t / 0.42) * Math.PI) / 2);
+      hinge(leaf, door, open);
+      const x = Phaser.Math.Linear(from.x, door.x, f),
+        y = Phaser.Math.Linear(from.y, door.y, f);
+      actor
+        .setPosition(x, y)
+        .setScale(1 - f * (door.barn ? 0.53 : 0.24))
+        .setAlpha(1 - Phaser.Math.Clamp((f - 0.66) * 3, 0, 1));
+      rider
+        .setY(4)
+        .setFlipX(door.x < from.x !== out)
+        .setFrame(24 + (out ? 6 : 0) + (Math.floor(f * 11) % 6));
+      const a = out ? 1 : Phaser.Math.Easing.Sine.Out(Math.min(t * 2, 1));
+      cam.centerOn(
+        Phaser.Math.Linear(initial.x, from.x, a),
+        Phaser.Math.Linear(initial.y, from.y - 58, a),
+      );
+    };
+    paint(0);
+    if (out) cam.fadeIn(reduced ? 1 : 270, 36, 24, 30);
+    let fade = false;
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: reduced ? 60 : out ? 820 : 1030,
+      onUpdate: (tw) => {
+        const v = tw.getValue() ?? 0;
+        paint(v);
+        if (!out && !fade && v > 0.7) {
+          fade = true;
+          cam.fadeOut(reduced ? 1 : 275, 36, 24, 30);
+        }
+      },
+      onComplete: () => {
+        leaf.destroy();
+        this.crossing = false;
+        this.entering = false;
+        actor.setScale(1).setAlpha(1).setPosition(from.x, from.y);
+        this.face(out ? from.x - door.x : door.x - from.x, out ? 1 : -1);
+        if (!out) {
+          this.inside = door;
+          this.controls.open(door.room);
+        }
+        cam.resetFX();
+      },
+    });
+  }
   private face(dx: number, dy: number) {
     this.facing = dy < 0 ? 0 : 1;
     this.mirror = dx < 0;
@@ -126,8 +294,8 @@ export class Valley extends Phaser.Scene {
       const tex = this.textures.addCanvas(key, animalSheet(id, colors));
       if (tex)
         this.textures.addSpriteSheet(key, tex, {
-          frameWidth: 96,
-          frameHeight: 96,
+          frameWidth: frameSize,
+          frameHeight: frameSize,
         });
     }
     return key;
@@ -142,6 +310,24 @@ export class Valley extends Phaser.Scene {
       .sprite(0, 0, this.animalTexture('pet-0'))
       .setOrigin(0.5, 1)
       .setVisible(false);
+    this.events.on('postupdate', () => {
+      if (
+        this.r.state.riding &&
+        this.r.state.pet === 'horse' &&
+        !this.destination &&
+        this.pet.visible
+      ) {
+        this.pet.setPosition(this.actor.x, this.actor.y);
+        if (
+          this.actor.depth !== this.actor.y + 0.1 ||
+          this.pet.depth !== this.actor.y
+        ) {
+          this.pet.setDepth(this.actor.y);
+          this.actor.setDepth(this.actor.y + 0.1);
+          this.plots.sort('depth');
+        }
+      }
+    });
     const p = this.r.state.position;
     this.actor.setPosition(iso(p.x, p.y).x, iso(p.x, p.y).y);
     const cam = this.cameras.main;
@@ -166,10 +352,34 @@ export class Valley extends Phaser.Scene {
       },
     );
     const act = (pointer: Phaser.Input.Pointer, first: boolean) => {
+      if (this.crossing || this.inside || this.pending) return;
+      if (first) this.destination = undefined;
       const pos = cam.getWorldPoint(pointer.x, pointer.y),
         g = worldToGrid(pos.x, pos.y),
         to = { x: g.x + 0.5, y: g.y + 0.5 },
         s = this.r.state;
+      if (first && this.controls.tool === 'walk' && !this.controls.place) {
+        const barn = s.objects.find((o) => {
+          if (!o.itemId.startsWith('decor-9-')) return false;
+          const p = iso(o.x, o.y);
+          return (
+            Math.abs(pos.x - p.x) < 31 && pos.y >= p.y - 58 && pos.y <= p.y + 6
+          );
+        });
+        if (barn) {
+          this.enter('Celeiro', barn.id);
+          return;
+        }
+        const n = s.house + 8;
+        if (
+          Math.abs(pos.x) < n * 10 &&
+          pos.y > 16 * (n - 1) - n * 10 &&
+          pos.y < 16 * (n - 1) + 35
+        ) {
+          this.enter('Quarto');
+          return;
+        }
+      }
       for (const cell of paintSegment(this.last ?? to, to)) {
         const { x, y } = cell,
           key = x + ',' + y;
@@ -224,7 +434,12 @@ export class Valley extends Phaser.Scene {
         }
         if (first && c.tool !== 'pan') {
           if (x < 8 + s.house && y < 8 + s.house) {
-            c.focus('home');
+            if (
+              c.tool === 'walk' &&
+              pos.y < (7 + s.house) * 16 + 30 + (8 + s.house) * 6
+            )
+              this.enter('Quarto');
+            else if (c.tool !== 'walk') c.focus('home');
             break;
           }
           const picked = s.objects.find((o) => {
@@ -236,7 +451,9 @@ export class Valley extends Phaser.Scene {
             break;
           }
           if (picked) {
-            c.focus(picked.id);
+            if (c.tool === 'walk' && picked.itemId.startsWith('decor-9-'))
+              this.enter('Celeiro', picked.id);
+            else c.focus(picked.id);
             break;
           }
         }
@@ -583,12 +800,28 @@ export class Valley extends Phaser.Scene {
     this.animals = [];
     const n = 8 + s.house,
       home = iso((n - 1) / 2, (n - 1) / 2);
+    const porch = this.add.graphics().setDepth(0.01);
+    const top = home.y + 30 + 24 * 0.085 * n;
+    for (let row = 0; row < 6; row++) {
+      const a = row / 6,
+        cy = top + (16 * (2 * n - 1) - top) * a;
+      for (let j = -1; j <= 1; j++) {
+        const x = -32 + j * 12 + (row % 2) * 3;
+        porch.fillStyle(0x57392b, 0.36).fillEllipse(x, cy + 2, 13, 8);
+        porch
+          .fillStyle([0xcb9f73, 0xd6b385, 0xd6a473][(row + j + 1) % 3]!)
+          .fillEllipse(x, cy, 13, 7);
+        porch.fillStyle(0xffe3af).fillEllipse(x - 1, cy - 1, 8, 2);
+      }
+    }
+    this.plots.add(porch);
     this.plots.add(
       this.add
         .image(home.x, home.y + 30, 'cottage')
         .setOrigin(0.5, 0.69)
         .setScale(0.085 * n),
     );
+
     for (const t of s.tiles) {
       const p = iso(t.x, t.y);
       this.plots.add(
@@ -780,6 +1013,23 @@ export class Valley extends Phaser.Scene {
         }
         continue;
       }
+      if (o.itemId.startsWith('decor-9-')) {
+        if (!this.textures.exists(o.itemId))
+          this.textures.addCanvas(
+            o.itemId,
+            barnArt(Number(o.itemId.split('-')[2])),
+          );
+        this.plots.add(
+          this.add
+            .image(p.x, p.y + 8, o.itemId)
+            .setScale(0.48)
+            .setOrigin(0.5, 1)
+            .setDepth(p.y)
+            .setFlipX(!!o.rotation)
+            .setName(o.id),
+        );
+        continue;
+      }
       const lake = o.itemId === 'lake';
       const frame = item.name.startsWith('Árvore')
         ? undefined
@@ -822,6 +1072,13 @@ export class Valley extends Phaser.Scene {
   }
   update(time: number, delta: number) {
     if (!this.actor || document.hidden) return;
+    if (this.crossing || this.inside) return;
+    if (this.pending && !this.settling) {
+      const { room, id } = this.pending;
+      this.pending = undefined;
+      this.visit(room, id);
+    }
+    if (this.destination && !this.r.writer) this.destination = undefined;
     this.fx.update(delta);
     const s = this.r.state,
       t = s.tasks[0],
@@ -866,7 +1123,7 @@ export class Valley extends Phaser.Scene {
         overflow(a.y - 18 - view.midPoint.y, (view.height / view.zoom) * 0.21) *
         ease;
     }
-    const mounted = s.pet === 'horse' && !!s.riding;
+    const mounted = s.pet === 'horse' && !!s.riding && !this.destination;
     const look = JSON.stringify([s.appearance, mounted]);
     if (look !== this.look) {
       this.actor.removeAll(true);
@@ -886,6 +1143,10 @@ export class Valley extends Phaser.Scene {
         this.add.sprite(0, 4, 'farmer').setScale(0.68).setOrigin(0.5, 1),
       );
     }
+    if (this.destination && !this.moving && !this.settling) {
+      this.cross(this.destination, false);
+      return;
+    }
     if (t?.status === 'executing') {
       const target = targetPoint(s, t);
       if (target) {
@@ -903,16 +1164,12 @@ export class Valley extends Phaser.Scene {
               t.action,
             )
           : 0;
+    const gait = this.route.length
+      ? 12 + (Math.floor(this.stride / 4) % 12)
+      : Math.floor(time / 148) % 12;
     for (const layer of this.actor.list as Phaser.GameObjects.Sprite[])
       layer
-        .setY(
-          mounted
-            ? -19 -
-                (this.route.length
-                  ? Math.abs(Math.sin(this.stride / 8)) * 2
-                  : 0)
-            : 4,
-        )
+        .setY(mounted ? -19 - rise(gait) * 0.79 : 4)
         .setFlipX(this.mirror)
         .setFrame(
           row * 24 +
@@ -937,11 +1194,10 @@ export class Valley extends Phaser.Scene {
         dy = target.y - this.pet.y;
       const moving = mounted ? !!this.route.length : Math.hypot(dx, dy) > 1;
       const ease = mounted || first ? 1 : 1 - Math.exp(-delta / 85);
-      const frame =
-        mounted && moving
-          ? 12 + (Math.floor(this.stride / 4) % 12)
-          : (moving ? 12 : !mounted && time % 9000 > 7200 ? 24 : 0) +
-            (Math.floor(time / (moving ? 68 : 148)) % 12);
+      const frame = mounted
+        ? gait
+        : (moving ? 12 : !mounted && time % 9000 > 7200 ? 24 : 0) +
+          (Math.floor(time / (moving ? 68 : 148)) % 12);
       this.pet
         .setTexture(this.animalTexture(s.pet, s.tack), frame)
         .setScale(horse ? 0.79 : 0.42)
@@ -951,6 +1207,7 @@ export class Valley extends Phaser.Scene {
         )
         .setPosition(this.pet.x + dx * ease, this.pet.y + dy * ease);
     }
+
     if (
       this.busy ||
       this.settling ||
@@ -971,6 +1228,7 @@ export class Valley extends Phaser.Scene {
     const goal = this.route[0];
     if (goal && blocked(s).has(goal.x + ',' + goal.y)) {
       this.route = [];
+      this.destination = undefined;
       this.active = '';
       this.moving = false;
       const back = iso(s.position.x, s.position.y);
@@ -1003,7 +1261,9 @@ export class Valley extends Phaser.Scene {
           this.settling = true;
           void this.r
             .dispatch({ type: 'position', position: goal })
+
             .catch(() => {
+              this.destination = undefined;
               const saved = this.r.state.position,
                 p = iso(saved.x, saved.y);
               this.actor.setPosition(p.x, p.y);

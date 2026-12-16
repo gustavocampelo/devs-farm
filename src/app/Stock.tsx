@@ -19,6 +19,7 @@ const categories: Record<string, string> = {
   seed: 'Sementes',
   product: 'Colheita',
   decor: 'Terreno',
+  furniture: 'Decoração',
   production: 'Criação',
   supply: 'Ração',
   pet: 'Pets',
@@ -64,40 +65,42 @@ function info(id: string, s: State) {
   const appearance = { ...s.appearance, [layer]: Number(variant) };
   if (layer === 'top' || layer === 'bottom') appearance.dress = 0;
   const description =
-    crop && group === 'seed'
-      ? 'Cresce em ' +
-        crop.durationMs / 60000 +
-        ' min · +' +
-        crop.xp +
-        ' XP. Venda por ' +
-        crop.salePrice +
-        ' moedas.'
-      : group === 'product'
-        ? 'Venda por ' + price + ' moedas a unidade.'
-        : tree >= 0
-          ? rarities[tree] +
-            ' · ' +
-            fruitValues[tree] +
-            ' moedas por fruta. Uma safra por hora.'
-          : id === 'trail'
-            ? 'O fazendeiro prefere andar por estes caminhos.'
-            : id === 'lake'
-              ? 'Pesque, cultive peixes e complete o álbum.'
-              : group === 'supply'
-                ? 'Uma porção alimenta todos os animais de um viveiro.'
-                : group === 'pet'
-                  ? 'Seu companheiro vai seguir você pela fazenda.'
-                  : group === 'cosmetic'
-                    ? 'Veja como fica antes de vestir.'
-                    : id === 'pen'
-                      ? 'Abriga cinco ovelhas. Amplie para receber mais.'
-                      : item?.output
-                        ? 'Produz ' +
-                          productions[item.output]!.name.toLowerCase() +
-                          ' em ' +
-                          item.duration! / 3600000 +
-                          ' h.'
-                        : 'Escolha um espaço livre no campo para colocar este item.';
+    group === 'furniture'
+      ? 'Casa ou celeiro · 1 × 1. Entre e escolha Editar para posicionar a peça.'
+      : crop && group === 'seed'
+        ? 'Cresce em ' +
+          crop.durationMs / 60000 +
+          ' min · +' +
+          crop.xp +
+          ' XP. Venda por ' +
+          crop.salePrice +
+          ' moedas.'
+        : group === 'product'
+          ? 'Venda por ' + price + ' moedas a unidade.'
+          : tree >= 0
+            ? rarities[tree] +
+              ' · ' +
+              fruitValues[tree] +
+              ' moedas por fruta. Uma safra por hora.'
+            : id === 'trail'
+              ? 'O fazendeiro prefere andar por estes caminhos.'
+              : id === 'lake'
+                ? 'Pesque, cultive peixes e complete o álbum.'
+                : group === 'supply'
+                  ? 'Uma porção alimenta todos os animais de um viveiro.'
+                  : group === 'pet'
+                    ? 'Seu companheiro vai seguir você pela fazenda.'
+                    : group === 'cosmetic'
+                      ? 'Veja como fica antes de vestir.'
+                      : id === 'pen'
+                        ? 'Abriga cinco ovelhas. Amplie para receber mais.'
+                        : item?.output
+                          ? 'Produz ' +
+                            productions[item.output]!.name.toLowerCase() +
+                            ' em ' +
+                            item.duration! / 3600000 +
+                            ' h.'
+                          : 'Escolha um espaço livre no campo para colocar este item.';
   return {
     id,
     name,
@@ -268,6 +271,12 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
             i.quantity > 0 &&
             i.size &&
             button('Colocar no campo · ' + i.quantity, () => equip(i.id))}
+          {shop && i.quantity > 0 && i.group === 'furniture' && (
+            <>
+              {button('Mobiliar casa', () => open('Quarto'))}
+              {button('Mobiliar celeiro', () => open('Celeiro'))}
+            </>
+          )}
           {shop || sale ? (
             <>
               {!i.unique && !reason && (
@@ -343,6 +352,11 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
                 },
                 !!reason,
               )}
+            </>
+          ) : i.group === 'furniture' ? (
+            <>
+              {button('Mobiliar casa', () => open('Quarto'))}
+              {button('Mobiliar celeiro', () => open('Celeiro'))}
             </>
           ) : i.group === 'seed' ? (
             button('Plantar ' + i.name.replace(/^Semente de /, ''), () =>

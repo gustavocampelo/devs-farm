@@ -1,4 +1,5 @@
-import { coat, defaultTack } from '../domain/haven';
+import { companion } from './companion';
+import { defaultTack } from '../domain/haven';
 const companions = [
   'dog',
   'cat',
@@ -13,11 +14,11 @@ const companions = [
 ];
 export const species = (id: string) =>
   id.startsWith('pet-') ? (companions[Number(id.slice(4))] ?? 'dog') : id;
-export const frameSize = 96;
+export const frameSize = 144;
 export function animalSheet(id: string, tack = defaultTack, preview = false) {
   const kind = species(id),
     horse = kind === 'horse',
-    long = horse || kind === 'donkey',
+    long = kind === 'donkey',
     ox = kind === 'ox',
     cow = ox || kind === 'cattle' || kind === 'barn-production',
     bird = ['duck', 'chick', 'coop', 'aviary'].includes(kind);
@@ -35,19 +36,13 @@ export function animalSheet(id: string, tack = defaultTack, preview = false) {
     donkey: '#9b9188',
     ox: '#9b5339',
   };
-  const [hide, saddle, mane, tail] = tack.map((n) => coat[n]!) as [
-    string,
-    string,
-    string,
-    string,
-  ];
-  const fur = horse ? hide : (palette[kind] ?? '#fff1d4'),
+  const fur = palette[kind] ?? '#fff1d4',
     ink = '#412a32',
     cream = '#fff1cf',
     dark = '#56404a';
   const sheet = document.createElement('canvas');
-  sheet.width = 96 * (preview ? 1 : 12);
-  sheet.height = preview ? 96 : 288;
+  sheet.width = frameSize * (preview ? 1 : 12);
+  sheet.height = frameSize * (preview ? 1 : 3);
   const c = sheet.getContext('2d')!;
   function oval(
     x: number,
@@ -84,10 +79,20 @@ export function animalSheet(id: string, tack = defaultTack, preview = false) {
       walk = i >= 12 && i < 24,
       eat = i >= 24,
       beat = Math.sin(t),
-      hop = walk ? Math.abs(beat) * (kind === 'rabbit' ? 9 : 3) : 0;
+      hop = walk ? Math.abs(beat) * 3 : 0;
     c.save();
-    c.translate((i % 12) * 96 + 46, Math.floor(i / 12) * 96 + 88);
+    const left = (i % 12) * frameSize,
+      top = Math.floor(i / 12) * frameSize;
+    c.beginPath();
+    c.rect(left, top, frameSize, frameSize);
+    c.clip();
+    c.translate(left + frameSize / 2, top + Math.round(frameSize * 0.92));
     oval(0, 0, 31, 6, '#263b304d');
+    if (horse || kind === 'rabbit') {
+      companion(c, i, tack, !horse);
+      c.restore();
+      continue;
+    }
     c.translate(0, -hop);
     const y = (long ? -37 : bird ? -24 : -28) + (walk ? 0 : beat);
     for (let j = 0; j < (bird ? 2 : 4); j++) {
@@ -111,11 +116,7 @@ export function animalSheet(id: string, tack = defaultTack, preview = false) {
         long ? 12 : 4,
       );
       if (long) {
-        line(
-          [-18, y - 6, -27, y - 6, tip, y + 16, tip - 2, y + 21],
-          horse ? tail : dark,
-          9,
-        );
+        line([-18, y - 6, -27, y - 6, tip, y + 16, tip - 2, y + 21], dark, 9);
         line([-26, y - 7, tip - 3, y + 14], '#fff4cc73', 2);
       } else oval(tip, y + 19, 4, 7, dark);
     } else if (kind === 'dog' || kind === 'cat') {
@@ -149,14 +150,7 @@ export function animalSheet(id: string, tack = defaultTack, preview = false) {
       line([-14, -1, -6, 1, 0, 0], cream, 2);
       c.restore();
     }
-    if (horse) {
-      c.fillStyle = saddle;
-      c.fillRect(-14, y - 15, 24, 21);
-      line([-14, y - 14, -14, y + 5, 10, y + 5, 10, y - 14], '#ffda81', 2);
-      line([-14, y - 16, -7, y - 13, 6, y - 13, 10, y - 17], ink, 7);
-      line([-2, y - 12, -2, y + 9], '#754332', 3);
-      oval(-2, y + 8, 4, 4, '#e5a73f', 2);
-    }
+
     c.save();
     c.translate(12, y - 4);
     c.rotate(eat ? 0.84 + beat * 0.12 : walk ? beat * 0.07 : 0);
@@ -164,21 +158,12 @@ export function animalSheet(id: string, tack = defaultTack, preview = false) {
       line([0, 3, 9, -21], ink, 23);
       line([0, 3, 9, -21], fur, 19);
       for (let n = 0; n < 6; n++)
-        oval(
-          3 - n * 1.8,
-          -24 + n * 4,
-          5,
-          8,
-          horse ? mane : dark,
-          0,
-          0.5 + beat * 0.1,
-        );
+        oval(3 - n * 1.8, -24 + n * 4, 5, 8, dark, 0, 0.5 + beat * 0.1);
     }
     c.translate(long ? 11 : 7, long ? -22 : -7);
     if (!bird && kind !== 'frog') {
       for (const side of [-1, 1]) {
-        const ear =
-          kind === 'rabbit' || kind === 'donkey' ? 13 : kind === 'dog' ? 10 : 7;
+        const ear = kind === 'donkey' ? 13 : kind === 'dog' ? 10 : 7;
         const drop = kind === 'dog' || kind === 'goat';
         oval(
           side * 9,
@@ -219,11 +204,7 @@ export function animalSheet(id: string, tack = defaultTack, preview = false) {
       oval(7, 7, 10, 9, fur);
       oval(10, 11, 10, 7, '#efc19e', 2);
       oval(15, 10, 2, 2, ink);
-      oval(-5, -11, 10, 5, horse ? mane : dark, 0, -0.5);
-      if (horse) {
-        line([5, 6, 14, 3], saddle, 3);
-        oval(5, 6, 2, 2, '#ffda68');
-      }
+      oval(-5, -11, 10, 5, dark, 0, -0.5);
     } else if (bird) {
       oval(13, 5, 8, 4, '#fa9335', 1.6);
       if (kind === 'coop')

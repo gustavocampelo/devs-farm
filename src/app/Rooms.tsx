@@ -1,3 +1,5 @@
+import { Piece } from './Piece';
+import { design } from '../content/furnishings';
 import { Resident, useRoomWalk, type Walk } from './RoomWalk';
 import { walkable } from '../domain/interior';
 import type { Appearance } from '../core/types';
@@ -7,8 +9,8 @@ import type { Runtime } from '../sync/runtime';
 import { energy } from '../domain/engine';
 import {
   layout,
-  rooms,
-  furniture,
+  palette,
+  furnitureName,
   recipes,
   coat,
   defaultTack,
@@ -112,153 +114,6 @@ export function Stable({ r }: { r: Runtime }) {
 }
 const pos = (x: number, y: number, h = 0) =>
   [242 + (x - y) * 43, 121 + (x + y) * 21 - h].join(',');
-function Piece({ id, turn }: { id: string; turn: number }) {
-  const pt = (a: number, b: number, h: number) => {
-    for (let n = 0; n < turn; n++) [a, b] = [-b, a];
-    return [(a - b) * 0.92, (a + b) * 0.46 - h].join(',');
-  };
-  const oak = ['#efb461', '#b96f3e', '#844234'],
-    pine = ['#7fb89a', '#428575', '#295b54'],
-    red = ['#f47b63', '#bc493b', '#963b39'],
-    white = ['#fff5cb', '#f4ca8a', '#c89462'],
-    blue = ['#8fc6ce', '#438694', '#31526a'];
-  function box(
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    d: number,
-    h: number,
-    p = oak,
-  ) {
-    const sides = Array.from({ length: 4 }, (_, i) =>
-      pt(x + ([1, 2].includes(i) ? w : 0), y + (i > 1 ? d : 0), z),
-    );
-    const top = sides.map((s) => {
-      const [a, b] = s.split(',');
-      return a + ',' + (Number(b) - h);
-    });
-    return (
-      <g stroke="#502f2b" strokeWidth="1.35" strokeLinejoin="round">
-        {[0, 1, 2, 3].map((i) => {
-          const j = (i + 1) % 4;
-          if (![1, 2].includes((i + turn) % 4)) return null;
-          return (
-            <polygon
-              key={i}
-              points={[sides[i], sides[j], top[j], top[i]].join(' ')}
-              fill={p[((i + turn) % 2) + 1]}
-            />
-          );
-        })}
-        <polygon points={top.join(' ')} fill={p[0]} />
-      </g>
-    );
-  }
-  const chair = id === 'chair' || id === 'stool' || id === 'table';
-  return (
-    <g pointerEvents="none">
-      <ellipse rx="25" ry="10" fill="#45292748" />
-      {chair ? (
-        <>
-          {[-9, 6].map((a) =>
-            [-9, 6].map((b) => (
-              <g key={a + ',' + b}>{box(a, b, 0, 4, 4, 17)}</g>
-            )),
-          )}
-          {id === 'chair' && box(-11, -11, 14, 22, 4, 23)}
-          {id === 'table'
-            ? box(-18, -16, 16, 36, 32, 5)
-            : box(-12, -12, 14, 24, 24, 5, pine)}
-        </>
-      ) : id === 'bed' ? (
-        <>
-          {box(-13, -19, 1, 26, 38, 9)}
-          {box(-13, -20, 6, 26, 4, 20)}
-          {box(-12, -16, 10, 24, 34, 5, white)}
-          {box(-12, -4, 15, 24, 22, 3, red)}
-          {box(-12, -5, 18, 24, 4, 1, white)}
-          {box(-9, -15, 15, 18, 8, 3, white)}
-        </>
-      ) : id === 'stove' ? (
-        <>
-          {box(-13, -13, 1, 26, 26, 24, blue)}
-          {box(-10, -11, 25, 7, 7, 31, blue)}
-          {box(-6, -4, 25, 15, 14, 9, red)}
-          {box(-7, -5, 34, 17, 16, 2, white)}
-          {box(-2, 0, 36, 6, 5, 3, blue)}
-          <path
-            d="M4 -43q8 -5 1 -12t1 -11"
-            fill="none"
-            stroke="#fff4d6"
-            strokeWidth="3"
-            opacity=".8"
-          />
-        </>
-      ) : id === 'plant' ? (
-        <>
-          {box(-8, -8, 1, 16, 16, 15, red)}
-          {box(-10, -10, 14, 20, 20, 5, oak)}
-          {[-60, -30, 0, 30, 60].map((a) => (
-            <ellipse
-              key={a}
-              cx="0"
-              cy="-31"
-              rx="6"
-              ry="15"
-              fill={a % 60 ? '#9abb55' : '#488258'}
-              stroke="#345646"
-              transform={'rotate(' + a + ' 0 -18)'}
-            />
-          ))}
-        </>
-      ) : id === 'lamp' ? (
-        <>
-          {box(-7, -7, 0, 14, 14, 4)}
-          {box(-2, -2, 3, 4, 4, 28)}
-          <circle cy="-34" r="27" fill="#ffdd6344" />
-          {box(-9, -9, 26, 18, 18, 14, white)}
-          {box(-10, -10, 40, 20, 20, 3, red)}
-        </>
-      ) : id === 'books' ? (
-        <>
-          {box(-17, -8, 0, 34, 16, 42)}
-          {[-13, -6, 1, 8].map((x, i) => (
-            <g key={x}>
-              {box(
-                x,
-                -5,
-                42,
-                6,
-                11,
-                i % 2 ? 12 : 17,
-                [blue, red, pine, white][i],
-              )}
-            </g>
-          ))}
-        </>
-      ) : id === 'saddle' ? (
-        <>
-          {box(-12, -6, 0, 24, 12, 22)}
-          {box(-14, -11, 22, 28, 22, 4, red)}
-          {box(-14, -9, 26, 5, 18, 7)}
-        </>
-      ) : id === 'hay' ? (
-        <>
-          {box(-17, -12, 0, 34, 24, 19)}
-          {box(-8, -13, 0, 4, 26, 20, white)}
-          {box(6, -13, 0, 4, 26, 20, white)}
-        </>
-      ) : (
-        <>
-          {box(-14, -11, 0, 28, 22, id === 'barrel' ? 29 : 18)}
-          {box(-15, -12, id === 'barrel' ? 25 : 16, 30, 24, 6, pine)}
-          {box(-3, 9, 11, 6, 4, 9, white)}
-        </>
-      )}
-    </g>
-  );
-}
 function Floor({
   walk,
   appearance,
@@ -331,6 +186,24 @@ function Floor({
             opacity=".45"
           />
         </pattern>
+        <pattern
+          id="paper"
+          patternUnits="userSpaceOnUse"
+          width="14"
+          height="18"
+        >
+          <path
+            d={
+              barn
+                ? 'M3 1V15M9 3V17M5 4l1 9'
+                : 'M7 4l2 4-2 4-2-4Z M0 13l2 4M14 13l-2 4'
+            }
+            fill="none"
+            stroke="#fff6cb"
+            strokeOpacity=".19"
+            strokeWidth=".9"
+          />
+        </pattern>
       </defs>
       <path
         d="M20 206L242 96L507 226L285 344Z"
@@ -393,6 +266,77 @@ function Floor({
               {n === 0 && (
                 <path d="M240 18v79" stroke="#754632" strokeWidth="6" />
               )}
+              <g transform="translate(201 49) skewY(-26)">
+                <rect width="38" height="57" fill="url(#paper)" />
+                <path
+                  d="M-1 -4V59M38 -4V59"
+                  stroke="#5c3627"
+                  opacity=".35"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M0 62h38M0 -6h38"
+                  stroke="#fff4bc"
+                  strokeWidth="1.25"
+                />
+                {[3, 34].map((x) => (
+                  <g key={x}>
+                    {[-4, 63].map((y) => (
+                      <circle key={y} cx={x} cy={y} r="1.45" fill="#673326" />
+                    ))}
+                  </g>
+                ))}
+                {!barn && n === 0 && !side && (
+                  <g transform="translate(19 22)">
+                    <path d="M0 5v17" stroke="#693624" strokeWidth="3" />
+                    <circle cy="23" r="3.5" fill="#ffe392" stroke="#8b552c" />
+                    <circle
+                      r="13"
+                      fill="#85472e"
+                      stroke="#512934"
+                      strokeWidth="2"
+                    />
+                    <circle
+                      r="10.5"
+                      fill="#fff4cc"
+                      stroke="#ffbb5e"
+                      strokeWidth="1.5"
+                    />
+                    <path
+                      d="M0 -8V0l6 3"
+                      stroke="#452131"
+                      strokeWidth="2"
+                      fill="none"
+                    />
+                    <circle r="2" fill="#c95326" />
+                  </g>
+                )}
+                {n === 4 && side === 1 && (
+                  <g transform="translate(19 0)">
+                    <circle cy="27" r="27" fill="#ffd64b40" className="glow" />
+                    <path d="M0 -7V18" stroke="#4c2c27" strokeWidth="2" />
+                    <path
+                      d="M-7 20L0 14L7 20V34L0 38L-7 34Z"
+                      fill="#e09638"
+                      stroke="#563331"
+                      strokeWidth="2"
+                    />
+                    <rect
+                      x="-4"
+                      y="22"
+                      width="8"
+                      height="10"
+                      fill="#fff6a2"
+                      className="glow"
+                    />
+                    <path
+                      d="M-8 20H8M-8 34H8"
+                      stroke="#613631"
+                      strokeWidth="3"
+                    />
+                  </g>
+                )}
+              </g>
               {barn && (
                 <g transform="translate(201 49) skewY(-26)">
                   <path
@@ -491,6 +435,12 @@ function Floor({
                     stroke="#6d392b"
                     strokeWidth="5"
                   />
+                  <path
+                    d="M9 12h15l-3 -2h-4l-3 -3h-3Z"
+                    fill="#fffcef"
+                    opacity=".8"
+                  />
+                  <path d="M4 23l7-9 5 5 7-6 7 10V39H4" fill="#6da8a0" />
                   <path d="M0 32L13 20L28 27L33 22V40H0" fill="#73ae59" />
                   <path
                     d="M-2 0h9L3 23l4 17H-2ZM35 0H26l4 23-4 17h9"
@@ -522,7 +472,7 @@ function Floor({
             strokeWidth={active ? 4 : 1.5}
             role="button"
             aria-label={
-              id ? furniture[id] : 'Espaço ' + (x + 1) + ' ' + (y + 1)
+              id ? furnitureName(id) : 'Espaço ' + (x + 1) + ' ' + (y + 1)
             }
             tabIndex={0}
             onKeyDown={(e) => {
@@ -613,7 +563,7 @@ function Floor({
               transform={'translate(' + pos(x, y) + ')'}
               onClick={() => choose(x, y, id)}
             >
-              {id === 'lamp' && lit && (
+              {(id === 'lamp' || Math.floor(design(id) / 4) === 4) && lit && (
                 <circle
                   cy="-32"
                   r="67"
@@ -623,31 +573,32 @@ function Floor({
                 />
               )}
               <Piece id={id} turn={d} />
-              {id === 'plant' && watered && (
-                <g pointerEvents="none">
-                  {[-1, 0, 1].map((i) => (
-                    <g
-                      key={i}
-                      transform={
-                        'translate(' +
-                        i * 10 +
-                        ' ' +
-                        (-32 + Math.abs(i) * 8) +
-                        ')'
-                      }
-                    >
-                      <path
-                        d="M0 -11Q-7 -1 0 0Q7 -1 0 -11"
-                        className="dew"
-                        fill="#63d7fe"
-                        stroke="#e7fffe"
-                      />
-                      <circle r="4" fill="#ffb784" stroke="#a15332" />
-                      <circle r="1.6" fill="#fff4a9" />
-                    </g>
-                  ))}
-                </g>
-              )}
+              {(id === 'plant' || Math.floor(design(id) / 4) === 5) &&
+                watered && (
+                  <g pointerEvents="none">
+                    {[-1, 0, 1].map((i) => (
+                      <g
+                        key={i}
+                        transform={
+                          'translate(' +
+                          i * 10 +
+                          ' ' +
+                          (-32 + Math.abs(i) * 8) +
+                          ')'
+                        }
+                      >
+                        <path
+                          d="M0 -11Q-7 -1 0 0Q7 -1 0 -11"
+                          className="dew"
+                          fill="#63d7fe"
+                          stroke="#e7fffe"
+                        />
+                        <circle r="4" fill="#ffb784" stroke="#a15332" />
+                        <circle r="1.6" fill="#fff4a9" />
+                      </g>
+                    ))}
+                  </g>
+                )}
               {id === 'stove' && (
                 <g pointerEvents="none" className="steam">
                   <path
@@ -772,7 +723,11 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
         'room ' +
         (barn ? 'barnHall' : 'cottageHall') +
         (draft ? ' arranging' : '') +
-        (items.lamp && !lit ? ' night' : '')
+        (Object.keys(items).some(
+          (key) => key === 'lamp' || Math.floor(design(key) / 4) === 4,
+        ) && !lit
+          ? ' night'
+          : '')
       }
       role="region"
       aria-label={barn ? 'Celeiro' : 'Interior da casa'}
@@ -816,7 +771,12 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
           lit={lit}
           watered={plant}
           appearance={s.appearance}
-          sitting={seat && (id === 'chair' || id === 'stool')}
+          sitting={
+            seat &&
+            (id === 'chair' ||
+              id === 'stool' ||
+              (design(id) >= 0 && design(id) < 4))
+          }
           items={items}
           barn={barn}
           selected={id}
@@ -832,7 +792,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
               Escolha uma peça e toque num espaço livre ou use as setas.
             </small>
             <div className="pieces">
-              {rooms[room].map((k) => (
+              {palette(s, room, items).map((k) => (
                 <button
                   key={k}
                   aria-pressed={id === k}
@@ -841,7 +801,8 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
                     note('');
                   }}
                 >
-                  {furniture[k]}
+                  {design(k) >= 0 && <Art id={k} />}
+                  {furnitureName(k)}
                   {items[k] ? '' : ' +'}
                 </button>
               ))}
@@ -910,12 +871,13 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
                     choose(x, y, k);
                   }}
                 >
-                  {furniture[k]}
+                  {design(k) >= 0 && <Art id={k} />}
+                  {furnitureName(k)}
                 </button>
               ))}
             </div>
             <div className="roomAction" key={id}>
-              {id && <strong>{furniture[id]}</strong>}
+              {id && <strong>{furnitureName(id)}</strong>}
               {id === 'bed' ? (
                 <>
                   <small>
@@ -958,9 +920,9 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
                     })}
                   </div>
                 </>
-              ) : id === 'chest' ? (
+              ) : id === 'chest' || Math.floor(design(id) / 4) === 13 ? (
                 <button onClick={() => open('Mochila')}>Abrir mochila</button>
-              ) : id === 'saddle' ? (
+              ) : id === 'saddle' || design(id) === 41 ? (
                 <button onClick={() => open('Montaria')}>
                   Cuidar do cavalo
                 </button>
@@ -968,7 +930,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
                 <button onClick={() => open('Mochila')}>
                   Ver ração e alimentar
                 </button>
-              ) : id === 'lamp' ? (
+              ) : id === 'lamp' || Math.floor(design(id) / 4) === 4 ? (
                 <button onClick={() => light(!lit)}>
                   {lit ? 'Apagar luz' : 'Acender luz'}
                 </button>
@@ -976,9 +938,9 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
                 <button onClick={() => sit(!seat)}>
                   {seat ? 'Levantar' : 'Sentar'}
                 </button>
-              ) : id === 'plant' ? (
+              ) : id === 'plant' || Math.floor(design(id) / 4) === 5 ? (
                 <button disabled={plant} onClick={() => water(true)}>
-                  {plant ? 'Regada ✓' : 'Regar samambaia'}
+                  {plant ? 'Regada ✓' : 'Regar planta'}
                 </button>
               ) : id === 'books' ? (
                 <button onClick={() => read((page + 1) % 3)}>
@@ -1013,6 +975,10 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
                   }
                 >
                   Conferir estoque
+                </button>
+              ) : design(id) >= 0 ? (
+                <button onClick={() => set({ ...items })}>
+                  Editar posição
                 </button>
               ) : (
                 <small>

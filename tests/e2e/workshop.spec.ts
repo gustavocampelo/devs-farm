@@ -1,0 +1,77 @@
+import { expect, test } from '@playwright/test';
+test('fachada, compra de decoração, persistência e transferência para o celeiro', async ({
+  page,
+}) => {
+  test.setTimeout(45000);
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.setViewportSize({ width: 1060, height: 980 });
+  // Start the local preview with a built barn. All commands use the actual runtime.
+  await page.route('**/domain/engine.ts*', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(
+      /objects:\s*\[\]/,
+      'objects:[{id:"stable",itemId:"decor-9-0",x:11,y:8,rotation:0}]',
+    );
+    await route.fulfill({ response, body });
+  });
+  const click = async (name: string) =>
+    page
+      .getByRole('button', { name, exact: true })
+      .last()
+      .click({ timeout: 7000 });
+  await page.goto('/?preview=1');
+  await click('Pular tutorial');
+  await page.waitForSelector('.field canvas');
+  await page.waitForTimeout(950);
+  await page.mouse.click(470, 278);
+  await expect(page.getByText('Dentro de casa')).toBeVisible();
+  await click('Voltar ao campo');
+  await page.waitForTimeout(1050);
+  await click('Loja');
+  await click('Decoração');
+  await expect(page.locator('.slot')).toHaveCount(60);
+  await click('Comprar 1 · 35 moedas');
+  await click('Mobiliar casa');
+  await click('Editar');
+  await page
+    .locator('.pieces')
+    .getByText(/Banqueta/)
+    .click();
+  await page.locator('polygon[aria-label="Espaço 4 3"]').press('Enter');
+  await click('Confirmar');
+  await expect(page.getByText('Decoração salva.')).toBeVisible();
+  await page.reload();
+  await click('Casa');
+  await click('Entrar na casa');
+  await expect(
+    page.locator('polygon[aria-label="Banqueta de couro"]'),
+  ).toHaveCount(1);
+  await click('Editar');
+  await page
+    .locator('.pieces')
+    .getByText(/Banqueta/)
+    .click();
+  await click('Guardar');
+  await click('Confirmar');
+  await expect(page.getByText('Decoração salva.')).toBeVisible();
+  await click('Voltar ao campo');
+  await page.waitForTimeout(1100);
+  // Camera centered on the doorstep (−32, 182), 2x. Barn at (96, 304).
+  await page.mouse.click(786, 660);
+  await expect(page.getByLabel('Interior do celeiro')).toBeVisible({
+    timeout: 7000,
+  });
+  await click('Editar');
+  await page
+    .locator('.pieces')
+    .getByText(/Banqueta/)
+    .click();
+  await page.locator('polygon[aria-label="Espaço 4 3"]').press('Enter');
+  await click('Girar à direita');
+  await click('Confirmar');
+  await expect(page.getByText('Decoração salva.')).toBeVisible();
+  await click('Voltar ao campo');
+  await page.waitForTimeout(950);
+  expect(errors).toEqual([]);
+});

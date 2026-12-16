@@ -1,3 +1,4 @@
+import { furnishings } from './furnishings.ts';
 import { cultures } from './cultures.ts';
 import { clothing } from '../data/cosmetics.ts';
 import { coinItems, premiumItems } from '../data/items.ts';
@@ -108,6 +109,7 @@ export const decorFrames = new Map(
     .map((item, frame) => [item.id, frame]),
 );
 export const catalog: Product[] = [
+  ...furnishings,
   ...[...trees, 'lake', 'trail', 'pen'].map((id, i) => ({
     id,
     name: [

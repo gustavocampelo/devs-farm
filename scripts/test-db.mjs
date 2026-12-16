@@ -176,6 +176,21 @@ try {
   await send({ type: 'manage', action: 'movePlot', id: 'tile-0', x: 9, y: 10 });
   await act('tile-0', 'turnPlot');
   assert.equal(state.tiles[0].rotation, 1);
+  await db.exec(
+    "reset role;update farm.player_state set state=state||jsonb_build_object('coins', (state->>'coins')::int+70); set role authenticated",
+  );
+  const furnish = (room, layout, valid = true) =>
+    send({ type: 'furnish', room, layout }, valid);
+  const pair = { 'furn-00:0': [1, 1, 0], 'furn-00:1': [2, 2, 1] };
+  await furnish('barn', pair, false);
+  await send({ type: 'buy', id: 'furn-00', quantity: 2 });
+  await furnish('barn', pair);
+  assert.equal(state.inventory['furn-00'], 0);
+  await furnish('house', pair, false);
+  await furnish('barn', { 'furn-99:0': [1, 1, 0] }, false);
+  await furnish('barn', {});
+  assert.equal(state.inventory['furn-00'], 2);
+  await furnish('house', pair);
   await send({ type: 'buy', id: 'duck', quantity: 1 });
   await put('duck', 3, 13);
   await act('duck', 'female');

@@ -386,6 +386,12 @@ export function farmer(
           }
         }
         if (riding && row === 0) {
+          stroke(31, 65, 40, 72, 11, ink);
+          stroke(40, 72, 34, 81, 10, ink);
+          stroke(31, 65, 40, 72, 8, shirt[1]);
+          stroke(40, 72, 34, 81, 7, shirt[1]);
+          stroke(26, 75, 29, 88, 2, '#be874b');
+          stroke(41, 77, 41, 88, 2, '#be874b');
           stroke(25, 50, 32, 60, 8, ink);
           stroke(26, 51, 33, 60, 6, outfit[2]);
           stroke(33, 60, 45, 54, 6, ink);

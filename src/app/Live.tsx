@@ -77,8 +77,18 @@ function Field({ r }: { r: Runtime }) {
   useEffect(trackPresence, []);
   const host = useRef<HTMLDivElement>(null),
     [, tick] = useState(0),
-    [menu, open] = useState(r.state.tutorial ? '' : 'Tutorial'),
+    [menu, setMenu] = useState(r.state.tutorial ? '' : 'Tutorial'),
     [tool, select] = useState<Controls['tool']>('walk');
+  function open(m: string) {
+    if (scene.current?.entering && m !== 'Quarto' && m !== 'Celeiro') return;
+    if (m === 'Quarto' || m === 'Celeiro') {
+      setMenu('');
+      scene.current?.enter(m);
+      return;
+    }
+    scene.current?.leave();
+    setMenu(m);
+  }
   const [picked, pick] = useState('');
   const [celebrate, showLevel] = useState(0);
   const lastAdmin = useRef(r.state.adminRevision);
@@ -162,7 +172,7 @@ function Field({ r }: { r: Runtime }) {
   const controls = useRef<Controls>({
     tool: 'walk',
     seed: 'radish',
-    open,
+    open: setMenu,
     focus: (id) => {
       pick(id);
       open('Propriedade');
@@ -849,7 +859,12 @@ function Field({ r }: { r: Runtime }) {
                         </>
                       )}
                       {o.itemId.startsWith('decor-9-') && (
-                        <button onClick={() => open('Celeiro')}>
+                        <button
+                          onClick={() => {
+                            setMenu('');
+                            scene.current?.enter('Celeiro', o.id);
+                          }}
+                        >
                           Entrar no celeiro
                         </button>
                       )}

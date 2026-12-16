@@ -84,3 +84,27 @@ it('separa cômodos e recusa sobreposições e montaria sem compra', () => {
     apply(n, { type: 'ride', colors: [1, 2, 3, 4], mounted: true }, 3),
   ).toThrow();
 });
+
+it('só permite decorar com peças adquiridas, inclusive com várias do mesmo modelo', () => {
+  const s = fresh('local', 0);
+  const pair: {
+    type: 'furnish';
+    room: 'house';
+    layout: ReturnType<typeof layout>;
+  } = {
+    type: 'furnish',
+    room: 'house',
+    layout: { 'furn-00:0': [1, 1, 1], 'furn-00:1': [1, 2, 2] },
+  };
+  const payload = pair;
+  expect(() => apply(s, payload, 1)).toThrow();
+  const bought = apply(s, { type: 'buy', id: 'furn-00', quantity: 2 }, 2);
+  const placed = apply(bought, payload, 3);
+  expect(placed.inventory['furn-00']).toBe(0);
+  expect(() => apply(placed, { ...payload, room: 'barn' }, 4)).toThrow();
+  const saved = apply(placed, { ...payload, layout: {} }, 5);
+  expect(saved.inventory['furn-00']).toBe(2);
+  expect(() =>
+    apply(saved, { ...payload, layout: { 'furn-66:0': [1, 2, 0] } }, 6),
+  ).toThrow();
+});
