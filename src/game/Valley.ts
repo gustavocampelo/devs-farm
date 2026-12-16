@@ -157,6 +157,7 @@ export class Valley extends Phaser.Scene {
   private cross(door: Passage, out: boolean) {
     this.destination = undefined;
     this.crossing = true;
+    this.game.canvas.setAttribute('aria-busy', 'true');
     this.entering = !out;
     const cam = this.cameras.main,
       from = iso(door.front.x, door.front.y),
@@ -211,6 +212,7 @@ export class Valley extends Phaser.Scene {
       onComplete: () => {
         leaf.destroy();
         this.crossing = false;
+        if (out) this.game.canvas.setAttribute('aria-busy', 'false');
         this.entering = false;
         actor.setScale(1).setAlpha(1).setPosition(from.x, from.y);
         this.face(out ? from.x - door.x : door.x - from.x, out ? 1 : -1);
@@ -516,6 +518,7 @@ export class Valley extends Phaser.Scene {
     });
     this.input.keyboard?.on('keydown-HOME', () => cam.centerOn(10, 255));
     this.draw();
+    this.game.canvas.setAttribute('aria-busy', 'false');
   }
 
   floor!: Phaser.GameObjects.TileSprite;

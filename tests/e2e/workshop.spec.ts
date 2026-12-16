@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 test('fachada, compra de decoração, persistência e transferência para o celeiro', async ({
   page,
 }) => {
-  test.setTimeout(45000);
+  test.setTimeout(60000);
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   await page.setViewportSize({ width: 1060, height: 980 });
@@ -15,6 +15,13 @@ test('fachada, compra de decoração, persistência e transferência para o cele
     );
     await route.fulfill({ response, body });
   });
+  const fieldReady = async () => {
+    await expect(page.locator('.field canvas')).toHaveAttribute(
+      'aria-busy',
+      'false',
+      { timeout: 10000 },
+    );
+  };
   const click = async (name: string) =>
     page
       .getByRole('button', { name, exact: true })
@@ -23,11 +30,11 @@ test('fachada, compra de decoração, persistência e transferência para o cele
   await page.goto('/?preview=1');
   await click('Pular tutorial');
   await page.waitForSelector('.field canvas');
-  await page.waitForTimeout(950);
+  await fieldReady();
   await page.mouse.click(470, 278);
   await expect(page.getByText('Dentro de casa')).toBeVisible();
   await click('Voltar ao campo');
-  await page.waitForTimeout(1050);
+  await fieldReady();
   await click('Loja');
   await click('Decoração');
   await expect(page.locator('.slot')).toHaveCount(60);
@@ -56,9 +63,9 @@ test('fachada, compra de decoração, persistência e transferência para o cele
   await click('Confirmar');
   await expect(page.getByText('Decoração salva.')).toBeVisible();
   await click('Voltar ao campo');
-  await page.waitForTimeout(1100);
+  await fieldReady();
   // Camera centered on the doorstep (−32, 182), 2x. Barn at (96, 304).
-  await page.mouse.click(786, 660);
+  await page.mouse.click(786, 680);
   await expect(page.getByLabel('Interior do celeiro')).toBeVisible({
     timeout: 7000,
   });
@@ -72,7 +79,7 @@ test('fachada, compra de decoração, persistência e transferência para o cele
   await click('Confirmar');
   await expect(page.getByText('Decoração salva.')).toBeVisible();
   await click('Voltar ao campo');
-  await page.waitForTimeout(950);
+  await fieldReady();
   expect(errors).toEqual([]);
 });
 
