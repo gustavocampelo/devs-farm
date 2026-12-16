@@ -1,3 +1,10 @@
+import {
+  departure,
+  report,
+  work,
+  type Report,
+  type Departure,
+} from '../domain/absence';
 import { advanceQueue, type Progress } from '../domain/background';
 import Dexie, { type Table } from 'dexie';
 import { apply, fresh, seedChoice } from '../domain/engine';
@@ -108,7 +115,15 @@ export class Runtime {
     if (!runtime.writer)
       runtime.notice =
         'Outra aba está cuidando desta fazenda. Esta aba está em leitura.';
-    if (runtime.writer) await runtime.save();
+    if (runtime.writer) {
+      try {
+        await runtime.restoreQueue();
+        await runtime.save();
+      } catch (error) {
+        runtime.dispose();
+        throw error;
+      }
+    }
     window.addEventListener('online', runtime.online);
     document.addEventListener('visibilitychange', runtime.onVisibility);
     window.addEventListener('focus', runtime.online);
@@ -158,6 +173,76 @@ export class Runtime {
       payload,
     };
   }
+  summary?: Report;
+  private get departureKey() {
+    return 'farm-away:' + this.state.userId;
+  }
+  private checkpoint() {
+    if (!this.writer || this.switched || this.disposed) return;
+    try {
+      localStorage.setItem(
+        this.departureKey,
+        JSON.stringify(departure(this.state, this.now(), this.progress?.())),
+      );
+    } catch {
+      /* IndexedDB still holds the last command. */
+    }
+  }
+  private async restoreQueue() {
+    const state = this.state,
+      until = this.now();
+    // A closed browser runs no timers. The authoritative queue and last
+    // command survive on other devices; local metadata refines the recap.
+    let previous: Departure | undefined;
+    try {
+      const mark = JSON.parse(
+        localStorage.getItem(this.departureKey) ?? 'null',
+      ) as Departure | null;
+      if (
+        mark &&
+        mark.epoch === this.epoch &&
+        mark.admin === state.adminRevision &&
+        mark.sequence <= state.sequence &&
+        Number.isSafeInteger(mark.at) &&
+        mark.at >= 0 &&
+        Array.isArray(mark.counts) &&
+        mark.counts.length === work.length &&
+        mark.counts.every(Number.isSafeInteger)
+      )
+        previous = { ...mark, at: Math.min(mark.at, until) };
+    } catch {
+      /* Missing or obsolete local checkpoint. */
+    }
+    const before = previous ?? departure(state, state.lastClock);
+    if (state.tasks.length && !state.paused) {
+      const progress =
+        previous?.sequence === state.sequence ? previous.progress : undefined;
+      this.away = {
+        from: Math.max(state.lastClock, before.at),
+        progress:
+          progress &&
+          Number.isSafeInteger(progress.remaining) &&
+          progress.remaining >= 0
+            ? progress
+            : undefined,
+      };
+      this.advance(true);
+      await this.chain;
+      if (this.state.sequence !== state.sequence && navigator.onLine)
+        await this.sync();
+    }
+    if (
+      this.writer &&
+      this.state.adminRevision === before.admin &&
+      this.state.deviceEpoch === state.deviceEpoch &&
+      (previous ||
+        state.tasks.length ||
+        state.tiles.length ||
+        state.objects.length)
+    )
+      this.summary = report(before, this.state, until);
+    this.checkpoint();
+  }
   private autosave?: ReturnType<typeof setInterval>;
   private background?: ReturnType<typeof setInterval>;
   private away?: { from: number; progress?: Progress };
@@ -178,6 +263,7 @@ export class Runtime {
   private hide = () => {
     if (!this.writer || this.disposed || this.switched) return;
     if (!this.away) {
+      this.checkpoint();
       this.away = { from: this.now(), progress: this.progress?.() };
       if (this.state.tasks.length && !this.state.paused)
         this.background = setInterval(() => this.advance(false), 5000);
@@ -189,6 +275,9 @@ export class Runtime {
     if (this.background) clearInterval(this.background);
     this.background = undefined;
     this.advance(true);
+    void this.chain.then(() => {
+      if (!this.away) this.checkpoint();
+    });
     this.flush();
   };
   private advance(returning: boolean) {
@@ -403,6 +492,7 @@ export class Runtime {
         },
       );
       this.state = next;
+      if (!this.away) this.checkpoint();
       this.status = navigator.onLine
         ? 'Salvo neste dispositivo'
         : 'Sem conexão';
@@ -568,6 +658,7 @@ export class Runtime {
     };
   }
   dispose() {
+    if (!this.away) this.checkpoint();
     this.disposed = true;
     window.removeEventListener('pagehide', this.hide);
     window.removeEventListener('pageshow', this.onVisibility);

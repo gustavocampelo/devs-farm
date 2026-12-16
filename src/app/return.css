@@ -1,0 +1,115 @@
+.live .book[data-menu='Enquanto você esteve fora'] {
+  max-width: 460px;
+}
+.live .book[data-menu='Enquanto você esteve fora'] .cap b {
+  font-size: clamp(15px, 4vw, 21px);
+  line-height: 1.12;
+}
+.returnCard,
+.returnEnergy,
+.farmPost > div {
+  display: grid;
+  gap: 6px;
+}
+.returnCard {
+  gap: 12px;
+  color: #613720;
+}
+.farmPost {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, #ffe4a0, #ffca72);
+  border: 2px solid #c88443;
+  box-shadow:
+    inset 0 2px #fff3b5,
+    0 2px #995d34;
+  border-radius: 12px;
+  color: #64371f;
+}
+.live .farmPost .pixel {
+  width: 54px;
+  height: 54px;
+}
+.farmPost strong {
+  font-size: clamp(16px, 3.4vw, 21px);
+  line-height: 1.15;
+}
+.farmPost small {
+  font-variant-numeric: tabular-nums;
+}
+.tally {
+  border-radius: 12px;
+  border: 1px solid #d7a665;
+  background: #fff7df;
+  padding: 3px 13px;
+}
+.tally > div,
+.returnEnergy > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+.tally > div + div {
+  border-top: 1px dashed #dcb581;
+}
+.live .tally .pixel {
+  width: 32px;
+  height: 32px;
+}
+.tally b,
+.returnEnergy b {
+  margin-left: auto;
+  color: #225646;
+}
+.returnEnergy progress {
+  width: 100%;
+  accent-color: #387357;
+  height: 13px;
+}
+.live .returnCard .returnPlay {
+  background: #28674e;
+  color: #fff4cf;
+  box-shadow:
+    inset 0 2px #549069,
+    0 3px #153f35;
+}
+.live .questSection {
+  margin: 18px 0 5px;
+  color: #6d4028;
+  font-size: 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .returnCard .farmPost .pixel {
+    animation: homeArrival 0.3s ease-out both;
+  }
+  @keyframes homeArrival {
+    from {
+      transform: translateY(6px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+}
+
+.returnEnergy progress {
+  appearance: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #d4b07a;
+  border: 1px solid #8c603e;
+}
+.returnEnergy progress::-webkit-progress-bar {
+  background: #d4b07a;
+}
+.returnEnergy progress::-webkit-progress-value {
+  background: linear-gradient(#96c956 24%, #468551 28%);
+}
+.live .book[data-menu='Missões'] .objective + button {
+  margin-left: auto;
+}

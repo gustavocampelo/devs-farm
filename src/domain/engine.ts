@@ -236,6 +236,8 @@ function count(s: State, key: string, now: number, n = 1) {
   const k = `${Math.floor(now / 86400000)}:${key}`;
   s.daily[k] = (s.daily[k] ?? 0) + n;
 }
+export const taskCost = (action: Task['action']) =>
+  ['produce', 'collect'].includes(action) ? 2 : 1;
 export function apply(previous: State, input: Payload, now: number): State {
   const p = payloadSchema.parse(input),
     s = structuredClone(previous);
@@ -256,7 +258,7 @@ export function apply(previous: State, input: Payload, now: number): State {
       action: p.action,
       target: p.target,
       cropId: p.cropId,
-      cost: ['produce', 'collect'].includes(p.action) ? 2 : 1,
+      cost: taskCost(p.action),
       status: 'pending',
       reserved: false,
       dependencies: s.tasks

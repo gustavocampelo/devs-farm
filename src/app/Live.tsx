@@ -1,3 +1,5 @@
+import { ReturnReport, DailyHeader } from './Return';
+import { dailyQuests } from '../domain/absence';
 import { Interior, Stable } from './Rooms';
 import { defaultTack } from '../domain/haven';
 import { trackPresence } from '../services/presence';
@@ -39,6 +41,7 @@ const labels = {
   produce: 'Produzir',
   collect: 'Coletar',
 };
+const recap = 'Enquanto você esteve fora';
 const menus = [
   'Casa',
   'Loja',
@@ -77,7 +80,9 @@ function Field({ r }: { r: Runtime }) {
   useEffect(trackPresence, []);
   const host = useRef<HTMLDivElement>(null),
     [, tick] = useState(0),
-    [menu, setMenu] = useState(r.state.tutorial ? '' : 'Tutorial'),
+    [menu, setMenu] = useState(
+      r.state.tutorial ? (r.summary ? recap : '') : 'Tutorial',
+    ),
     [tool, select] = useState<Controls['tool']>('walk');
   function open(m: string) {
     if (scene.current?.entering && m !== 'Quarto' && m !== 'Celeiro') return;
@@ -537,11 +542,14 @@ function Field({ r }: { r: Runtime }) {
                 id={
                   menu === 'Propriedade'
                     ? (property?.itemId ?? (plot ? 'plot' : 'Casa'))
-                    : menu
+                    : menu === recap
+                      ? 'Fila'
+                      : menu
                 }
               />
               <b>{menu === 'Propriedade' ? selectedName : menu}</b>
-              {menu !== 'Propriedade' &&
+              {menu !== recap &&
+                menu !== 'Propriedade' &&
                 menu !== 'Casa' &&
                 menu !== 'Sair' &&
                 menu !== 'Tutorial' && (
@@ -639,6 +647,11 @@ function Field({ r }: { r: Runtime }) {
             )}
             {menu === 'Fila' && (
               <>
+                {r.summary && (
+                  <button onClick={() => open(recap)}>
+                    Resumo da última ausência
+                  </button>
+                )}
                 {!s.tasks.length && (
                   <div className="empty">
                     <Art id="Fila" />
@@ -699,75 +712,82 @@ function Field({ r }: { r: Runtime }) {
                 }}
               />
             )}
+            {menu === recap && r.summary && (
+              <ReturnReport data={r.summary} open={open} />
+            )}
+            {menu === 'Missões' && (
+              <DailyHeader
+                now={now}
+                claimed={
+                  dailyQuests(now).filter((q) => s.claimed.includes(q.id))
+                    .length
+                }
+              />
+            )}
             {menu === 'Missões' &&
-              [
-                ...['plant', 'water', 'harvest'].map((key, i) => ({
-                  id: 'daily:' + Math.floor(now / 86400000) + ':' + key,
-                  name: 'Hoje · ' + ['Plantar', 'Regar', 'Colher'][i],
-                  counter: Math.floor(now / 86400000) + ':' + key,
-                  target: 5,
-                  coins: 25,
-                  xp: 10,
-                })),
-                ...quests,
-              ].map((q) => {
+              [...dailyQuests(now), ...quests].map((q) => {
                 const n =
                   (q.id.startsWith('daily:') ? s.daily : s.counters)[
                     q.counter
                   ] ?? 0;
                 return (
-                  <article key={q.id}>
-                    <ToolArt
-                      index={
-                        [
-                          'walk',
-                          'plow',
-                          'plant',
-                          'water',
-                          'harvest',
-                          'sell',
-                        ].indexOf(q.counter.split(':').at(-1)!) === 5
-                          ? 4
-                          : [
-                              'walk',
-                              'plow',
-                              'plant',
-                              'water',
-                              'harvest',
-                            ].indexOf(q.counter.split(':').at(-1)!)
-                      }
-                    />
-                    <div className="objective">
-                      <strong>{q.name}</strong>
-                      <small>
-                        {
-                          (
-                            {
-                              plow: 'Arar',
-                              plant: 'Plantar',
-                              harvest: 'Colher',
-                              water: 'Regar',
-                              sell: 'Vender',
-                            } as Record<string, string>
-                          )[q.counter.split(':').at(-1)!]
-                        }{' '}
-                        · {Math.min(n, q.target)}/{q.target}
-                      </small>
-                      <progress value={n} max={q.target} />
-                    </div>
-                    <button
-                      disabled={n < q.target || s.claimed.includes(q.id)}
-                      onClick={() => send({ type: 'claim', id: q.id })}
-                    >
-                      {s.claimed.includes(q.id)
-                        ? 'Recebida'
-                        : (n >= q.target ? 'Receber · ' : '') +
-                          q.coins +
-                          ' moedas + ' +
-                          q.xp +
-                          ' XP'}
-                    </button>
-                  </article>
+                  <div key={q.id}>
+                    {q === quests[0] && (
+                      <h3 className="questSection">Missões permanentes</h3>
+                    )}
+                    <article>
+                      <ToolArt
+                        index={
+                          [
+                            'walk',
+                            'plow',
+                            'plant',
+                            'water',
+                            'harvest',
+                            'sell',
+                          ].indexOf(q.counter.split(':').at(-1)!) === 5
+                            ? 4
+                            : [
+                                'walk',
+                                'plow',
+                                'plant',
+                                'water',
+                                'harvest',
+                              ].indexOf(q.counter.split(':').at(-1)!)
+                        }
+                      />
+                      <div className="objective">
+                        <strong>{q.name}</strong>
+                        <small>
+                          {
+                            (
+                              {
+                                plow: 'Arar',
+                                plant: 'Plantar',
+                                harvest: 'Colher',
+                                water: 'Regar',
+                                sell: 'Vender',
+                              } as Record<string, string>
+                            )[q.counter.split(':').at(-1)!]
+                          }{' '}
+                          · {Math.min(n, q.target)}/{q.target}
+                        </small>
+                        <progress value={n} max={q.target} />
+                      </div>
+                      <button
+                        disabled={n < q.target || s.claimed.includes(q.id)}
+                        onClick={() => send({ type: 'claim', id: q.id })}
+                      >
+                        {s.claimed.includes(q.id)
+                          ? 'Recebida'
+                          : (n >= q.target ? 'Receber · ' : '') +
+                            q.coins +
+                            ' moedas + ' +
+                            q.xp +
+                            ' XP'}
+                      </button>
+                    </article>
+                  </div>
                 );
               })}
             {menu === 'Propriedade' && picked === 'home' && (

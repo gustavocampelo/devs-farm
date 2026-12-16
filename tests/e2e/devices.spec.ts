@@ -143,6 +143,46 @@ test('dois navegadores alternam o controle da fazenda e preservam o tutorial', a
           .evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
     }
+    // Simulate a saved, energy-starved queue with no tab running. Only
+    // the database knows it exists when the second device reconnects.
+    await pc.close();
+    await mobile.close();
+    const past = Date.now() - 90000;
+    await db.exec('reset role');
+    await db.query(
+      "update farm.player_state set state=state||jsonb_build_object('energy',0,'lastClock',$1::bigint,'energyUpdatedAt',$1::bigint)",
+      [past],
+    );
+    for (const payload of [
+      { type: 'manage', action: 'dig', id: 'tile', x: 8, y: 8 },
+      ...['plow', 'plant', 'water'].map((action) => ({
+        type: 'enqueue',
+        id: action,
+        action,
+        target: 'tile',
+        cropId: action === 'plant' ? 'radish' : undefined,
+      })),
+    ])
+      await db.query(
+        'update farm.player_state set state=farm.apply(state,$1::jsonb,$2::bigint,farm.content())',
+        [JSON.stringify(payload), past],
+      );
+    await db.exec('set role authenticated');
+    const reopened = await phone.newPage();
+    await enter(reopened);
+    await expect(
+      reopened.getByRole('dialog', { name: 'Enquanto você esteve fora' }),
+    ).toContainText('3 tarefas concluídas', { timeout: 10000 });
+    await reopened.close();
+    await db.exec('reset role');
+    const saved = await db.query(
+      "select state->'tasks' as queue, state->'tiles'->0->'watered' as watered,state->'inventory'->'seed:radish' as seeds from farm.player_state",
+    );
+    expect(saved.rows[0]).toMatchObject({
+      queue: [],
+      watered: true,
+      seeds: 12,
+    });
   } finally {
     await desktop.close();
     await phone.close();
