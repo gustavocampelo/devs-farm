@@ -17,9 +17,9 @@ export const defaultAppearance = {
   top: 0,
   bottom: 0,
   dress: 0,
-  shoes: 0,
+  shoes: 1,
   hat: 1,
-  accessory: 0,
+  accessory: 1,
   primary: 4,
   secondary: 5,
 };

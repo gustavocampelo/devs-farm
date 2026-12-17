@@ -1,3 +1,4 @@
+import { defaultAppearance } from '../core/game';
 import { useState } from 'react';
 import type { State, Payload } from '../domain/state';
 import { Portrait, Fitting } from './Homestead';
@@ -32,6 +33,7 @@ export function Wardrobe({
     [tone, setTone] = useState<'skin' | 'hairColor' | 'primary' | 'secondary'>(
       'skin',
     );
+  const [motion, preview] = useState(0);
   const [onlyOwned, filter] = useState(false);
   const [before, beforeChange] = useState(s.appearance);
   const [name, rename] = useState(s.name),
@@ -48,7 +50,7 @@ export function Wardrobe({
   return (
     <div className="studio">
       <div className="dressing">
-        <Portrait s={s} turn />
+        <Portrait s={s} turn motion={motion} />
         <div className="names">
           <label>
             Fazendeiro
@@ -79,6 +81,31 @@ export function Wardrobe({
         </div>
       </div>
       <div className="studioControls">
+        <div className="filters" aria-label="Movimento do fazendeiro">
+          {[
+            'Parado',
+            'Andar',
+            'Arar',
+            'Plantar',
+            'Regar',
+            'Colher',
+            '',
+            '',
+            'Pescar',
+            'Cavalgar',
+          ].map(
+            (name, i) =>
+              name && (
+                <button
+                  key={name}
+                  aria-pressed={motion === i}
+                  onClick={() => preview(i)}
+                >
+                  {name}
+                </button>
+              ),
+          )}
+        </div>
         <div className="atelier">
           <strong>Paleta</strong>
           <button
@@ -127,6 +154,17 @@ export function Wardrobe({
         </div>
         <div className="atelier">
           <strong>Guarda-roupa</strong>
+          <button
+            onClick={() =>
+              save({
+                ...defaultAppearance,
+                body: s.appearance.body,
+                skin: s.appearance.skin,
+              })
+            }
+          >
+            Visual clássico
+          </button>
           <button aria-pressed={onlyOwned} onClick={() => filter(!onlyOwned)}>
             {onlyOwned ? '✓ ' : ''}Só minhas peças
           </button>

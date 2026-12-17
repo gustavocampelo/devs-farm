@@ -195,14 +195,14 @@
   image-rendering: pixelated;
 }
 .room .stride {
-  animation: roomFrames 440ms steps(6) infinite;
+  animation: roomFrames 490ms steps(12) infinite;
 }
 .room .breathe {
-  animation: roomFrames 1440ms steps(6) infinite;
+  animation: roomFrames 1920ms steps(12) infinite;
 }
 @keyframes roomFrames {
   to {
-    transform: translateX(-384px);
+    transform: translateX(-768px);
   }
 }
 .room .glow {
@@ -393,4 +393,22 @@
       scale: 1;
     }
   }
+}
+
+.live .cottageHall {
+  background: #204748;
+}
+.live .cottageHall:before {
+  display: none;
+}
+.live .room.cottageHall .floorPlan {
+  overflow: hidden;
+}
+.cottageHall .roomBar,
+.cottageHall .roomDock {
+  z-index: 1;
+  position: relative;
+}
+.cottageHall .floorPlan polygon[role='button']:hover {
+  fill: #ffe4a435;
 }

@@ -1,3 +1,5 @@
+import { drawHorse, seatLift } from '../game/horse';
+import { defaultTack } from '../domain/haven';
 import { Art } from './Art';
 import { useEffect, useRef, useState } from 'react';
 import { farmer } from '../game/farmer';
@@ -117,19 +119,57 @@ export function Fitting({ s, id }: { s: State; id: string }) {
     />
   );
 }
-export function Portrait({ s, turn = false }: { s: State; turn?: boolean }) {
+export function Portrait({
+  s,
+  turn = false,
+  motion = 0,
+}: {
+  s: State;
+  turn?: boolean;
+  motion?: number;
+}) {
   const [view, rotate] = useState(0);
+  const riding = motion === 9;
   const direction = [2, 1, 0, 3][view]!;
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = ref.current!.getContext('2d')!,
-      atlas = farmer(s.appearance, true);
+      atlas = farmer(
+        s.appearance,
+        false,
+        false,
+        riding,
+        9,
+        riding ? 0 : motion,
+      );
     let f = 0;
     const draw = () => {
+      if (riding) {
+        const frame = f++ % 12;
+        ctx.clearRect(0, 0, 126, 156);
+        ctx.save();
+        ctx.translate(57, 145);
+        if (direction === 3) ctx.scale(-1, 1);
+        drawHorse(ctx, 12 + frame, s.tack ?? defaultTack);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(
+          atlas,
+          ((direction === 0 ? 0 : 1) * 12 + frame) * 64,
+          0,
+          64,
+          96,
+          -25,
+          -105 - seatLift(frame + 12),
+          50,
+          75,
+        );
+        ctx.restore();
+        return;
+      }
       ctx.clearRect(0, 0, 64, 96);
       ctx.drawImage(
         atlas,
-        (direction * 6 + (f++ % 6)) * 64,
+        (direction * 12 + (f++ % 12)) * 64,
         0,
         64,
         96,
@@ -140,24 +180,44 @@ export function Portrait({ s, turn = false }: { s: State; turn?: boolean }) {
       );
     };
     draw();
-    const h = setInterval(draw, 220);
+    if (!motion && matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
+    const h = setInterval(
+      draw,
+      motion === 1 ? 54 : riding ? 76 : motion ? 110 : 165,
+    );
     return () => clearInterval(h);
-  }, [s.appearance, direction]);
+  }, [s.appearance, direction, motion, riding, s.tack]);
   return (
     <aside className="portrait">
-      <canvas width="64" height="96" ref={ref} />
+      <canvas
+        width={riding ? 126 : 64}
+        height={riding ? 156 : 96}
+        ref={ref}
+        data-motion={motion}
+      />
       {turn ? (
         <div className="turntable">
           <button
             aria-label="Girar para a esquerda"
-            onClick={() => rotate((view + 3) % 4)}
+            onClick={() =>
+              rotate(riding ? (view === 3 ? 1 : 3) : (view + 3) % 4)
+            }
           >
             ‹
           </button>
-          <b>{['Frente', 'Direita', 'Costas', 'Esquerda'][view]}</b>
+          <b>
+            {riding
+              ? view === 3
+                ? 'Esquerda'
+                : 'Direita'
+              : ['Frente', 'Direita', 'Costas', 'Esquerda'][view]}
+          </b>
           <button
             aria-label="Girar para a direita"
-            onClick={() => rotate((view + 1) % 4)}
+            onClick={() =>
+              rotate(riding ? (view === 3 ? 1 : 3) : (view + 1) % 4)
+            }
           >
             ›
           </button>
@@ -324,6 +384,82 @@ export function Album({ s }: { s: State }) {
     </>
   );
 }
+
+function Fishing({ s }: { s: State }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const total = Object.values(s.fish).reduce((n, k) => n + k, 0);
+  const prev = useRef(total);
+  useEffect(() => {
+    const ctx = ref.current!.getContext('2d')!;
+    const caught = total > prev.current;
+    prev.current = total;
+    const strip = farmer(s.appearance, false, false, false, 9, 8);
+    const start = performance.now();
+    let timer = 0;
+    function paint() {
+      const ms = performance.now() - start;
+      const t = caught ? Math.min(ms / 2000, 1) : 0;
+      const f = Math.round(t * 11);
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#86bcb1';
+      ctx.fillRect(0, 0, 174, 96);
+      ctx.fillStyle = '#408b94';
+      ctx.fillRect(0, 37, 174, 59);
+      ctx.fillStyle = '#386e58';
+      ctx.fillRect(0, 69, 62, 27);
+      ctx.fillStyle = '#92bb55';
+      ctx.fillRect(0, 68, 62, 8);
+      for (let i = 0; i < 16; i++) {
+        ctx.fillStyle = i % 2 ? '#87d9c8' : '#6ab3ad';
+        ctx.fillRect(
+          63 + ((i * 37 + Math.floor(ms / 120)) % 107),
+          42 + ((i * 11) % 49),
+          9,
+          2,
+        );
+      }
+      const cast = Math.sin(Math.PI * t);
+      const x = Math.round(76 + 65 * cast),
+        y = Math.round(
+          76 - 46 * Math.max(0, Math.sin((t - 0.66) * Math.PI * 3)),
+        );
+      ctx.drawImage(strip, 768 + f * 64, 0, 64, 96, 1, -7, 64, 96);
+      ctx.beginPath();
+      ctx.moveTo(58, 16 + 9 * (1 - Math.cos((f * Math.PI) / 6)));
+      ctx.quadraticCurveTo(x, 22, x, y);
+      ctx.strokeStyle = '#fff5cc';
+      ctx.stroke();
+      ctx.fillStyle = '#f2522d';
+      ctx.fillRect(x - 2, y - 3, 5, 7);
+      if (t > 0.67 && t < 1) {
+        ctx.fillStyle = '#23445c';
+        ctx.fillRect(x - 7, y + 3, 14, 8);
+        ctx.fillRect(x + 7, y + 1, 4, 11);
+        ctx.fillStyle = '#79dbdf';
+        ctx.fillRect(x - 6, y + 4, 11, 5);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x - 5, y + 5, 2, 2);
+      }
+      if (caught && t < 1) timer = window.setTimeout(paint, 60);
+    }
+    paint();
+    return () => clearTimeout(timer);
+  }, [total]);
+  return (
+    <canvas
+      ref={ref}
+      width={174}
+      height={96}
+      aria-label="Pesca no lago"
+      style={{
+        imageRendering: 'pixelated',
+        width: '100%',
+        maxWidth: 210,
+        borderRadius: 8,
+      }}
+    />
+  );
+}
 export function Actions({
   s,
   o,
@@ -358,6 +494,7 @@ export function Actions({
       )}
       {o.itemId === 'lake' && (
         <>
+          <Fishing s={s} />
           <button onClick={() => act('fish')}>
             Pescar · {(o.stock ?? 5) + (o.due && o.due <= now ? 10 : 0)} peixes
           </button>

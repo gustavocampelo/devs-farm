@@ -41,7 +41,7 @@ export default defineConfig(({ command, mode }) => {
           dontCacheBustURLsMatching: /-[a-zA-Z0-9_]{8}[.](js|css)$/,
           globPatterns: [
             '**/*.{js,css,html,webmanifest}',
-            'valley/*.{gif,png}',
+            'valley/*.{gif,png,webp}',
             'assets/{font.xml,font.png,barn.png,fence.png,pet-*.png,icon-*.png}',
           ],
           maximumFileSizeToCacheInBytes: 5000000,

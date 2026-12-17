@@ -1,15 +1,22 @@
 import type { Appearance } from '../core/types';
 import { ramps } from '../data/palette';
+
+export const poses = 12;
+export const poseIndex = (row: number, dir: number, frame: number) =>
+  row * 4 * poses + dir * poses + (frame % poses);
 /** One 64 × 96 cell per pose. Draw only the equipped costume. */
 export function farmer(
   a: Appearance,
   idleOnly = false,
   thumbnail = false,
   riding = false,
+  rows = 9,
+  onlyRow?: number,
 ) {
   const canvas = document.createElement('canvas');
-  canvas.width = 64 * (thumbnail ? 1 : 24);
-  canvas.height = 96 * (idleOnly ? 1 : 8);
+  const count = thumbnail ? 1 : idleOnly ? 6 : poses;
+  canvas.width = 64 * (thumbnail ? 1 : count * 4);
+  canvas.height = 96 * (idleOnly || onlyRow !== undefined ? 1 : rows);
   const ctx = canvas.getContext('2d')!;
   const ink = '#372637',
     skin = ramps[a.skin + 12]!,
@@ -17,18 +24,32 @@ export function farmer(
     shirt = ramps[a.primary]!,
     trim = ramps[a.secondary]!,
     boots = ramps[2]!;
-  for (let row = 0; row < (idleOnly ? 1 : 8); row++)
+  for (
+    let row = onlyRow ?? 0;
+    row < (onlyRow !== undefined ? onlyRow + 1 : idleOnly ? 1 : rows);
+    row++
+  )
     for (let dir = thumbnail ? 2 : 0; dir < (thumbnail ? 3 : 4); dir++)
-      for (let f = 0; f < (thumbnail ? 1 : 6); f++) {
-        const wave = [0, 2, 3, 0, -2, -3][f]!,
-          step = row === 1 ? wave : 0,
-          lean = row > 1 ? [0, 2, 6, 8, 4, 2][f]! : 0,
-          side = dir !== 2,
+      for (let f = 0; f < count; f++) {
+        const phase = (f / count) * Math.PI * 2;
+        const wave = Math.sin(phase);
+        const reach = (1 - Math.cos(phase)) * 0.5;
+        const step = row === 1 ? Math.round(wave * 3) : 0;
+        const side = dir !== 2,
           back = dir === 0;
-        const dy = lean - (row === 1 ? Math.abs(step) : f === 2 ? 1 : 0),
-          dx = side ? Math.floor(lean * 0.7) : 0;
+        const lean = Math.round(
+          reach * ([0, 0, 6, 13, 4, 10, 4, 6, 2][row] ?? 0),
+        );
+        const dy = lean - (row === 1 ? Math.abs(step) : Math.round(wave * 1.2));
+        const dx = side
+          ? Math.min(a.hat === 7 ? 1 : 4, Math.round(lean * 0.46))
+          : 0;
+        const denim = ramps[8]!;
         ctx.save();
-        ctx.translate(thumbnail ? 0 : (dir * 6 + f) * 64, row * 96);
+        ctx.translate(
+          thumbnail ? 0 : (dir * count + f) * 64,
+          onlyRow !== undefined ? 0 : row * 96,
+        );
         ctx.beginPath();
         ctx.rect(0, 0, 64, 96);
         ctx.clip();
@@ -58,14 +79,16 @@ export function farmer(
           for (let j = 0; j <= n; j++)
             rect(x + ((u - x) * j) / n, y + ((v - y) * j) / n, w, w, c);
         }
-        if (!riding) oval(32, 89, 22, 5, '#38452b44');
+        if (!riding) oval(32, 89, 19, 5, '#38452b44');
         for (const sign of [-1, 1]) {
           if (riding && sign < 0) continue;
-          const x = riding ? 34 : 32 + sign * (side ? 6 + step * 2 : 8),
+          const x = riding ? 34 : 32 + sign * (side ? 5 + step * 3 : 7),
             y = riding
               ? 85
               : 83 +
-                Math.min(0, step * sign * 2) +
+                (row === 1
+                  ? -Math.round(Math.max(0, Math.cos(phase) * sign) * 7)
+                  : 0) +
                 (side ? sign * (back ? 2 : -2) : 0);
           stroke(riding ? 32 : 27 + sign * 6, 65, x - 5, y - 6, 11, ink);
           stroke(
@@ -74,11 +97,23 @@ export function farmer(
             x - 4,
             y - 6,
             9,
-            a.bottom === 1 || a.bottom === 6 ? skin[2] : shirt[1],
+            a.bottom === 1 || a.bottom === 6
+              ? skin[2]
+              : a.bottom === 7
+                ? boots[1]
+                : denim[1],
           );
+          if (!a.dress && ![1, 2, 3, 6].includes(a.bottom)) {
+            stroke(29 + sign * 6, 66, x - 3, y - 6, 3, denim[2]);
+            rect(x - 4, y - 8, 9, 3, a.bottom === 5 ? denim[3] : denim[0]);
+            rect(x - 3, y - 8, 4, 1, denim[3]);
+          }
+          if (a.bottom === 1) rect(x - 5, 70, 11, 5, denim[1]);
           if (a.bottom === 7) rect(x - 4, 72, 8, 4, boots[2]);
           if (a.bottom === 4) rect(x - 6, y - 10, 13, 8, trim[1]);
-          const shoe = [boots, trim, ramps[0], shirt, skin, ramps[3]][a.shoes]!;
+          const shoe = [boots, ramps[7], ramps[0], shirt, skin, ramps[3]][
+            a.shoes
+          ]!;
           oval(x + 1, y + 2, 7, 5, ink);
           rect(x - 6, y - 5, 12, 9, ink);
           rect(x - 4, y - 4, 8, 7, shoe[1]);
@@ -86,7 +121,21 @@ export function farmer(
           rect(x, y, 5, 2, shoe[3]);
           rect(x - 5, y - 5, 10, 2, shoe[2]);
           rect(x - 5, y + 5, 13, 2, ink);
-          if (a.shoes === 1) rect(x - 5, y + 4, 13, 2, '#ffefcf');
+          if (a.shoes === 1) {
+            rect(x - 5, y + 4, 13, 2, '#fff6ee');
+            rect(x - 2, y, 6, 2, '#fcdbff');
+            rect(x - 5, y - 5, 10, 2, '#b387dc');
+            rect(x + 4, y + 2, 3, 2, '#ffeafa');
+          }
+          if (a.shoes === 3) {
+            rect(x - 5, y - 10, 11, 8, shirt[0]);
+            rect(x - 4, y - 10, 9, 6, shirt[2]);
+            rect(x - 3, y - 9, 2, 5, shirt[3]);
+          }
+          if (a.shoes === 4)
+            for (let n = 0; n < 3; n++)
+              rect(x - 2 + n * 3, y + 1, 2, 2, skin[3]);
+          if (a.shoes === 5) rect(x + 2, y - 4, 3, 3, '#efb64d');
           if (a.shoes > 1)
             rect(
               x - 5,
@@ -99,6 +148,10 @@ export function farmer(
             );
         }
         ctx.translate(dx, dy);
+        // The torso folds at the hips while the feet stay planted.
+        ctx.translate(32, 65);
+        ctx.scale(1, 1 - lean * 0.011);
+        ctx.translate(-32, -65);
         if (a.hair === 3) {
           oval(14 + step, 34, 8, 15, ink);
           oval(14 + step, 34, 7, 13, hair[1]);
@@ -106,12 +159,13 @@ export function farmer(
         }
         const outfit = a.dress ? trim : shirt;
         for (const sign of [-1, 1]) {
-          if (side && sign === -1) continue;
+          if ((side || riding || [3, 5, 8].includes(row)) && sign === -1)
+            continue;
           const x =
               32 +
               sign * (side ? 12 : 15 + 2 * a.body) -
               (side ? 2 * step * sign : 0),
-            y = 59 + step * sign - lean;
+            y = 59 + step * sign - lean - (riding ? 10 : 0);
           stroke(x - 4, 49, x - 4, y, 9, ink);
           stroke(x - 3, 50, x - 3, y, 7, skin[2]);
           oval(x, y + 7, 5, 5, ink);
@@ -121,7 +175,9 @@ export function farmer(
           rect(x - 4, 49, 7, 5, outfit[2]);
           rect(x - 4, 55, 8, 2, outfit[3]);
         }
-        oval(32, 57, 15, 16, ink);
+        rect(18, 49, 28, 18, ink);
+        rect(20, 49, 24, 17, outfit[1]);
+        oval(32, 57, 14, 15, ink);
         oval(32, 56, 13, 14, outfit[1]);
         oval(30, 55, 11, 12, outfit[2]);
         if (!a.dress && (a.top === 1 || a.top === 2))
@@ -141,7 +197,20 @@ export function farmer(
           rect(21, 64, 22, 4, boots[1]);
           rect(29, 64, 6, 4, '#ffca60');
         }
-        if (!a.dress && [0, 5].includes(a.top)) {
+        if (!a.dress && a.top === 0) {
+          rect(21, 48, 22, 16, shirt[1]);
+          rect(23, 48, 17, 16, shirt[2]);
+          rect(25, 50, 2, 10, shirt[3]);
+          for (const x of [20, 39]) {
+            rect(x, 47, 5, 18, '#652f25');
+            rect(x + 1, 47, 3, 17, '#bc6032');
+            rect(x + 1, 50, 1, 10, '#f19456');
+            rect(x + 1, 59, 3, 2, '#ffd480');
+          }
+          rect(28, 60, 8, 2, shirt[1]);
+          rect(30, 49, 4, 3, trim[3]);
+        }
+        if (!a.dress && a.top === 5) {
           const bib = ramps[8]!;
           rect(20, 56, 24, 10, bib[0]);
           rect(21, 57, 21, 8, bib[1]);
@@ -179,6 +248,42 @@ export function farmer(
             for (const x of [12, 43])
               rect(x, 49, 9, 13, a.top === 7 ? skin[2] : shirt[2]);
         }
+        // Edge stitches, cuffs and fasteners follow the same torso pivot.
+        if (!a.dress && a.top !== 0) {
+          for (const x of [21, 41]) {
+            rect(x, 49, 1, 15, outfit[0]);
+            rect(x + 1, 50, 1, 10, outfit[3]);
+            for (let n = 0; n < 4; n++)
+              rect(x + 1, 52 + n * 3, 1, 1, outfit[1]);
+          }
+          if (a.top === 2)
+            for (let i = 0; i < 3; i++)
+              for (let j = 0; j < 3; j++)
+                rect(24 + i * 7, 51 + j * 5, 2, 2, trim[1]);
+          if (a.top === 6 || a.top === 9) {
+            for (const sign of [-1, 1]) {
+              stroke(31, 56, 31 + sign * 8, 48, 2, trim[0]);
+              stroke(31, 55, 31 + sign * 7, 48, 1, trim[3]);
+            }
+            for (let y = 56; y < 64; y += 4) {
+              rect(31, y, 3, 3, ink);
+              rect(31, y, 2, 2, '#ffe099');
+            }
+          }
+          if (a.top === 3) {
+            stroke(29, 58, 34, 52, 1, '#315335');
+            rect(29, 55, 2, 1, '#daf889');
+          }
+          if (a.top === 4)
+            for (let j = 0; j < 8; j++)
+              rect(
+                31 + 7 * Math.cos((j * Math.PI) / 4),
+                53 + 7 * Math.sin((j * Math.PI) / 4),
+                2,
+                2,
+                '#ffcf4a',
+              );
+        }
         if (a.dress) {
           rect(21, 58, 22, 3, shirt[1]);
           const lace = [
@@ -196,7 +301,27 @@ export function farmer(
             if (a.dress % 2 === 0) rect(x + 1, 61, 1, 9, shirt[1]);
           }
           rect(17, 70, 30, 2, lace);
-          rect(32, 55, 6, 5, lace);
+          for (let j = 0; j < 4; j++) {
+            const x = 22 + j * 6;
+            stroke(x, 61, x + step - 2, 69, 1, trim[1]);
+            rect(x, 68, 2, 1, trim[3]);
+          }
+          for (const sign of [-1, 1]) {
+            stroke(31, 58, 31 + sign * 6, 55, 3, lace);
+            stroke(31, 58, 31 + sign * 5, 61, 2, lace);
+          }
+          rect(31, 57, 3, 3, shirt[0]);
+          rect(31, 57, 2, 2, shirt[3]);
+          if (a.dress === 1 || a.dress === 6)
+            for (let x = 17; x < 48; x += 4) rect(x, 71, 2, 2, lace);
+          if (a.dress === 2 || a.dress === 4)
+            for (let x = 21; x <= 42; x += 7) {
+              oval(x, 65, 2, 2, lace);
+              rect(x, 65, 1, 1, shirt[1]);
+            }
+          if (a.dress === 3 || a.dress === 5)
+            for (let x = 18; x < 45; x += 3)
+              rect(x, 68 + Math.round(wave * Math.cos(x)), 3, 2, lace);
         }
         if (a.bottom === 3 && !a.dress) {
           rect(15, 68, 34, 9, shirt[0]);
@@ -208,15 +333,32 @@ export function farmer(
           rect(23, 49, 18, 19, back ? boots[2] : trim[3]);
           rect(26, 58, 12, 7, back ? boots[1] : trim[2]);
           rect(28, 58, 7, 2, '#ffe4a8');
+          for (const x of [24, 38])
+            for (let y = 51; y < 66; y += 3)
+              rect(x, y, 1, 2, back ? boots[0] : trim[1]);
+          rect(30, 59, 4, 4, back ? boots[0] : trim[0]);
+          rect(31, 60, 2, 2, '#ffdb77');
         }
-        if (side) {
-          const x = 18 + step * 2;
+        if (side && !riding && ![3, 5, 8].includes(row)) {
+          const x = 18 + step * 3;
           stroke(15, 50, x - 4, 60, 10, ink);
           stroke(16, 50, x - 3, 60, 8, outfit[1]);
           rect(17, 51, 6, 5, outfit[3]);
+          rect(17, 56, 7, 2, outfit[0]);
           oval(x, 64, 5, 5, ink);
           oval(x, 64, 4, 4, a.accessory === 4 ? boots[2] : skin[2]);
         }
+        if (!back && !a.dress)
+          for (const x of [21, 41]) {
+            rect(x, 57, 2, 1, trim[3]);
+            rect(x, 62, 2, 1, trim[3]);
+          }
+        ctx.save();
+        const tilt =
+          row === 1 ? wave * 0.035 : row > 1 ? 0.11 * reach : wave * 0.016;
+        ctx.translate(32, 46);
+        ctx.rotate(tilt);
+        ctx.translate(-32, -46);
         oval(32, 46, 13, 4, ink);
         oval(32, 46, 12, 3, '#d74530');
         rect(21, 44, 19, 2, '#ff9053');
@@ -227,6 +369,9 @@ export function farmer(
         }
         if (a.accessory === 3 && !back)
           for (const x of [17, 44]) rect(x, 48, 4, 13, boots[1]);
+        ctx.translate(32, 46);
+        ctx.scale(0.91, 0.91);
+        ctx.translate(-32, -46);
         // Three-quarter face with stepped jaw, shaded temples and catchlights.
         oval(32, 30, 18, 17, ink);
         oval(32, 31, 16, 15, skin[1]);
@@ -235,21 +380,22 @@ export function farmer(
         if (!back) {
           const shift = side ? 5 : 0;
           for (const x of side ? [29, 44] : [24, 40]) {
-            rect(x - 3, 28, 6, 2, hair[0]);
-            if (f === 5 && row === 0) rect(x - 2, 35, 5, 2, ink);
+            rect(x - 3, 27, 6, 1, hair[0]);
+            if (f === count - 1 && row === 0 && !thumbnail)
+              rect(x - 2, 35, 5, 2, ink);
             else {
-              rect(x - 3, 32, 6, 6, skin[1]);
-              rect(x - 2, 30, 5, 8, ink);
+              rect(x - 4, 31, 9, 6, a.accessory === 1 ? '#fae2b8' : skin[2]);
+              rect(x - 1, 31, 4, 6, ink);
               rect(x - 1, 35, 3, 2, '#785042');
               rect(x - 1, 31, 2, 2, '#fffadc');
             }
             rect(x - 3, 38, 6, 2, a.skin < 5 ? '#ed9071' : '#ad6047');
             rect(x - 4, 38, 2, 1, skin[1]);
             if (a.accessory === 1) {
-              rect(x - 6, 30, 12, 2, ink);
-              rect(x - 5, 38, 10, 1, ink);
-              rect(x - 6, 31, 2, 7, ink);
-              rect(x + 4, 31, 2, 7, ink);
+              rect(x - 6, 29, 13, 2, ink);
+              rect(x - 6, 30, 2, 9, ink);
+              rect(x + 5, 30, 2, 9, ink);
+              rect(x - 5, 38, 11, 2, ink);
               rect(x - 4, 32, 2, 2, '#fffce0');
               rect(29 + shift, 32, 5, 2, ink);
             }
@@ -301,9 +447,12 @@ export function farmer(
           for (const x of side ? [14, 18] : [14, 50]) {
             const length =
               [1, 10, 8, 4, 1, 3, 2, 0, 1, 2, 5, 8, 2, 9][a.hair] ?? 1;
-            if ((a.hair === 2 || a.hair === 3) && x === 49) continue;
+            if ((a.hair === 2 || a.hair === 3) && x === 50) continue;
             for (let i = 0; i <= length; i++) {
-              const x0 = x + (a.hair === 10 ? Math.round(3 * Math.sin(i)) : 0);
+              const x0 =
+                x +
+                Math.round(wave * i * 0.21) +
+                (a.hair === 10 ? Math.round(3 * Math.sin(i)) : 0);
               oval(x0 + (i % 2), 29 + 3 * i, 4, 5, hair[0]);
               oval(x0, 28 + 3 * i, 3, 4, hair[1]);
               rect(x0 - 2, 26 + 3 * i, 2, 2, hair[2]);
@@ -369,11 +518,21 @@ export function farmer(
           rect(15, 16, 30, 3, straw ? '#ec4c32' : cloth[1]);
           if (kind === 5)
             for (let x = 15; x < 49; x += 4) rect(x, 16, 2, 6, cloth[3]);
+          if (kind !== 1 && kind !== 6)
+            for (let x = 18; x < 48; x += 4) rect(x, 18, 2, 1, cloth[3]);
+          if (kind === 2) {
+            stroke(31, 7, 31, 15, 1, cloth[0]);
+            oval(31, 6, 2, 1, cloth[0]);
+          }
+          if (kind === 8) {
+            rect(17, 6, 30, 2, ink);
+            rect(18, 5, 28, 1, cloth[3]);
+          }
           if (kind === 3) rect(31, 15, 5, 5, '#ffd474');
           if (straw && !back) {
             stroke(16, 15, 12, 10, 3, '#447149');
             stroke(18, 14, 23, 9, 2, '#749641');
-            for (const x of kind === 6 ? [17, 26, 35, 44] : [17]) {
+            for (const x of kind === 6 ? [17, 26, 35, 44] : [45]) {
               for (const [u, v] of [
                 [0, -3],
                 [0, 3],
@@ -381,15 +540,22 @@ export function farmer(
                 [3, 0],
               ] as const)
                 oval(x + u, 17 + v, 2, 2, '#fff8d6');
-              oval(x, 17, 2, 2, '#ffad29');
+              oval(x, 17, 3, 3, '#bc6a29');
+              oval(x, 16, 2, 2, '#ffce45');
+              rect(x - 1, 15, 2, 1, '#fffba3');
             }
           }
         }
+        ctx.restore();
         if (riding && row === 0) {
+          const sway = Math.round(wave * 2);
+          stroke(44, 55 + sway, 62, 62 + sway, 2, '#532b23');
+          stroke(45, 56 + sway, 62, 63 + sway, 1, '#de9e64');
           stroke(31, 65, 40, 72, 11, ink);
           stroke(40, 72, 34, 81, 10, ink);
-          stroke(31, 65, 40, 72, 8, shirt[1]);
-          stroke(40, 72, 34, 81, 7, shirt[1]);
+          stroke(31, 65, 40, 72, 8, denim[1]);
+          stroke(34, 65, 40, 70, 3, denim[2]);
+          stroke(40, 72, 34, 81, 7, denim[1]);
           stroke(26, 75, 29, 88, 2, '#be874b');
           stroke(41, 77, 41, 88, 2, '#be874b');
           stroke(25, 50, 32, 60, 8, ink);
@@ -400,13 +566,68 @@ export function farmer(
           oval(48, 56, 3, 3, skin[2]);
           rect(27, 89, 16, 2, '#ffc560');
         }
-        if (row > 1) {
+        if (row === 8) {
+          const rod = Math.round(23 + reach * 18);
+          if (onlyRow !== 8) {
+            stroke(57, rod, 62, 80, 1, '#fffbce');
+            oval(61, 79, 2, 3, '#ef4830');
+          }
+          stroke(34, 62, 56, rod, 4, ink);
+          stroke(35, 62, 57, rod, 2, '#d9974d');
+
+          oval(42, 56, 5, 5, ink);
+          oval(42, 56, 3, 3, '#a7d5d5');
+          stroke(20, 53, 31, 61, 8, ink);
+          stroke(21, 54, 32, 61, 6, outfit[2]);
+          stroke(33, 61, 42, 52, 6, ink);
+          stroke(34, 62, 43, 53, 4, skin[2]);
+        } else if (row === 3 || row === 5) {
+          const palm = Math.round(57 + reach * 9),
+            x = 39 + Math.round(reach * 6);
+          stroke(19, 53, 25, palm, 9, ink);
+          stroke(20, 54, 26, palm, 6, outfit[2]);
+          stroke(28, palm, x, palm, 6, ink);
+          stroke(29, palm + 1, x, palm + 1, 4, skin[2]);
+          oval(x, palm + 2, 5, 4, ink);
+          oval(x, palm + 1, 4, 3, a.accessory === 4 ? boots[2] : skin[2]);
+          if (row === 3) {
+            rect(24, 55, 12, 13, ink);
+            rect(25, 56, 10, 11, '#dfa256');
+            rect(25, 57, 10, 3, '#fff0bc');
+            for (let j = 0; j < 3; j++) {
+              const q = (f + j * 2) % 12;
+              if (q > 3 && q < 10)
+                oval(x + 2 + j * 2, palm + 3 + (q - 3) * 1.7, 1, 1, '#f8ce55');
+            }
+          } else {
+            const cy = 54 + Math.round(reach * 15);
+            oval(x, cy, 8, 8, ink);
+            oval(x, cy, 7, 7, '#e45341');
+            oval(x - 2, cy - 2, 4, 3, '#ff9964');
+            stroke(x, cy - 6, x - 5, cy - 12, 4, '#73be47');
+            stroke(x, cy - 6, x + 4, cy - 10, 3, '#4e9329');
+          }
+        } else if (row > 1) {
           if (row === 4) {
+            ctx.save();
+            ctx.translate(-5, 0);
+            ctx.translate(49, 65);
+            ctx.rotate(reach * 0.48);
+            ctx.translate(-49, -65);
             oval(49, 65, 10, 8, ink);
             rect(40, 58, 18, 12, '#459da5');
             rect(41, 59, 4, 10, '#a0e3de');
             stroke(55, 65, 61, 60, 3, '#395469');
-            rect(61, 63, 2, f + 2, '#cdf8ff');
+            oval(47, 57, 8, 4, ink);
+            oval(47, 57, 6, 2, '#b9eeea');
+            rect(40, 67, 18, 3, '#285570');
+            rect(61, 58, 4, 6, ink);
+            ctx.restore();
+            for (let j = 0; j < 4; j++) {
+              const q = (f + 3 * j) % 12;
+              rect(57 + (j % 2) * 2, 64 + q * 2, 2, 3, '#9bf3ff');
+              rect(56 + (j % 2) * 2, 65 + q * 2, 1, 2, '#3989c5');
+            }
           } else if (row === 2) {
             const y = 30 + lean * 5;
             stroke(39, 76, 56, y, 4, ink);

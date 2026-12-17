@@ -143,15 +143,15 @@ export class Seasons {
         .setAlpha((1 - tail / 13) * Math.min(1, u * 9, (1 - u) * 8) * 0.93);
     }
     const n = 8 + s.house,
-      scale = n * 0.085;
+      scale = n * 0.04;
     this.smoke.forEach((g, i) => {
       const u = (t / 4300 + i / 8) % 1;
       g.setVisible(true)
         .setPosition(
-          89 * scale +
+          201 * scale +
             u * (25 + 10 * Math.sin(t / 1300)) +
             Math.sin(10 * u + t / 800) * 5,
-          16 * (n - 1) + 30 - 213 * scale - u * 82,
+          16 * (n - 1) + 30 - 566 * scale - u * 82,
         )
         .setScale(0.48 + u * 0.95)
         .setAlpha((1 - u) * 0.85)

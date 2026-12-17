@@ -69,7 +69,7 @@ export function App() {
         </h1>
         <img
           className="mascot"
-          src={`${import.meta.env.BASE_URL}valley/cottage.png`}
+          src={`${import.meta.env.BASE_URL}valley/hearth.webp`}
           alt="Casa do Vale das Macieiras"
         />
         <p>

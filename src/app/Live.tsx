@@ -1,3 +1,4 @@
+import { defaultAppearance } from '../core/game';
 import { ReturnReport, DailyHeader } from './Return';
 import { dailyQuests } from '../domain/absence';
 import { Interior, Stable } from './Rooms';
@@ -269,6 +270,7 @@ function Field({ r }: { r: Runtime }) {
           );
           if (i >= 0) r.notice = fish[i] + ' · +' + fishValues[i] + ' moedas';
           const o = r.state.objects.find((o) => o.id === p.id);
+          if (o && i >= 0) scene.current?.castLine(o.x, o.y);
           if (o && ['male', 'female', 'feed'].includes(p.action))
             animalCall(o.itemId);
           if (o && p.action === 'shake') {
@@ -612,8 +614,29 @@ function Field({ r }: { r: Runtime }) {
                     open('');
                     return;
                   }
-                  void r
-                    .dispatch({ type: 'tutorial', step: 10 })
+                  // Older cloud templates use the original starter outfit. Only
+                  // equip the new free pieces on a pristine first visit.
+                  const initial = {
+                    ...defaultAppearance,
+                    shoes: 0,
+                    accessory: 0,
+                  };
+                  const fresh =
+                    r.state.revision === 0 &&
+                    Object.entries(initial).every(
+                      ([key, n]) =>
+                        r.state.appearance[key as keyof typeof initial] === n,
+                    );
+                  const ready = fresh
+                    ? r.dispatch({
+                        type: 'avatar',
+                        appearance: { ...defaultAppearance },
+                        name: r.state.name,
+                        farmName: r.state.farmName,
+                      })
+                    : Promise.resolve();
+                  void ready
+                    .then(() => r.dispatch({ type: 'tutorial', step: 10 }))
                     .then(() => {
                       open('');
                       void r.sync();

@@ -27,7 +27,7 @@ import { catalog } from '../content/catalog';
 import { cultures } from '../content/cultures';
 import type { Runtime } from '../sync/runtime';
 import type { Task, State } from '../domain/state';
-import { farmer } from './farmer';
+import { farmer, poseIndex } from './farmer';
 type Point = { x: number; y: number };
 export type Controls = {
   tool: Task['action'] | 'walk' | 'pan';
@@ -51,6 +51,12 @@ export class Valley extends Phaser.Scene {
   dirty = '';
   look = '';
   fx!: AsciiFx;
+  private castUntil = 0;
+  castLine(x: number, y: number) {
+    const lake = iso(x + 1.5, y + 1.5);
+    this.face(lake.x - this.actor.x, lake.y - this.actor.y);
+    this.castUntil = this.time.now + 2000;
+  }
   facing = 2;
   mirror = false;
   stride = 0;
@@ -89,7 +95,7 @@ export class Valley extends Phaser.Scene {
             )[0]
         : undefined;
     const n = 8 + s.house,
-      scale = 0.085 * n,
+      scale = 0.04 * n,
       home = iso((n - 1) / 2, (n - 1) / 2),
       p = barn ? iso(barn.x, barn.y) : home;
     const side = barn?.rotation ? -1 : 1;
@@ -133,10 +139,10 @@ export class Valley extends Phaser.Scene {
             barn: false,
             room,
             front,
-            x: -37 * scale,
-            y: home.y + 30 + 24 * scale,
-            width: 35 * scale,
-            height: 69 * scale,
+            x: -97 * scale,
+            y: home.y + 30 + 122 * scale,
+            width: 85 * scale,
+            height: 188 * scale,
             slope: 0.5,
           };
       this.destination = door;
@@ -189,7 +195,7 @@ export class Valley extends Phaser.Scene {
       rider
         .setY(4)
         .setFlipX(door.x < from.x !== out)
-        .setFrame(24 + (out ? 6 : 0) + (Math.floor(f * 11) % 6));
+        .setFrame(poseIndex(1, out ? 1 : 0, Math.floor(f * 22)));
       const a = out ? 1 : Phaser.Math.Easing.Sine.Out(Math.min(t * 2, 1));
       cam.centerOn(
         Phaser.Math.Linear(initial.x, from.x, a),
@@ -289,12 +295,12 @@ export class Valley extends Phaser.Scene {
       'orchard',
       'pool',
       'rail',
-      'cottage',
       'soil0',
       'soil1',
       'soil2',
     ])
       this.load.image(id, import.meta.env.BASE_URL + 'valley/' + id + '.png');
+    this.load.image('cottage', import.meta.env.BASE_URL + 'valley/hearth.webp');
     this.load.spritesheet(
       'harvest',
       import.meta.env.BASE_URL + 'valley/harvest.png',
@@ -397,9 +403,11 @@ export class Valley extends Phaser.Scene {
         }
         const n = s.house + 8;
         if (
-          Math.abs(pos.x) < n * 10 &&
-          pos.y > 16 * (n - 1) - n * 10 &&
-          pos.y < 16 * (n - 1) + 35
+          this.textures.getPixelAlpha(
+            Math.floor(512 + pos.x / (0.04 * n)),
+            Math.floor(707 + (pos.y - 16 * (n - 1) - 30) / (0.04 * n)),
+            'cottage',
+          )! > 100
         ) {
           this.enter('Quarto');
           return;
@@ -898,12 +906,12 @@ export class Valley extends Phaser.Scene {
     const n = 8 + s.house,
       home = iso((n - 1) / 2, (n - 1) / 2);
     const porch = this.add.graphics().setDepth(0.01);
-    const top = home.y + 30 + 24 * 0.085 * n;
+    const top = home.y + 30 + 213 * 0.04 * n;
     for (let row = 0; row < 6; row++) {
       const a = row / 6,
         cy = top + (16 * (2 * n - 1) - top) * a;
       for (let j = -1; j <= 1; j++) {
-        const x = -32 + j * 12 + (row % 2) * 3;
+        const x = -51 + 19 * a + j * 12 + (row % 2) * 3;
         porch.fillStyle(0x57392b, 0.36).fillEllipse(x, cy + 2, 13, 8);
         porch
           .fillStyle([0xcb9f73, 0xd6b385, 0xd6a473][(row + j + 1) % 3]!)
@@ -916,7 +924,7 @@ export class Valley extends Phaser.Scene {
       this.add
         .image(home.x, home.y + 30, 'cottage')
         .setOrigin(0.5, 0.69)
-        .setScale(0.085 * n),
+        .setScale(0.04 * n),
     );
 
     for (const t of s.tiles) {
@@ -1324,8 +1332,14 @@ export class Valley extends Phaser.Scene {
       }
     }
 
-    const row =
-      this.route.length && !mounted
+    const casting =
+      time < this.castUntil &&
+      !this.route.length &&
+      !this.destination &&
+      t?.status !== 'executing';
+    const row = casting
+      ? 8
+      : this.route.length && !mounted
         ? 1
         : t?.status === 'executing'
           ? 2 +
@@ -1342,11 +1356,22 @@ export class Valley extends Phaser.Scene {
         .setY(mounted ? -27 - seatLift(gait) * horseScale : 4)
         .setFlipX(this.mirror)
         .setFrame(
-          row * 24 +
-            (mounted && this.facing === 2 ? 1 : this.facing) * 6 +
-            (row === 1
-              ? Math.floor((this.stride * 3) / Math.hypot(32, 16)) % 6
-              : Math.floor(time / (row ? 115 : 240)) % 6),
+          poseIndex(
+            row,
+            mounted && this.facing === 2 ? 1 : this.facing,
+            row === 1
+              ? Math.floor(this.stride / 5)
+              : row === 8
+                ? Math.max(
+                    0,
+                    Math.floor(((time - this.castUntil + 2000) * 12) / 2000),
+                  )
+                : row
+                  ? Math.floor((this.elapsed * 24) / actionMs)
+                  : mounted
+                    ? gait % 12
+                    : Math.floor(time / 160),
+          ),
         );
     const wasVisible = this.pet.visible;
     this.pet.setVisible(!!s.pet);

@@ -177,7 +177,8 @@ export function Art({ id }: { id: string }) {
       portraits.set(id, animalSheet(id, undefined, true).toDataURL());
     return <img className="pixel" alt="" src={portraits.get(id)} />;
   }
-  if (id === 'Casa') return image('valley/cottage');
+  if (id === 'Casa')
+    return <img className="pixel" alt="" src={base + 'valley/hearth.webp'} />;
   if (id === 'plot') return image('valley/soil1');
   if (id === 'lake') return image('valley/pool');
   if (tree >= 0)

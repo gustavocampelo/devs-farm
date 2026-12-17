@@ -85,7 +85,7 @@ export function Resident({
 }) {
   const sitting = !!seat;
   const sheet = useMemo(() => {
-    const atlas = farmer(appearance, false, false, sitting);
+    const atlas = farmer(appearance, false, false, sitting, 2);
     const strip = document.createElement('canvas');
     strip.width = atlas.width;
     strip.height = 192;
@@ -114,16 +114,16 @@ export function Resident({
       <g transform={'scale(' + (dx < dy ? -1 : 1) + ' 1)'}>
         <svg
           x="-24"
-          y={sitting ? -72 : -67}
+          y={sitting ? -74 : -70}
           width="48"
           height="72"
           viewBox={'0 ' + (walk.walking ? 96 : 0) + ' 64 96'}
           overflow="hidden"
         >
-          <g transform={'translate(' + -384 * direction + ' 0)'}>
+          <g transform={'translate(' + -768 * direction + ' 0)'}>
             <image
               href={sheet}
-              width="1536"
+              width="3072"
               height="192"
               className={walk.walking ? 'stride' : 'breathe'}
             />

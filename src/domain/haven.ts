@@ -43,14 +43,25 @@ export type Layout = Record<string, [number, number, number]>;
 export function layout(s: State, room: Room): Layout {
   return (
     s.rooms?.[room] ??
-    Object.fromEntries(
-      rooms[room]
-        .slice(0, 6)
-        .map((id, i) => [
-          id,
-          [[0, 4, 2, 2, 5, 0][i]!, [0, 0, 2, 3, 1, 3][i]!, 0],
-        ]),
-    )
+    (room === 'house'
+      ? ({
+          bed: [0, 0, 0],
+          stove: [4, 0, 0],
+          chair: [0, 1, 0],
+          lamp: [0, 2, 0],
+          plant: [0, 3, 0],
+          table: [2, 2, 0],
+          books: [0, 4, 0],
+          stool: [5, 2, 0],
+        } as Layout)
+      : Object.fromEntries(
+          rooms[room]
+            .slice(0, 6)
+            .map((id, i) => [
+              id,
+              [[0, 4, 2, 2, 5, 0][i]!, [0, 0, 2, 3, 1, 3][i]!, 0],
+            ]),
+        ))
   );
 }
 
