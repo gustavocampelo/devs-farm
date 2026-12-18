@@ -270,9 +270,11 @@ function Field({ r }: { r: Runtime }) {
           const i = fish.findIndex(
             (_, j) => (r.state.fish[j] ?? 0) > (prev.fish[j] ?? 0),
           );
-          if (i >= 0) r.notice = fish[i] + ' · +' + fishValues[i] + ' moedas';
+          if (i >= 0 && !panel.current?.querySelector('.pier'))
+            r.notice = fish[i] + ' · +' + fishValues[i] + ' moedas';
           const o = r.state.objects.find((o) => o.id === p.id);
-          if (o && i >= 0) scene.current?.castLine(o.x, o.y);
+          if (o && i >= 0 && scene.current?.trip?.id === o.id)
+            scene.current.trip.species = i;
           if (o && ['male', 'female', 'feed'].includes(p.action))
             animalCall(o.itemId);
           if (o && p.action === 'shake') {
@@ -917,19 +919,29 @@ function Field({ r }: { r: Runtime }) {
                       <Actions
                         animalIndex={menu === 'Propriedade' ? animalIndex : 0}
                         greet={(g) => scene.current?.greet(g)}
+                        trip={scene.current?.trip}
+                        cast={() =>
+                          scene.current?.fish(o.id, () =>
+                            send({ type: 'manage', action: 'fish', id: o.id }),
+                          )
+                        }
                         s={s}
                         now={now}
                         o={o}
                         send={send}
                       />
                       <button
-                        disabled={!!o.readyAt}
+                        disabled={
+                          !!o.readyAt || scene.current?.trip?.id === o.id
+                        }
                         onClick={() => equip(o.itemId, o.id)}
                       >
                         Mover
                       </button>
                       <button
-                        disabled={!!o.readyAt}
+                        disabled={
+                          !!o.readyAt || scene.current?.trip?.id === o.id
+                        }
                         onClick={() =>
                           send({
                             type: 'place',
@@ -944,6 +956,7 @@ function Field({ r }: { r: Runtime }) {
                         Girar · {o.rotation ? 'B' : 'A'}
                       </button>
                       <button
+                        disabled={scene.current?.trip?.id === o.id}
                         onClick={() =>
                           void r
                             .dispatch({ type: 'store', id: o.id })

@@ -1,3 +1,4 @@
+import { interactionFor, type Gesture } from '../game/gestures';
 import { BarnScene, StallButtons, Care, useBarn } from './Barn';
 import { Piece, SpritePiece } from './Piece';
 import { design } from '../content/furnishings';
@@ -207,7 +208,7 @@ function Floor({
   appearance,
   lit,
   watered,
-  sitting,
+  pose,
   items,
   barn,
   yard,
@@ -219,8 +220,8 @@ function Floor({
   walk: Walk;
   appearance: Appearance;
   lit: boolean;
-  watered: boolean;
-  sitting: boolean;
+  watered: string[];
+  pose: Gesture;
   items: Layout;
   barn: boolean;
   yard: ReturnType<typeof useBarn>;
@@ -228,6 +229,23 @@ function Floor({
   edit: boolean;
   choose: (x: number, y: number, id: string) => void;
 }) {
+  const sitting = pose === 'sit' || pose === 'sleep';
+  const closeUp = !edit && pose !== 'idle' && !!items[selected];
+  const [fx, fy] = floorPoint(walk.here.x, walk.here.y, barn);
+  const target = items[selected];
+  const [tx, ty] = target ? floorPoint(target[0], target[1], barn) : [fx, fy];
+  const focusX = sitting ? tx! : (fx! + tx!) / 2,
+    focusY = sitting ? ty! : (fy! + ty!) / 2;
+  const zoom = pose === 'cook' || pose === 'taste' ? 1.85 : 1.62;
+  const camera = closeUp
+    ? 'translate(' +
+      (241 - Math.max(163, Math.min(319, focusX)) * zoom) +
+      'px,' +
+      (111 - Math.min(199, focusY - 26) * zoom) +
+      'px) scale(' +
+      zoom +
+      ')'
+    : 'translate(0px,0px) scale(1)';
   const pos = (x: number, y: number) => floorPoint(x, y, barn).join(',');
   const free = (x: number, y: number) =>
     !(walk.here.x === x && walk.here.y === y) &&
@@ -256,203 +274,229 @@ function Floor({
           <stop offset="1" stopColor="#ffdb77" stopOpacity="0" />
         </radialGradient>
       </defs>
-      {!barn ? (
-        <g pointerEvents="none">
-          <image
-            href={import.meta.env.BASE_URL + 'valley/parlor.webp'}
-            x="-16"
-            y="-148"
-            width="516"
-            height="516"
-          />
-          <ellipse
-            className="glow"
-            cx="364"
-            cy="137"
-            rx="52"
-            ry="49"
-            fill="url(#light)"
-            opacity=".5"
-          />
-          <g transform="translate(251 237)">
-            <SpritePiece base index={3} size={213} />
+      <g className="roomCamera" style={{ transform: camera }}>
+        {!barn ? (
+          <g pointerEvents="none">
+            <image
+              href={import.meta.env.BASE_URL + 'valley/parlor.webp'}
+              x="-16"
+              y="-148"
+              width="516"
+              height="516"
+            />
+            <ellipse
+              className="glow"
+              cx="364"
+              cy="137"
+              rx="52"
+              ry="49"
+              fill="url(#light)"
+              opacity=".5"
+            />
+            <g transform="translate(251 237)">
+              <SpritePiece base index={3} size={213} />
+            </g>
           </g>
-        </g>
-      ) : (
-        <BarnScene yard={yard} edit={edit} lit={lit} />
-      )}
-      {Array.from({ length: 30 }, (_, i) => {
-        const x = i % 6,
-          y = Math.floor(i / 6),
-          id =
-            Object.keys(items).find(
-              (k) => items[k]![0] === x && items[k]![1] === y,
-            ) ?? '';
-        const active = id && selected === id;
-        return (
-          <polygon
-            key={i}
-            points={tile(x, y)}
-            data-cell={x + ',' + y}
-            data-turn={items[id]?.[2]}
-            fill={active ? '#ffe79188' : 'transparent'}
-            stroke={active ? '#fff8cb' : edit ? '#ffe6ac' : 'transparent'}
-            strokeWidth={active ? 4 : 1.5}
-            role="button"
-            aria-label={
-              id ? roomLabel(id, barn) : 'Espaço ' + (x + 1) + ' ' + (y + 1)
-            }
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                choose(x, y, id);
+        ) : (
+          <BarnScene yard={yard} edit={edit} lit={lit} />
+        )}
+        {Array.from({ length: 30 }, (_, i) => {
+          const x = i % 6,
+            y = Math.floor(i / 6),
+            id =
+              Object.keys(items).find(
+                (k) => items[k]![0] === x && items[k]![1] === y,
+              ) ?? '';
+          const active = id && selected === id && !closeUp;
+          return (
+            <polygon
+              key={i}
+              points={tile(x, y)}
+              data-cell={x + ',' + y}
+              data-turn={items[id]?.[2]}
+              fill={active ? '#ffe79188' : 'transparent'}
+              stroke={active ? '#fff8cb' : edit ? '#ffe6ac' : 'transparent'}
+              strokeWidth={active ? 4 : 1.5}
+              role="button"
+              aria-label={
+                id ? roomLabel(id, barn) : 'Espaço ' + (x + 1) + ' ' + (y + 1)
               }
-            }}
-            onClick={() => choose(x, y, id)}
-          />
-        );
-      })}
-      <g pointerEvents="none">
-        {walk.path.map(({ x, y }, i) => (
-          <g key={x + ',' + y} transform={'translate(' + pos(x, y) + ')'}>
-            {i === walk.path.length - 1 ? (
-              <path
-                d="M-30 0L0 -15L30 0L0 15Z"
-                fill="#fff2bd66"
-                stroke="#fff6bf"
-                strokeWidth="2.5"
-              />
-            ) : (
-              <ellipse rx="4" ry="2.7" fill="#fff8c7" stroke="#96533c" />
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  choose(x, y, id);
+                }
+              }}
+              onClick={() => choose(x, y, id)}
+            />
+          );
+        })}
+        <g pointerEvents="none">
+          {walk.path.map(({ x, y }, i) => (
+            <g key={x + ',' + y} transform={'translate(' + pos(x, y) + ')'}>
+              {i === walk.path.length - 1 ? (
+                <path
+                  d="M-30 0L0 -15L30 0L0 15Z"
+                  fill="#fff2bd66"
+                  stroke="#fff6bf"
+                  strokeWidth="2.5"
+                />
+              ) : (
+                <ellipse rx="4" ry="2.7" fill="#fff8c7" stroke="#96533c" />
+              )}
+            </g>
+          ))}
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <circle
+              key={i}
+              className="dust"
+              style={{ animationDelay: -i * 0.7 + 's' }}
+              cx={106 + i * 39}
+              cy={117 + ((i * 57) % 102)}
+              r={i % 2 ? 1.4 : 1}
+              fill="#fffdb7"
+            />
+          ))}
+        </g>
+        {!barn && !edit && (
+          <g pointerEvents="none">
+            {free(5, 1) && (
+              <g transform="translate(449 214)">
+                <SpritePiece base index={15} size={52} />
+              </g>
+            )}
+            {horse && stall && (
+              <g transform={'translate(' + pos(stall[0]! - 0.35, 4) + ')'}>
+                <SpritePiece base index={12} size={94} />
+                <IndoorHorse colors={horse} />
+              </g>
             )}
           </g>
-        ))}
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-          <circle
-            key={i}
-            className="dust"
-            style={{ animationDelay: -i * 0.7 + 's' }}
-            cx={106 + i * 39}
-            cy={117 + ((i * 57) % 102)}
-            r={i % 2 ? 1.4 : 1}
-            fill="#fffdb7"
-          />
-        ))}
-      </g>
-      {!barn && !edit && (
-        <g pointerEvents="none">
-          {free(5, 1) && (
-            <g transform="translate(449 214)">
-              <SpritePiece base index={15} size={52} />
-            </g>
-          )}
-          {horse && stall && (
-            <g transform={'translate(' + pos(stall[0]! - 0.35, 4) + ')'}>
-              <SpritePiece base index={12} size={94} />
-              <IndoorHorse colors={horse} />
-            </g>
-          )}
-        </g>
-      )}
-      {Object.entries({
-        ...items,
-        actor: sitting
-          ? items[selected]!
-          : ([walk.here.x, walk.here.y, 0] as [number, number, number]),
-      })
-        .sort(([, a], [, b]) => a[0] + a[1] - b[0] - b[1])
-        .map(([id, [x, y, d]]) =>
-          id === 'actor' ? (
-            <Resident
-              facing={yard.facing}
-              barn={barn}
-              key="actor"
-              appearance={appearance}
-              walk={walk}
-              seat={sitting ? items[selected] : undefined}
-            />
-          ) : (
-            <g
-              key={id}
-              transform={'translate(' + pos(x, y) + ')'}
-              onClick={() => choose(x, y, id)}
-            >
-              {(id === 'lamp' || Math.floor(design(id) / 4) === 4) && lit && (
-                <circle
-                  cy="-32"
-                  r="67"
-                  fill="url(#light)"
-                  className="glow"
-                  pointerEvents="none"
-                />
-              )}
-              {!barn && id === 'stool' ? (
-                <SpritePiece base index={0} size={104} turn={d} />
-              ) : (
-                <Piece id={id} turn={d} />
-              )}
-              {(id === 'plant' || Math.floor(design(id) / 4) === 5) &&
-                watered && (
-                  <g pointerEvents="none">
-                    {[-1, 0, 1].map((i) => (
-                      <g
-                        key={i}
-                        transform={
-                          'translate(' +
-                          i * 10 +
-                          ' ' +
-                          (-32 + Math.abs(i) * 8) +
-                          ')'
-                        }
-                      >
-                        <path
-                          d="M0 -11Q-7 -1 0 0Q7 -1 0 -11"
-                          className="dew"
-                          fill="#63d7fe"
-                          stroke="#e7fffe"
-                        />
-                        <circle r="4" fill="#ffb784" stroke="#a15332" />
-                        <circle r="1.6" fill="#fff4a9" />
-                      </g>
-                    ))}
+        )}
+        {Object.entries({
+          ...items,
+          actor: sitting
+            ? items[selected]!
+            : ([walk.here.x, walk.here.y, 0] as [number, number, number]),
+        })
+          .sort(([, a], [, b]) => a[0] + a[1] - b[0] - b[1])
+          .map(([id, [x, y, d]]) =>
+            id === 'actor' ? (
+              <Resident
+                facing={yard.facing}
+                barn={barn}
+                key="actor"
+                appearance={appearance}
+                walk={walk}
+                seat={sitting ? items[selected] : undefined}
+                pose={pose}
+                selected={selected}
+              />
+            ) : (
+              <g
+                key={id}
+                transform={'translate(' + pos(x, y) + ')'}
+                onClick={() => choose(x, y, id)}
+              >
+                {(id === 'lamp' || Math.floor(design(id) / 4) === 4) && lit && (
+                  <circle
+                    cy="-32"
+                    r="67"
+                    fill="url(#light)"
+                    className="glow"
+                    pointerEvents="none"
+                  />
+                )}
+                {!barn && id === 'stool' ? (
+                  <SpritePiece base index={0} size={104} turn={d} />
+                ) : (
+                  <Piece id={id} turn={d} />
+                )}
+                {(id === 'plant' || Math.floor(design(id) / 4) === 5) &&
+                  watered.includes(id) && (
+                    <g pointerEvents="none">
+                      {[-1, 0, 1].map((i) => (
+                        <g
+                          key={i}
+                          transform={
+                            'translate(' +
+                            i * 10 +
+                            ' ' +
+                            (-32 + Math.abs(i) * 8) +
+                            ')'
+                          }
+                        >
+                          <path
+                            d="M0 -11Q-7 -1 0 0Q7 -1 0 -11"
+                            className="dew"
+                            fill="#63d7fe"
+                            stroke="#e7fffe"
+                          />
+                          <circle r="4" fill="#ffb784" stroke="#a15332" />
+                          <circle r="1.6" fill="#fff4a9" />
+                        </g>
+                      ))}
+                    </g>
+                  )}
+                {id === 'stove' && (
+                  <g pointerEvents="none" className="steam">
+                    <path
+                      d="M4 -48q-6 -6 1 -12t1 -10"
+                      fill="none"
+                      stroke="#fff9ef"
+                      strokeWidth="3"
+                    />
                   </g>
                 )}
-              {id === 'stove' && (
-                <g pointerEvents="none" className="steam">
+                {selected === id && pose === 'play' && (
+                  <g
+                    className="musicNotes"
+                    pointerEvents="none"
+                    fill="#ffe48b"
+                    stroke="#422936"
+                    strokeWidth=".7"
+                    fontSize="17"
+                  >
+                    <text x="-16" y="-44">
+                      ♫
+                    </text>
+                    <text x="5" y="-50">
+                      ♪
+                    </text>
+                  </g>
+                )}
+                {selected === id && pose === 'work' && (
+                  <g className="musicNotes" pointerEvents="none" fill="#ffdc77">
+                    <path d="M0 -35l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" />
+                  </g>
+                )}
+                {selected === id && !edit && pose === 'idle' && (
                   <path
-                    d="M4 -48q-6 -6 1 -12t1 -10"
-                    fill="none"
-                    stroke="#fff9ef"
-                    strokeWidth="3"
+                    d="M-6 -66L0 -59L6 -66Z"
+                    fill="#ffdc70"
+                    stroke="#793a2a"
+                    strokeWidth="2"
                   />
-                </g>
-              )}
-              {selected === id && !edit && (
-                <path
-                  d="M-6 -66L0 -59L6 -66Z"
-                  fill="#ffdc70"
-                  stroke="#793a2a"
-                  strokeWidth="2"
+                )}
+                {selected === id && edit && (
+                  <path
+                    d="M-6 14L0 20L6 14Z"
+                    fill="#fff7bf"
+                    stroke="#403127"
+                    transform={'rotate(' + (-63 + d * 90) + ')'}
+                  />
+                )}
+                <ellipse
+                  rx="23"
+                  ry={['lamp', 'stove', 'books'].includes(id) ? 31 : 21}
+                  cy={['lamp', 'stove', 'books'].includes(id) ? -25 : -15}
+                  fill="transparent"
                 />
-              )}
-              {selected === id && edit && (
-                <path
-                  d="M-6 14L0 20L6 14Z"
-                  fill="#fff7bf"
-                  stroke="#403127"
-                  transform={'rotate(' + (-63 + d * 90) + ')'}
-                />
-              )}
-              <ellipse
-                rx="23"
-                ry={['lamp', 'stove', 'books'].includes(id) ? 31 : 21}
-                cy={['lamp', 'stove', 'books'].includes(id) ? -25 : -15}
-                fill="transparent"
-              />
-            </g>
-          ),
-        )}
+              </g>
+            ),
+          )}
+      </g>
     </svg>
   );
 }
@@ -468,9 +512,49 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
   const label = (key: string) => roomLabel(key, barn);
   const walk = useRoomWalk(items, !!draft, pick, note);
   const [lit, light] = useState(true);
-  const [seat, sit] = useState(false);
+  const [action, animate] = useState<{
+    key: string;
+    pose: Gesture;
+    after?: () => void;
+  }>();
+  const pose =
+    action && action.key === id && !draft && !walk.walking && items[id]
+      ? action.pose
+      : 'idle';
+  const seat = pose === 'sit';
+  const perform = (motion: Gesture, after?: () => void) =>
+    animate({ key: id, pose: motion, after });
+  useEffect(() => {
+    if (!action) return;
+    if (action.key !== id || draft || walk.walking) {
+      animate(undefined);
+      return;
+    }
+    if (action.pose === 'sit' || action.pose === 'sleep') return;
+    const timer = window.setTimeout(
+      () => {
+        if (action.pose === 'cook') {
+          animate({ key: id, pose: 'taste' });
+          return;
+        }
+        animate(undefined);
+        action.after?.();
+      },
+      action.after
+        ? 420
+        : action.pose === 'play'
+          ? 3000
+          : action.pose === 'read'
+            ? 3800
+            : action.pose === 'cook'
+              ? 1670
+              : 1410,
+    );
+    return () => clearTimeout(timer);
+  }, [action, id, draft, walk.walking]);
+  const pieceAction = interactionFor(id);
   const [sleep, snooze] = useState(false);
-  const [plant, water] = useState(false);
+  const [plants, water] = useState<string[]>([]);
   const [page, read] = useState(0);
   const at = items[id];
   const now = r.now(),
@@ -478,7 +562,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
   const en = energy(s, now).value;
   function choose(x: number, y: number, key: string) {
     note('');
-    sit(false);
+    animate(undefined);
     if (!draft) {
       walk.go(x, y, key);
       return;
@@ -524,12 +608,14 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
         note('Decoração salva.');
       } else if (action === 'rest') {
         await r.dispatch({ type: 'rest' });
+        perform('sleep');
         snooze(true);
         note(
           'Bom dia! Energia recuperada e 15 minutos a menos na espera de colheitas e produções.',
         );
       } else {
         await r.dispatch({ type: 'cook', crop });
+        perform('cook');
         note('Prato preparado e consumido. Energia recuperada!');
       }
     } catch {
@@ -554,9 +640,13 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
       aria-label={barn ? 'Celeiro' : 'Interior da casa'}
     >
       {sleep && (
-        <div className="dream" onAnimationEnd={() => snooze(false)}>
-          ✦
-        </div>
+        <div
+          className="dream"
+          onAnimationEnd={() => {
+            snooze(false);
+            if (pose === 'sleep') animate(undefined);
+          }}
+        ></div>
       )}
       <div className="roomBar">
         <button onClick={() => open('')} aria-label="Voltar ao campo">
@@ -576,7 +666,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
           <button
             disabled={walk.walking}
             onClick={() => {
-              sit(false);
+              animate(undefined);
               set(items);
               note('');
               pick(items[id] ? id : Object.keys(items)[0] || '');
@@ -591,14 +681,9 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
           horse={s.pet === 'horse' ? (s.tack ?? defaultTack) : undefined}
           walk={walk}
           lit={lit}
-          watered={plant}
+          watered={plants}
           appearance={s.appearance}
-          sitting={
-            seat &&
-            (id === 'chair' ||
-              id === 'stool' ||
-              (design(id) >= 0 && design(id) < 4))
-          }
+          pose={pose}
           items={items}
           barn={barn}
           yard={yard}
@@ -701,6 +786,16 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
               ))}
             </div>
             <div className="roomAction" key={id}>
+              {design(id) >= 0 && (
+                <button
+                  onClick={() => {
+                    animate(undefined);
+                    set({ ...items });
+                  }}
+                >
+                  Editar posição
+                </button>
+              )}
               {items[id] && <strong>{label(id)}</strong>}
               {barn && yard.selected ? (
                 <Care yard={yard} open={open} />
@@ -710,6 +805,13 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
                     O descanso recupera toda a energia e adianta colheitas e
                     produções em 15 min. Disponível a cada 30 min.
                   </small>
+                  <button
+                    onClick={() =>
+                      pose === 'sleep' ? animate(undefined) : perform('sleep')
+                    }
+                  >
+                    {pose === 'sleep' ? 'Levantar' : 'Deitar'}
+                  </button>
                   <button
                     disabled={busy || !!s.tasks.length || timeout > 0}
                     onClick={() => void act('rest')}
@@ -736,7 +838,13 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
                       return (
                         <button
                           key={key}
-                          disabled={!n || en >= s.energyMax || busy}
+                          disabled={
+                            !n ||
+                            en >= s.energyMax ||
+                            busy ||
+                            pose === 'cook' ||
+                            pose === 'taste'
+                          }
                           onClick={() => void act('cook', d.crop)}
                         >
                           <Art id={key} />
@@ -747,64 +855,97 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
                   </div>
                 </>
               ) : id === 'chest' || Math.floor(design(id) / 4) === 13 ? (
-                <button onClick={() => open('Mochila')}>Abrir mochila</button>
+                <button onClick={() => perform('reach', () => open('Mochila'))}>
+                  Abrir mochila
+                </button>
               ) : id === 'saddle' || design(id) === 41 ? (
-                <button onClick={() => open('Montaria')}>
+                <button
+                  onClick={() => perform('reach', () => open('Montaria'))}
+                >
                   Cuidar do cavalo
                 </button>
               ) : id === 'hay' ? (
-                <button onClick={() => open('Mochila')}>
+                <button
+                  onClick={() => perform('inspect', () => open('Mochila'))}
+                >
                   Ver ração e alimentar
                 </button>
               ) : id === 'lamp' || Math.floor(design(id) / 4) === 4 ? (
-                <button onClick={() => light(!lit)}>
+                <button
+                  onClick={() => {
+                    perform('reach');
+                    light(!lit);
+                  }}
+                >
                   {lit ? 'Apagar luz' : 'Acender luz'}
                 </button>
-              ) : id === 'chair' || id === 'stool' ? (
-                <button onClick={() => sit(!seat)}>
+              ) : pieceAction?.pose === 'sit' ? (
+                <button
+                  onClick={() => (seat ? animate(undefined) : perform('sit'))}
+                >
                   {seat ? 'Levantar' : 'Sentar'}
                 </button>
               ) : id === 'plant' || Math.floor(design(id) / 4) === 5 ? (
-                <button disabled={plant} onClick={() => water(true)}>
-                  {plant ? 'Regada ✓' : 'Regar planta'}
+                <button
+                  disabled={plants.includes(id)}
+                  onClick={() => {
+                    perform('water');
+                    water([...plants, id]);
+                  }}
+                >
+                  {plants.includes(id) ? 'Regada ✓' : 'Regar planta'}
                 </button>
               ) : id === 'books' ? (
-                <button onClick={() => read((page + 1) % 3)}>
+                <button
+                  onClick={() => {
+                    perform('read');
+                    read((page + 1) % 3);
+                  }}
+                >
                   {
                     [
                       'Ler diário da fazenda',
                       s.tiles.length +
                         ' canteiros · ' +
                         s.objects.length +
-                        ' objetos',
+                        (s.objects.length === 1 ? ' objeto' : ' objetos'),
                       'Pratos preparados · ' + (s.counters.cook ?? 0),
                     ][page]
                   }
                 </button>
               ) : id === 'table' && barn ? (
-                <button onClick={() => open('Mochila')}>
+                <button onClick={() => perform('reach', () => open('Mochila'))}>
                   Organizar mochila
                 </button>
               ) : id === 'table' ? (
-                <button
-                  disabled={!items.stove}
-                  onClick={() =>
-                    choose(items.stove![0], items.stove![1], 'stove')
-                  }
-                >
-                  Ir ao fogão
-                </button>
+                <>
+                  <button onClick={() => perform('read')}>Ler receitas</button>
+                  <button
+                    disabled={!items.stove}
+                    onClick={() =>
+                      choose(items.stove![0], items.stove![1], 'stove')
+                    }
+                  >
+                    Ir ao fogão
+                  </button>
+                </>
               ) : id === 'barrel' ? (
                 <button
-                  onClick={() =>
-                    note('Ração na mochila · ' + (s.inventory.feed ?? 0))
-                  }
+                  onClick={() => {
+                    perform('inspect');
+                    note('Ração na mochila · ' + (s.inventory.feed ?? 0));
+                  }}
                 >
                   Conferir estoque
                 </button>
-              ) : design(id) >= 0 ? (
-                <button onClick={() => set({ ...items })}>
-                  Editar posição
+              ) : pieceAction ? (
+                <button
+                  onClick={() => {
+                    perform(pieceAction.pose);
+                    if (pieceAction.pose === 'play') chime('music');
+                  }}
+                >
+                  {pieceAction.label}
                 </button>
               ) : (
                 <small>

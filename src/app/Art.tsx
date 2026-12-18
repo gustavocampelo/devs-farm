@@ -145,6 +145,8 @@ export function Art({ id }: { id: string }) {
         style={{ filter: barnFilter(Number(id.split('-')[2])) }}
       />
     );
+  if (id === 'lake')
+    return <img className="pixel" alt="" src={base + 'valley/lagoon.webp'} />;
   const pic = gardenIcon(id);
   if (pic) {
     const { sheet, slot } = pic,

@@ -239,8 +239,8 @@
   place-items: center;
   background: #142735;
   color: #ffdd7a;
-  font-size: 54px;
-  animation: nap 1.4s ease-in-out forwards;
+  font-size: 0;
+  animation: nap 2.75s ease-in-out forwards;
 }
 @keyframes nap {
   0%,
@@ -249,7 +249,7 @@
   }
   45%,
   60% {
-    opacity: 1;
+    opacity: 0.49;
   }
 }
 
@@ -466,5 +466,54 @@
       transform: translateY(-30px);
       opacity: 0;
     }
+  }
+}
+
+.room .gestureFrames {
+  animation: roomFrames 1.32s steps(12) infinite;
+}
+.room .resident[data-pose='play'] .gestureFrames,
+.room .resident[data-pose='cook'] .gestureFrames {
+  animation-duration: 820ms;
+}
+.room .resident[data-pose='reach'] .gestureFrames {
+  animation-duration: 850ms;
+}
+.room .quilt {
+  animation: blanket 1.92s ease-in-out infinite;
+}
+.room .slumber,
+.room .musicNotes {
+  animation: quiet 1.65s ease-out infinite;
+}
+@keyframes blanket {
+  50% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes quiet {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(7px, -14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room .quilt,
+  .room .slumber,
+  .room .musicNotes,
+  .room .gestureFrames {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .room .roomCamera {
+    transition: transform 0.46s cubic-bezier(0.23, 1, 0.32, 1);
   }
 }

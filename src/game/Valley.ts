@@ -1,4 +1,14 @@
 import {
+  bankPath,
+  castMs,
+  castFrame,
+  fishUrl,
+  waterUrl,
+  stock,
+  type Trip,
+} from './pond';
+import { Tackle } from './LakeView';
+import {
   count,
   habitatPose,
   landscape,
@@ -66,11 +76,110 @@ export class Valley extends Phaser.Scene {
   private garden!: FieldGarden;
   look = '';
   fx!: AsciiFx;
-  private castUntil = 0;
-  castLine(x: number, y: number) {
-    const lake = iso(x + 1.5, y + 1.5);
-    this.face(lake.x - this.actor.x, lake.y - this.actor.y);
-    this.castUntil = this.time.now + 2000;
+  private tackle!: Tackle;
+  private pierOffset = 0;
+  trip?: Trip & {
+    x: number;
+    y: number;
+    rotation: number;
+    catchFish?: () => void;
+  };
+  fish(id: string, catchFish: () => void) {
+    const state = this.r.state,
+      pond = state.objects.find((o) => o.id === id && o.itemId === 'lake');
+    if (!pond || this.trip) return;
+    const fail = (message: string) => {
+      this.r.notice = message;
+      this.r.emit();
+    };
+    if (!stock(pond, this.r.now())) return fail('Cultive mais peixes.');
+    if (
+      !this.r.writer ||
+      state.tasks.length ||
+      this.destination ||
+      this.moving ||
+      this.settling ||
+      this.inside ||
+      this.crossing
+    )
+      return fail('Termine a caminhada ou a fila antes de pescar.');
+    const path = bankPath(state, pond);
+    if (!path.length) return fail('Deixe uma passagem até a margem do lago.');
+    this.trip = {
+      id,
+      x: pond.x,
+      y: pond.y,
+      rotation: pond.rotation,
+      catchFish,
+    };
+    this.route = path.slice(1);
+    this.moving = !!this.route.length;
+    this.r.notice = '';
+    this.r.emit();
+  }
+  private fishing(s: State) {
+    const trip = this.trip;
+    if (!trip) return;
+    const o = s.objects.find(
+      (o) =>
+        o.id === trip.id &&
+        o.itemId === 'lake' &&
+        o.x === trip.x &&
+        o.y === trip.y &&
+        o.rotation === trip.rotation,
+    );
+    if (
+      !o ||
+      s.tasks.length ||
+      !this.r.writer ||
+      this.destination ||
+      this.pending
+    ) {
+      this.stopFishing();
+      return;
+    }
+    if (this.moving || this.settling) return;
+    const now = performance.now();
+    if (trip.start === undefined) {
+      const p = iso(o.x + 1.5, o.y + 1.5);
+      this.face(p.x - this.actor.x, p.y - this.actor.y);
+      trip.start = now;
+      this.cameras.main.centerOn(
+        (p.x + this.actor.x) / 2,
+        (p.y + this.actor.y) / 2 - 28,
+      );
+      this.r.emit();
+    }
+    const elapsed = now - trip.start;
+    if (elapsed >= castMs * 0.47 && trip.catchFish) {
+      const catchFish = trip.catchFish;
+      trip.catchFish = undefined;
+      chime('splash');
+      catchFish();
+    }
+    if (elapsed >= castMs) {
+      this.stopFishing();
+      return;
+    }
+    // The pier ends inside the tile. Keep the authoritative position on shore.
+    const pier = iso(o.x + (o.rotation ? 2 : 4), o.y + (o.rotation ? 4 : 2));
+    if (this.actor.x === pier.x && this.actor.y === pier.y)
+      this.pierOffset =
+        -22 * Math.min(1, elapsed / 230, (castMs - elapsed) / 230);
+    this.tackle.draw(
+      { x: this.actor.x, y: this.actor.y + this.pierOffset },
+      o,
+      elapsed,
+      trip.species,
+    );
+    return castFrame(elapsed / castMs);
+  }
+  private stopFishing() {
+    if (!this.trip) return;
+    this.pierOffset = 0;
+    this.trip = undefined;
+    this.tackle.hide();
+    this.r.emit();
   }
   facing = 2;
   mirror = false;
@@ -85,6 +194,7 @@ export class Valley extends Phaser.Scene {
   private crossing = false;
   private pending?: { room: Passage['room']; id?: string };
   enter(room: Passage['room'], id?: string) {
+    this.stopFishing();
     this.pending = { room, id };
   }
   private visit(room: Passage['room'], id?: string) {
@@ -302,6 +412,8 @@ export class Valley extends Phaser.Scene {
     const base = import.meta.env.BASE_URL + 'assets/';
     for (const id of ['meadow', 'rail'])
       this.load.image(id, import.meta.env.BASE_URL + 'valley/' + id + '.png');
+    this.load.image('lagoon', waterUrl);
+    this.load.image('shoal', fishUrl);
     this.load.image('habitats', shelterUrl);
     this.load.image('stable', import.meta.env.BASE_URL + 'valley/stable.webp');
     this.load.image('cottage', import.meta.env.BASE_URL + 'valley/hearth.webp');
@@ -331,6 +443,7 @@ export class Valley extends Phaser.Scene {
     return key;
   }
   create() {
+    this.tackle = new Tackle(this);
     this.fx = new AsciiFx(this);
 
     this.plots = this.add.container();
@@ -383,7 +496,10 @@ export class Valley extends Phaser.Scene {
     );
     const act = (pointer: Phaser.Input.Pointer, first: boolean) => {
       if (this.crossing || this.inside || this.pending) return;
-      if (first) this.destination = undefined;
+      if (first) {
+        this.stopFishing();
+        this.destination = undefined;
+      }
       const pos = cam.getWorldPoint(pointer.x, pointer.y),
         g = worldToGrid(pos.x, pos.y),
         to = { x: g.x + 0.5, y: g.y + 0.5 },
@@ -1022,13 +1138,10 @@ export class Valley extends Phaser.Scene {
     }
   }
   refresh(s: State) {
-    this.plots.remove(
-      [this.actor, this.pet, this.marker, this.seasons.ripple],
-      false,
-    );
+    this.plots.remove([this.actor, this.pet, this.marker], false);
     this.plots.removeAll(true);
     this.plots.add([this.marker.setDepth(-1), this.actor, this.pet]);
-    this.plots.add(this.seasons.ripple);
+
     this.animals = [];
     this.bowls = [];
     this.shelters = [];
@@ -1231,7 +1344,12 @@ export class Valley extends Phaser.Scene {
         overflow(a.y - 18 - view.midPoint.y, (view.height / view.zoom) * 0.21) *
         ease;
     }
-    const mounted = s.pet === 'horse' && !!s.riding && !this.destination;
+    const fishingFrame = this.fishing(s);
+    const mounted =
+      s.pet === 'horse' &&
+      !!s.riding &&
+      !this.destination &&
+      fishingFrame === undefined;
     const look = JSON.stringify([s.appearance, mounted]);
     if (look !== this.look) {
       this.actor.removeAll(true);
@@ -1263,28 +1381,29 @@ export class Valley extends Phaser.Scene {
       }
     }
 
-    const casting =
-      time < this.castUntil &&
-      !this.route.length &&
-      !this.destination &&
-      t?.status !== 'executing';
-    const row = casting
-      ? 8
-      : this.route.length && !mounted
-        ? 1
-        : t?.status === 'executing'
-          ? 2 +
-            ['plow', 'plant', 'water', 'harvest', 'produce', 'collect'].indexOf(
-              t.action,
-            )
-          : 0;
+    const row =
+      fishingFrame !== undefined
+        ? 8
+        : this.route.length && !mounted
+          ? 1
+          : t?.status === 'executing'
+            ? 2 +
+              [
+                'plow',
+                'plant',
+                'water',
+                'harvest',
+                'produce',
+                'collect',
+              ].indexOf(t.action)
+            : 0;
     if (this.route.length) this.horseRest = time;
     const gait = this.route.length
       ? 12 + (Math.floor(this.stride / 4) % 12)
       : restingHorse(time - this.horseRest, true);
     for (const layer of this.actor.list as Phaser.GameObjects.Sprite[])
       layer
-        .setY(mounted ? -27 - seatLift(gait) * horseScale : 4)
+        .setY(mounted ? -27 - seatLift(gait) * horseScale : 4 + this.pierOffset)
         .setFlipX(this.mirror)
         .setFrame(
           poseIndex(
@@ -1293,10 +1412,7 @@ export class Valley extends Phaser.Scene {
             row === 1
               ? Math.floor(this.stride / 5)
               : row === 8
-                ? Math.max(
-                    0,
-                    Math.floor(((time - this.castUntil + 2000) * 12) / 2000),
-                  )
+                ? fishingFrame!
                 : row
                   ? Math.floor((this.elapsed * 24) / actionMs)
                   : mounted
@@ -1354,6 +1470,7 @@ export class Valley extends Phaser.Scene {
     }
     const goal = this.route[0];
     if (goal && blocked(s).has(goal.x + ',' + goal.y)) {
+      this.stopFishing();
       this.route = [];
       this.destination = undefined;
       this.active = '';
@@ -1393,6 +1510,7 @@ export class Valley extends Phaser.Scene {
 
             .catch(() => {
               this.destination = undefined;
+              this.stopFishing();
               const saved = this.r.state.position,
                 p = iso(saved.x, saved.y);
               this.actor.setPosition(p.x, p.y);

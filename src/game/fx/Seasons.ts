@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import type { State } from '../../domain/state';
-import { gridToWorld } from '../rendering/isometric';
 import { chime } from '../barnSounds';
 
 // Separate glyphs follow a curling streamline. Wing poses have a short
@@ -19,7 +18,6 @@ export class Seasons {
   flock: Phaser.GameObjects.Text[] = [];
   breeze: Phaser.GameObjects.Text[] = [];
   smoke: Phaser.GameObjects.Text[] = [];
-  ripple: Phaser.GameObjects.Graphics;
   start = 1800;
   level = 0;
   constructor(private scene: Phaser.Scene) {
@@ -54,7 +52,6 @@ export class Seasons {
           1,
         ),
       );
-    this.ripple = scene.add.graphics().setDepth(-2);
   }
   render(s: State, t: number, x: number, y: number) {
     const cam = this.scene.cameras.main,
@@ -157,29 +154,5 @@ export class Seasons {
         .setAlpha((1 - u) * 0.85)
         .setRotation(u * 2);
     });
-    this.ripple.clear();
-    for (const o of s.objects) {
-      if (o.itemId !== 'lake') continue;
-      const p = gridToWorld(o.x + 1.5, o.y + 1.5);
-      if (
-        Math.abs(cam.midPoint.x - p.x) > w / 2 + 110 ||
-        Math.abs(cam.midPoint.y - p.y) > h / 2 + 60
-      )
-        continue;
-      for (let i = 0; i < 10; i++) {
-        const u = (t / 2600 + i * 0.29) % 1,
-          lum = Math.sin(Math.PI * u);
-        const px =
-            p.x + (o.rotation ? -1 : 1) * (((i * 31) % 106) - 54 + u * 9),
-          py = p.y + ((i * 17) % 36) - 11;
-        this.ripple.lineStyle(1, 0xd9ffff, lum * 0.82);
-        if (i % 4 === 0)
-          this.ripple.strokeEllipse(px, py, 3 + u * 22, 1 + u * 9);
-        else
-          this.ripple
-            .lineBetween(px, py, px + 3 + lum * 9, py)
-            .lineBetween(px - 3, py + 2, px, py + 2);
-      }
-    }
   }
 }

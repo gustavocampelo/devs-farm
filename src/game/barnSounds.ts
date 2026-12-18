@@ -81,27 +81,42 @@ export function unlockSounds() {
   audio ??= new AudioContext();
   if (audio.state === 'suspended') void audio.resume();
 }
-export function chime(kind: 'up' | 'buy' | 'place') {
+export function chime(kind: 'up' | 'buy' | 'place' | 'music' | 'splash') {
   if (document.hidden || localStorage.getItem('farm-muted') === 'yes') return;
   unlockSounds();
   const context = audio;
   if (!context) return;
   const notes =
-    kind === 'up'
-      ? [523, 659, 784, 1047, 1319]
-      : kind === 'buy'
-        ? [1175, 1760]
-        : [203, 116];
+    kind === 'music'
+      ? [392, 494, 587, 659, 587, 494, 440, 494, 392]
+      : kind === 'splash'
+        ? [396, 603, 772]
+        : kind === 'up'
+          ? [523, 659, 784, 1047, 1319]
+          : kind === 'buy'
+            ? [1175, 1760]
+            : [203, 116];
   notes.forEach((hz, j) => {
     const osc = context.createOscillator(),
       gain = context.createGain();
     const at =
       context.currentTime +
-      j * (kind === 'up' ? 0.103 : kind === 'place' ? 0.035 : 0.074);
+      j *
+        (kind === 'music'
+          ? 0.185
+          : kind === 'splash'
+            ? 0.037
+            : kind === 'up'
+              ? 0.103
+              : kind === 'place'
+                ? 0.035
+                : 0.074);
     osc.type = kind === 'place' ? 'triangle' : 'sine';
     osc.frequency.setValueAtTime(hz, at);
     if (kind === 'place')
       osc.frequency.exponentialRampToValueAtTime(44, at + 0.12);
+    if (kind === 'splash')
+      osc.frequency.exponentialRampToValueAtTime(hz * 1.75, at + 0.092);
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.linearRampToValueAtTime(
       kind === 'place' ? 0.15 : 0.052,

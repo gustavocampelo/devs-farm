@@ -12,6 +12,7 @@ export function farmer(
   riding = false,
   rows = 9,
   onlyRow?: number,
+  previewRod = true,
 ) {
   const canvas = document.createElement('canvas');
   const count = thumbnail ? 1 : idleOnly ? 6 : poses;
@@ -35,12 +36,20 @@ export function farmer(
         const wave = Math.sin(phase);
         const reach = (1 - Math.cos(phase)) * 0.5;
         const step = row === 1 ? Math.round(wave * 3) : 0;
+        const seated = row === 9,
+          lying = row === 10;
         const side = dir !== 2,
           back = dir === 0;
         const lean = Math.round(
-          reach * ([0, 0, 6, 13, 4, 10, 4, 6, 2][row] ?? 0),
+          reach *
+            ([0, 0, 6, 12, 4, 10, 4, 6, 4, 0, 0, 2, 1, 4, 1, 4, 1, 2][row] ??
+              0),
         );
-        const dy = lean - (row === 1 ? Math.abs(step) : Math.round(wave * 1.2));
+        const dy =
+          lean -
+          (row === 1
+            ? Math.round(Math.abs(step) * 0.65)
+            : Math.round(wave * 1.2));
         const dx = side
           ? Math.min(a.hat === 7 ? 1 : 4, Math.round(lean * 0.46))
           : 0;
@@ -79,32 +88,49 @@ export function farmer(
           for (let j = 0; j <= n; j++)
             rect(x + ((u - x) * j) / n, y + ((v - y) * j) / n, w, w, c);
         }
-        if (!riding) oval(32, 89, 19, 5, '#38452b44');
+        if (!riding && !seated && !lying) oval(32, 89, 19, 5, '#38452b44');
         for (const sign of [-1, 1]) {
           if (riding && sign < 0) continue;
-          const x = riding ? 34 : 32 + sign * (side ? 5 + step * 3 : 7),
-            y = riding
-              ? 85
-              : 83 +
-                (row === 1
-                  ? -Math.round(Math.max(0, Math.cos(phase) * sign) * 7)
-                  : 0) +
-                (side ? sign * (back ? 2 : -2) : 0);
-          stroke(riding ? 32 : 27 + sign * 6, 65, x - 5, y - 6, 11, ink);
-          stroke(
-            riding ? 33 : 28 + sign * 6,
-            65,
-            x - 4,
-            y - 6,
-            9,
-            a.bottom === 1 || a.bottom === 6
-              ? skin[2]
-              : a.bottom === 7
-                ? boots[1]
-                : denim[1],
-          );
+          const x = seated
+              ? 43 + sign * 7
+              : riding
+                ? 34
+                : 32 + sign * (side ? 5 + step * 3 : 7),
+            y = seated
+              ? 81 - sign * 3
+              : riding
+                ? 85
+                : 83 +
+                  (row === 1
+                    ? -Math.round(Math.max(0, Math.cos(phase) * sign) * 7)
+                    : 0) +
+                  (side ? sign * (back ? 2 : -2) : 0);
+          const leg = [1, 6].includes(a.bottom)
+            ? skin
+            : a.bottom === 7
+              ? boots
+              : denim;
+          const kneeX = seated
+            ? x
+            : 32 + sign * 6 + (row === 1 ? step * sign : 0);
+          const kneeY = seated ? 69 - sign * 3 : 73;
+          for (const [width, col] of [
+            [11, ink],
+            [9, leg[1]],
+            [4, leg[2]],
+          ] as const) {
+            const h = width === 11 ? 5 : width === 9 ? 4 : 3;
+            stroke(
+              (riding ? 34 : 32 + sign * 6) - h,
+              65,
+              kneeX - h,
+              kneeY - h,
+              width,
+              col,
+            );
+            stroke(kneeX - h, kneeY - h, x - h, y - 6, width, col);
+          }
           if (!a.dress && ![1, 2, 3, 6].includes(a.bottom)) {
-            stroke(29 + sign * 6, 66, x - 3, y - 6, 3, denim[2]);
             rect(x - 4, y - 8, 9, 3, a.bottom === 5 ? denim[3] : denim[0]);
             rect(x - 3, y - 8, 4, 1, denim[3]);
           }
@@ -114,13 +140,15 @@ export function farmer(
           const shoe = [boots, ramps[7], ramps[0], shirt, skin, ramps[3]][
             a.shoes
           ]!;
-          oval(x + 1, y + 2, 7, 5, ink);
+          oval(x + (side ? 2 : 1), y + 2, side ? 8 : 7, 5, ink);
           rect(x - 6, y - 5, 12, 9, ink);
           rect(x - 4, y - 4, 8, 7, shoe[1]);
           oval(x + 2, y + 2, 5, 3, shoe[2]);
           rect(x, y, 5, 2, shoe[3]);
           rect(x - 5, y - 5, 10, 2, shoe[2]);
-          rect(x - 5, y + 5, 13, 2, ink);
+          rect(x - 5, y + 5, side ? 15 : 13, 2, ink);
+          rect(x - 4, y + 4, 13, 1, shoe[0]);
+          rect(x - 1, y - 2, 6, 1, shoe[3]);
           if (a.shoes === 1) {
             rect(x - 5, y + 4, 13, 2, '#fff6ee');
             rect(x - 2, y, 6, 2, '#fcdbff');
@@ -339,12 +367,33 @@ export function farmer(
           rect(30, 59, 4, 4, back ? boots[0] : trim[0]);
           rect(31, 60, 2, 2, '#ffdb77');
         }
-        if (side && !riding && ![3, 5, 8].includes(row)) {
-          const x = 18 + step * 3;
+        // Fold and edge-light the work shirt underneath the moving sleeve.
+        if (!a.dress && a.top === 0) {
+          if (back) {
+            for (const d of [-1, 1]) {
+              stroke(30 + d * 8, 48, 30 - d * 6, 63, 4, '#602c24');
+              stroke(31 + d * 8, 48, 31 - d * 6, 63, 2, '#c76e36');
+            }
+            rect(30, 55, 5, 4, boots[0]);
+            rect(31, 56, 3, 2, '#ffcb6e');
+          } else {
+            const px = side ? 31 : 27;
+            rect(px, 54, 8, 7, shirt[1]);
+            rect(px + 1, 55, 6, 5, shirt[2]);
+            rect(px, 54, 8, 1, shirt[3]);
+            rect(px + 3, 55, 2, 2, '#ffde8c');
+            rect(27, 64, 8, 5, '#633925');
+            rect(28, 64, 6, 4, '#ffce64');
+            rect(29, 65, 4, 2, '#97533b');
+          }
+        }
+        if (side && !riding && row < 8 && ![3, 5].includes(row)) {
+          const x = 18 - step * 3;
           stroke(15, 50, x - 4, 60, 10, ink);
           stroke(16, 50, x - 3, 60, 8, outfit[1]);
           rect(17, 51, 6, 5, outfit[3]);
           rect(17, 56, 7, 2, outfit[0]);
+          stroke(x - 3, 58, x + 2, 58, 2, outfit[3]);
           oval(x, 64, 5, 5, ink);
           oval(x, 64, 4, 4, a.accessory === 4 ? boots[2] : skin[2]);
         }
@@ -355,7 +404,17 @@ export function farmer(
           }
         ctx.save();
         const tilt =
-          row === 1 ? wave * 0.035 : row > 1 ? 0.11 * reach : wave * 0.016;
+          row === 10
+            ? -0.14
+            : row === 12
+              ? 0.1 + wave * 0.035
+              : row === 9
+                ? wave * 0.035
+                : row === 1
+                  ? wave * 0.035
+                  : row > 1
+                    ? 0.11 * reach
+                    : wave * 0.016;
         ctx.translate(32, 46);
         ctx.rotate(tilt);
         ctx.translate(-32, -46);
@@ -370,41 +429,101 @@ export function farmer(
         if (a.accessory === 3 && !back)
           for (const x of [17, 44]) rect(x, 48, 4, 13, boots[1]);
         ctx.translate(32, 46);
-        ctx.scale(0.91, 0.91);
+        ctx.scale(0.98, 0.96);
         ctx.translate(-32, -46);
-        // Three-quarter face with stepped jaw, shaded temples and catchlights.
-        oval(32, 30, 18, 17, ink);
-        oval(32, 31, 16, 15, skin[1]);
-        oval(32, 31, 15, 14, skin[2]);
-        oval(30, 30, 13, 12, skin[3]);
+        // The near cheek is wider in the three-quarter view. Outline the jaw
+        // one scanline at a time, keeping the planes crisp below the hat.
+        const shift = side ? 5 : 0;
+        const blink =
+          row === 10 ||
+          (!thumbnail &&
+            f === count - 1 &&
+            (row === 0 || row === 9 || row === 12));
+        for (let j = 0; j < 34; j++) {
+          const y = j + 13;
+          const w =
+            j < 7
+              ? [10, 13, 15, 16, 17, 18, 18][j]!
+              : j < 24
+                ? 19
+                : [18, 18, 17, 17, 16, 15, 14, 12, 10, 7][j - 24]!;
+          const mid = 32 + (side ? Math.max(0, Math.floor((j - 20) / 3)) : 0);
+          const left = mid - w;
+          rect(left, y, w * 2, 1, ink);
+          if (j < 2 || j > 31) continue;
+          rect(left + 2, y, w * 2 - 4, 1, skin[0]);
+          if (j > 30) continue;
+          rect(left + 3, y, w * 2 - 5, 1, skin[1]);
+          rect(left + (side ? 7 : 4), y, 2 * w - (side ? 10 : 8), 1, skin[2]);
+          if (j > 10 && j < 29)
+            rect(
+              left + (side ? 9 : 5),
+              y,
+              2 * w - (side ? 13 : 11),
+              1,
+              skin[3],
+            );
+        }
         if (!back) {
-          const shift = side ? 5 : 0;
-          for (const x of side ? [29, 44] : [24, 40]) {
-            rect(x - 3, 27, 6, 1, hair[0]);
-            if (f === count - 1 && row === 0 && !thumbnail)
-              rect(x - 2, 35, 5, 2, ink);
-            else {
-              rect(x - 4, 31, 9, 6, a.accessory === 1 ? '#fae2b8' : skin[2]);
-              rect(x - 1, 31, 4, 6, ink);
-              rect(x - 1, 35, 3, 2, '#785042');
-              rect(x - 1, 31, 2, 2, '#fffadc');
+          for (const x of side ? [30, 45] : [24, 40]) {
+            const far = side && x === 45;
+            const brow =
+              27 + (row === 17 ? -1 : 0) + (row === 8 && f > 7 ? -1 : 0);
+            rect(x - 4, brow, far ? 6 : 8, 2, hair[0]);
+            rect(x - 3, brow - 1, far ? 4 : 6, 1, hair[1]);
+            if (blink) {
+              rect(x - 3, 34, 6, 1, ink);
+              rect(x - 2, 35, 4, 1, ink);
+            } else {
+              const eye = x + (side ? 1 : 0);
+              const top = row === 12 ? 33 : 31;
+              rect(x - 3, 31, far ? 6 : 8, 6, '#fff2dc');
+              rect(x - 3, 30, far ? 6 : 8, 1, ink);
+              rect(eye - 2, top, 4, 37 - top, ink);
+              rect(eye - 1, 35, 3, 2, '#81503c');
+              rect(eye - 1, top, 2, 2, '#fffdf7');
+              rect(x - 3, 37, far ? 5 : 7, 1, skin[1]);
             }
-            rect(x - 3, 38, 6, 2, a.skin < 5 ? '#ed9071' : '#ad6047');
-            rect(x - 4, 38, 2, 1, skin[1]);
-            if (a.accessory === 1) {
-              rect(x - 6, 29, 13, 2, ink);
-              rect(x - 6, 30, 2, 9, ink);
-              rect(x + 5, 30, 2, 9, ink);
-              rect(x - 5, 38, 11, 2, ink);
-              rect(x - 4, 32, 2, 2, '#fffce0');
-              rect(29 + shift, 32, 5, 2, ink);
+            rect(x - 3, 38, 6, 2, a.skin < 5 ? '#ea9678' : '#ad6047');
+            if (a.accessory === 1 && !lying) {
+              rect(x - 6, 29, 12, 2, ink);
+              rect(x - 4, 29, 6, 1, '#77544b');
+              rect(x - 6, 30, 2, 8, ink);
+              rect(x + 5, 30, 2, 8, ink);
+              rect(x - 5, 37, 11, 2, ink);
+              rect(x - 4, 31, 2, 2, '#fffefa');
+              rect(x - 4, 36, 8, 1, '#90afbb');
+              rect(29 + shift, 32, 6, 2, ink);
             }
           }
-          rect(31 + shift, 36, 3, 2, skin[1]);
-          rect(30 + shift, 41, 5, 1, '#843d38');
-          rect(35 + shift, 40, 1, 1, '#843d38');
-          oval(side ? 17 : 15, 35, 4, 5, ink);
-          oval(side ? 18 : 16, 35, 3, 4, skin[2]);
+          const nose = 31 + shift;
+          rect(nose + 2, 35, 2, 2, skin[2]);
+          rect(nose, 37, 4, 1, skin[0]);
+          rect(nose, 36, 2, 1, skin[3]);
+          const lip = a.skin < 5 ? '#793c35' : '#492526';
+          if (row === 10 || (row === 16 && reach > 0.65))
+            oval(nose, 41, 2, 1, lip);
+          else {
+            rect(nose - 3, 41, 7, 1, lip);
+            rect(nose + 4, 40, 1, 1, lip);
+            if ((row === 8 && f >= 8) || row === 14) {
+              rect(nose - 3, 41, 7, 3, lip);
+              rect(nose - 2, 41, 5, 1, '#fff6df');
+              rect(nose, 43, 2, 1, '#ef9380');
+            }
+          }
+          oval(15, 35, 5, 5, ink);
+          oval(16, 35, 4, 4, skin[2]);
+          rect(13, 33, 4, 1, skin[3]);
+          rect(15, 35, 2, 3, skin[1]);
+          if (a.hair !== 7) {
+            for (const x of side ? [18, 21, 23] : [17, 45]) {
+              stroke(x - 1, 24, x - 2, 30 + (x % 3), 3, hair[0]);
+              stroke(x, 24, x - 1, 29 + (x % 3), 1, hair[2]);
+            }
+          }
+          if (side && a.accessory === 1 && !lying)
+            stroke(16, 30, 24, 31, 2, ink);
         }
         if (a.hair !== 7) {
           oval(31, back ? 29 : 20, 20, back ? 17 : 12, ink);
@@ -469,7 +588,7 @@ export function farmer(
             stroke(x, 22, x - 2, 34 + (j % 3), 3, hair[2]);
           }
         }
-        if (a.hat) {
+        if (a.hat && !lying) {
           const kind = a.hat;
           const straw = [1, 6, 7, 8].includes(kind);
           const cloth = kind === 4 ? ramps[6]! : kind === 5 ? trim : shirt;
@@ -477,6 +596,13 @@ export function farmer(
           oval(32, 21, w, 6, ink);
           oval(32, 20, w - 2, 5, straw ? '#b56931' : cloth[1]);
           oval(31, 19, w - 3, 4, straw ? '#f8bf55' : cloth[2]);
+          if (straw) {
+            for (let j = 0; j < 18; j++) {
+              const x = 32 + ((j - 9) * (w - 3)) / 9;
+              const y = 20 + Math.round(4 * Math.sqrt(1 - ((j - 9) / 9) ** 2));
+              rect(x, y, 2, 1, j % 2 ? '#ffebaa' : '#ae652e');
+            }
+          }
           if (kind === 2 && !back) {
             oval(side ? 48 : 32, 22, 14, 4, ink);
             oval(side ? 47 : 32, 21, 14, 3, cloth[2]);
@@ -566,21 +692,116 @@ export function farmer(
           oval(48, 56, 3, 3, skin[2]);
           rect(27, 89, 16, 2, '#ffc560');
         }
-        if (row === 8) {
-          const rod = Math.round(23 + reach * 18);
-          if (onlyRow !== 8) {
-            stroke(57, rod, 62, 80, 1, '#fffbce');
-            oval(61, 79, 2, 3, '#ef4830');
+        function arm(x: number, y: number, elbowX: number, elbowY: number) {
+          const palm = a.accessory === 4 ? boots : skin;
+          stroke(16, 48, elbowX - 4, elbowY - 4, 9, ink);
+          stroke(17, 49, elbowX - 3, elbowY - 3, 7, outfit[1]);
+          stroke(17, 49, elbowX - 3, elbowY - 5, 4, outfit[2]);
+          stroke(19, 49, elbowX - 1, elbowY - 6, 2, outfit[3]);
+          stroke(elbowX - 3, elbowY - 3, x - 3, y - 3, 7, ink);
+          stroke(elbowX - 2, elbowY - 2, x - 2, y - 2, 5, skin[2]);
+          stroke(elbowX - 2, elbowY - 2, x - 2, y - 2, 2, skin[3]);
+          oval(x, y, 5, 4, ink);
+          oval(x, y, 4, 3, palm[2]);
+          rect(x - 3, y - 2, 5, 2, palm[3]);
+          rect(x + 1, y + 1, 3, 1, palm[1]);
+        }
+        if (row === 9) {
+          arm(32, 66 + wave, 21, 63);
+        } else if (row === 10) {
+          arm(32, 55 + wave, 21, 61);
+        } else if (row === 11) {
+          const x = 49 + Math.round(wave * 5),
+            y = 48 + Math.round(Math.cos(phase) * 3);
+          oval(49, 67, 12, 6, ink);
+          rect(37, 61, 25, 7, ink);
+          rect(39, 62, 21, 6, '#ac5536');
+          rect(40, 63, 7, 5, '#e78a47');
+          oval(49, 61, 12, 5, '#503134');
+          oval(49, 61, 10, 3, '#ffc458');
+          for (let i = 0; i < 3; i++) {
+            const u = (f + i * 4) % 12;
+            rect(43 + i * 6 + Math.sin(u), 59 - u * 1.5, 2, 3, '#fffee1c9');
+            rect(
+              41 + i * 6 + wave * 2,
+              60 + (i % 2),
+              3,
+              2,
+              i % 2 ? '#86ab4a' : '#da4930',
+            );
           }
-          stroke(34, 62, 56, rod, 4, ink);
-          stroke(35, 62, 57, rod, 2, '#d9974d');
-
-          oval(42, 56, 5, 5, ink);
-          oval(42, 56, 3, 3, '#a7d5d5');
-          stroke(20, 53, 31, 61, 8, ink);
-          stroke(21, 54, 32, 61, 6, outfit[2]);
-          stroke(33, 61, 42, 52, 6, ink);
-          stroke(34, 62, 43, 53, 4, skin[2]);
+          stroke(x - 4, y - 6, x, 61, 3, '#542e29');
+          stroke(x - 3, y - 5, x + 1, 60, 1, '#eda963');
+          arm(x - 4, y + 3, 28, 61);
+        } else if (row === 12) {
+          for (const sign of [-1, 1]) {
+            for (let j = 0; j < 12; j++) {
+              const x = 40 + sign * j,
+                y = 55 - Math.round(j * 0.34);
+              rect(x, y, 1, 14, '#70312a');
+              rect(x, y + 1, 1, 10, '#ffebbc');
+              if (j > 1 && j < 10)
+                for (let k = 0; k < 3; k++)
+                  rect(x, y + 3 + 3 * k, 1, 1, '#af8750');
+            }
+          }
+          stroke(
+            40,
+            54,
+            40 + Math.round(Math.cos(phase) * 10),
+            50,
+            2,
+            '#fffcdb',
+          );
+          arm(29, 62 + wave, 21, 62);
+        } else if (row === 13) {
+          arm(44 + reach * 10, 57 - reach * 13, 28 + reach * 5, 63 - reach * 7);
+        } else if (row === 14) {
+          arm(40 + wave * 7, 55 + wave * 6, 26, 61);
+          oval(53, 53 - wave * 6, 4, 4, ink);
+          oval(53, 53 - wave * 6, 3, 3, skin[2]);
+        } else if (row === 15) {
+          const x = 44 + wave * 6,
+            y = 59 - reach * 8;
+          stroke(x - 2, y + 4, x + 8, y - 11, 4, ink);
+          stroke(x - 1, y + 5, x + 9, y - 10, 2, '#e5b671');
+          stroke(x + 5, y - 12, x + 12, y - 7, 4, ink);
+          stroke(x + 6, y - 11, x + 13, y - 6, 2, '#a3bfc8');
+          arm(x, y, 25, 62);
+        } else if (row === 16) {
+          const x = 46 - reach * 6,
+            y = 58 - reach * 15;
+          oval(x + 5, y, 6, 5, ink);
+          oval(x + 5, y, 4, 3, '#ffe4b0');
+          rect(x - 6, y - 6, 12, 13, ink);
+          rect(x - 5, y - 5, 10, 11, '#398681');
+          rect(x - 4, y - 4, 3, 8, '#91d5ba');
+          rect(x - 5, y - 6, 11, 2, '#fff1d2');
+          arm(x - 6, y + 2, 23, 62);
+        } else if (row === 17) {
+          const y = 34 + wave * 2;
+          stroke(42, 53, 53, y, 4, ink);
+          stroke(43, 53, 54, y, 2, '#bf8037');
+          oval(52, y, 8, 9, ink);
+          oval(52, y, 7, 8, '#ffc160');
+          oval(52, y, 6, 7, '#427484');
+          oval(51, y - 1, 5, 5, '#91ced0');
+          rect(48, y - 4, 4, 2, '#ecfffa');
+          arm(44, 50 + wave, 24, 61);
+        } else if (row === 8) {
+          const lift = f < 3 ? 1 - f / 3 : f > 7 ? (f - 7) / 4 : 0;
+          const grip = 58 - lift * 6;
+          if (onlyRow === 8 && previewRod) {
+            const tip = 21 + 20 * (1 - lift);
+            stroke(38, grip, 58, tip, 3, ink);
+            stroke(39, grip, 59, tip, 1, '#e9aa53');
+            stroke(59, tip, 61, 78, 1, '#fff5cb');
+            oval(61, 78, 2, 3, '#fa6135');
+          }
+          oval(45, grip, 6, 6, ink);
+          oval(45, grip, 4, 4, '#a4cdd5');
+          oval(45, grip, 2, 2, '#8c572d');
+          arm(40 + wave * 2, grip + wave, 24, 62 - lift * 4);
         } else if (row === 3 || row === 5) {
           const palm = Math.round(57 + reach * 9),
             x = 39 + Math.round(reach * 6);

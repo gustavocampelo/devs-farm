@@ -14,6 +14,14 @@ import { gridToWorld } from '../game/rendering/isometric';
 import type { Runtime } from '../sync/runtime';
 import { mock } from '../services/auth';
 function GardenIcon({ id, w, h }: { id: string; w: number; h: number }) {
+  if (id === 'lake')
+    return (
+      <image
+        href={import.meta.env.BASE_URL + 'valley/lagoon.webp'}
+        width={w}
+        height={h}
+      />
+    );
   const pic = gardenIcon(id);
   if (!pic) return null;
   const { sheet, slot } = pic,

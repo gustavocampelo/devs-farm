@@ -1,3 +1,4 @@
+import { lakeView } from './LakeView';
 import type Phaser from 'phaser';
 import { trees } from '../content/catalog';
 import { growth } from '../domain/engine';
@@ -257,6 +258,13 @@ export class FieldGarden {
     this.motions.push({ point: p, tick });
   }
   object(o: Item, p: Point, now: number) {
+    if (o.itemId === 'lake') {
+      this.motions.push({
+        point: p,
+        tick: lakeView(this.scene, this.plots, o, p),
+      });
+      return;
+    }
     const tree = trees.indexOf(o.itemId);
     if (tree >= 0) return this.orchard(o, p, tree, now);
     const art = scenery(o.itemId);

@@ -1,3 +1,4 @@
+import { posesInside, type Gesture } from '../game/gestures';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import type { Position, Appearance } from '../core/types';
 import { entry, approach, directions, occupiedBy } from '../domain/interior';
@@ -86,55 +87,151 @@ export function Resident({
   appearance,
   walk,
   seat,
+  pose,
+  selected,
 }: {
   barn: boolean;
   facing?: Position;
   appearance: Appearance;
   walk: Walk;
   seat?: [number, number, number];
+  pose: Gesture;
+  selected: string;
 }) {
-  const sitting = !!seat;
-  const sheet = useMemo(() => {
-    const atlas = farmer(appearance, false, false, sitting, 2);
-    const strip = document.createElement('canvas');
-    strip.width = atlas.width;
-    strip.height = 192;
-    strip.getContext('2d')!.drawImage(atlas, 0, 0);
-    return strip.toDataURL();
-  }, [appearance, sitting]);
+  const sleeping = pose === 'sleep';
+  const sitting = pose === 'sit';
+  const action = walk.walking ? 'walk' : pose;
+  const sheet = useMemo(
+    () =>
+      farmer(
+        appearance,
+        false,
+        false,
+        false,
+        9,
+        posesInside[action],
+      ).toDataURL(),
+    [appearance, action],
+  );
   const { x, y } = seat ? { x: seat[0], y: seat[1] } : walk.here;
   const { x: dx, y: dy } = facing ?? walk.heading;
-  const direction = sitting ? 1 : dx + dy < 0 ? 0 : 1;
+  const turn = seat?.[2] ?? 0;
+  const mirror = seat ? !!(turn % 2) : dx < dy;
+  const direction = sleeping
+    ? 2
+    : sitting
+      ? turn >= 2
+        ? 0
+        : 1
+      : action !== 'walk' && action !== 'idle'
+        ? 1
+        : dx + dy < 0
+          ? 0
+          : 1;
+  const rug =
+    selected.startsWith('furn-3') &&
+    ['36', '37', '38', '39'].includes(selected.slice(5, 7));
+  const height = rug ? 2 : selected === 'stool' && !barn ? 22 : 17;
+  const frames = (
+    <svg
+      x="-24"
+      y="-70"
+      width="48"
+      height="72"
+      viewBox="0 0 64 96"
+      overflow="hidden"
+    >
+      <g transform={'translate(' + -768 * direction + ' 0)'}>
+        <image
+          href={sheet}
+          width="3072"
+          height="96"
+          className={
+            walk.walking
+              ? 'stride'
+              : action === 'idle' || sitting || sleeping
+                ? 'breathe'
+                : 'gestureFrames'
+          }
+        />
+      </g>
+    </svg>
+  );
   return (
     <g
       className="resident"
       data-cell={x + ',' + y}
       data-walking={walk.walking}
+      data-pose={action}
       style={{
         transform: 'translate(' + floorPoint(x, y, barn).join('px,') + 'px)',
         transitionDuration: stepMs + 'ms',
       }}
     >
-      {!sitting && <ellipse cx="0" cy="1" rx="16" ry="6" fill="#46262a55" />}
-      <g transform={'scale(' + (dx < dy ? -1 : 1) + ' 1)'}>
-        <svg
-          x="-24"
-          y={sitting ? -74 : -70}
-          width="48"
-          height="72"
-          viewBox={'0 ' + (walk.walking ? 96 : 0) + ' 64 96'}
-          overflow="hidden"
-        >
-          <g transform={'translate(' + -768 * direction + ' 0)'}>
-            <image
-              href={sheet}
-              width="3072"
-              height="192"
-              className={walk.walking ? 'stride' : 'breathe'}
-            />
+      {!seat && <ellipse cx="0" cy="1" rx="16" ry="6" fill="#46262a55" />}
+      <g transform={'scale(' + (mirror ? -1 : 1) + ' 1)'}>
+        {sleeping ? (
+          <g transform={turn >= 2 ? 'translate(0 -40) rotate(180)' : undefined}>
+            <g transform="translate(-17 -15) rotate(54) scale(.78)">{frames}</g>
+            <g className="quilt">
+              <path
+                d="M-25 -21L-4 -35Q7 -36 20 -21L-4 -7Z"
+                fill="#8d3931"
+                stroke="#602c26"
+                strokeWidth="1.5"
+              />
+              <path d="M-23 -21L-5 -33L15 -21L-4 -10Z" fill="#bb6441" />
+              <path
+                d="M-18 -24L0 -13M-12 -28L6 -17M-18 -17L1 -29M-11 -13L8 -25"
+                stroke="#d6a562"
+                strokeWidth="2"
+              />
+              <path
+                d="M-6 -33Q3 -34 17 -21"
+                fill="none"
+                stroke="#f4dbb0"
+                strokeWidth="4"
+              />
+              <path
+                d="M-14 -20l10 -7 9 5-9 7z"
+                fill="#f1cea0"
+                stroke="#763926"
+                strokeWidth="1"
+              />
+              <path d="M-4 -25l2 2 4 1-4 1-2 3-2-3-4-1 4-1Z" fill="#ae4e31" />
+            </g>
           </g>
-        </svg>
+        ) : (
+          <g
+            transform={
+              sitting
+                ? 'translate(0 ' + (19 - height) + ')'
+                : ['cook', 'water', 'work', 'play', 'reach'].includes(action)
+                  ? 'translate(12 ' + (dx + dy > 0 ? 6 : -6) + ')'
+                  : undefined
+            }
+          >
+            {frames}
+          </g>
+        )}
       </g>
+      {sleeping && (
+        <g
+          className="slumber"
+          fill="#fff7c3"
+          stroke="#563728"
+          strokeWidth=".7"
+          fontWeight="900"
+          fontSize="10"
+        >
+          <text x="14" y="-46">
+            z
+          </text>
+          <text x="20" y="-56">
+            Z
+          </text>
+        </g>
+      )}
     </g>
   );
 }

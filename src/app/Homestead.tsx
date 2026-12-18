@@ -1,3 +1,6 @@
+import { Fishing } from './Fishing';
+import { stock, type Trip } from '../game/pond';
+export { Album } from './Fishing';
 import { PenCare } from './PenCare';
 import type { Greeting } from '../game/habitat';
 import { drawHorse, seatLift } from '../game/horse';
@@ -6,8 +9,6 @@ import { Art } from './Art';
 import { useEffect, useRef, useState } from 'react';
 import { farmer } from '../game/farmer';
 import {
-  fish,
-  fishValues,
   fruitValues,
   trees,
   rarities,
@@ -321,148 +322,9 @@ export function Home({ s, send, equip, open }: Props) {
     </>
   );
 }
-export function Album({ s }: { s: State }) {
-  return (
-    <>
-      {fish.map((name, i) => (
-        <article key={name}>
-          <svg
-            width="72"
-            height="54"
-            viewBox="0 0 36 27"
-            aria-hidden="true"
-            shapeRendering="crispEdges"
-            style={{
-              filter: s.fish[i] ? 'none' : 'brightness(.3) opacity(.35)',
-            }}
-          >
-            <path
-              fill="#433345"
-              d="M2 7h3v2h3v2h2V8h4V6h3V3h7v3h4v3h4v3h2v6h-4v2h-6v4h-6v-3h-5v-2h-3v-3H8v2H5v2H2z"
-            />
-            <path
-              fill={
-                [
-                  '#71c3c4',
-                  '#5c8bcc',
-                  '#87c550',
-                  '#ac91d2',
-                  '#ffb42d',
-                  '#ed747b',
-                ][i]
-              }
-              d="M3 9h2v2h3v5H5v2H3zm8 3h1V9h4V7h11v3h4v3h2v4h-5v2H14v-2h-3z"
-            />
-            <path fill="#fff0c4" d="M14 16h14v2H14zm3-8h8v2h-8zm9 3h4v4h-4z" />
-            <path fill="#30384b" d="M27 12h2v2h-2zm-8 1h4v2h-4z" />
-          </svg>
-          <div>
-            <b>
-              {s.fish[i]
-                ? [
-                    'Faísca',
-                    'Céu Azul',
-                    'Pintura',
-                    'Rastro de Prata',
-                    'Sol do Vale',
-                    'Guardião da Lua',
-                  ][i]
-                : 'Ainda não pescado'}
-            </b>
-            {s.fish[i] && <div>Espécie · {name}</div>}
-            <br />
-            {rarities[i]} · {['70', '20', '6,5', '2,5', '0,9', '0,1'][i]}%<br />
-            {s.fish[i]
-              ? s.fish[i] +
-                ' capturas · ' +
-                fishValues[i] +
-                ' moedas por peixe · ' +
-                s.fish[i]! * fishValues[i]! +
-                ' recebidas'
-              : '?'}
-          </div>
-        </article>
-      ))}
-    </>
-  );
-}
-
-function Fishing({ s }: { s: State }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const total = Object.values(s.fish).reduce((n, k) => n + k, 0);
-  const prev = useRef(total);
-  useEffect(() => {
-    const ctx = ref.current!.getContext('2d')!;
-    const caught = total > prev.current;
-    prev.current = total;
-    const strip = farmer(s.appearance, false, false, false, 9, 8);
-    const start = performance.now();
-    let timer = 0;
-    function paint() {
-      const ms = performance.now() - start;
-      const t = caught ? Math.min(ms / 2000, 1) : 0;
-      const f = Math.round(t * 11);
-      ctx.imageSmoothingEnabled = false;
-      ctx.fillStyle = '#86bcb1';
-      ctx.fillRect(0, 0, 174, 96);
-      ctx.fillStyle = '#408b94';
-      ctx.fillRect(0, 37, 174, 59);
-      ctx.fillStyle = '#386e58';
-      ctx.fillRect(0, 69, 62, 27);
-      ctx.fillStyle = '#92bb55';
-      ctx.fillRect(0, 68, 62, 8);
-      for (let i = 0; i < 16; i++) {
-        ctx.fillStyle = i % 2 ? '#87d9c8' : '#6ab3ad';
-        ctx.fillRect(
-          63 + ((i * 37 + Math.floor(ms / 120)) % 107),
-          42 + ((i * 11) % 49),
-          9,
-          2,
-        );
-      }
-      const cast = Math.sin(Math.PI * t);
-      const x = Math.round(76 + 65 * cast),
-        y = Math.round(
-          76 - 46 * Math.max(0, Math.sin((t - 0.66) * Math.PI * 3)),
-        );
-      ctx.drawImage(strip, 768 + f * 64, 0, 64, 96, 1, -7, 64, 96);
-      ctx.beginPath();
-      ctx.moveTo(58, 16 + 9 * (1 - Math.cos((f * Math.PI) / 6)));
-      ctx.quadraticCurveTo(x, 22, x, y);
-      ctx.strokeStyle = '#fff5cc';
-      ctx.stroke();
-      ctx.fillStyle = '#f2522d';
-      ctx.fillRect(x - 2, y - 3, 5, 7);
-      if (t > 0.67 && t < 1) {
-        ctx.fillStyle = '#23445c';
-        ctx.fillRect(x - 7, y + 3, 14, 8);
-        ctx.fillRect(x + 7, y + 1, 4, 11);
-        ctx.fillStyle = '#79dbdf';
-        ctx.fillRect(x - 6, y + 4, 11, 5);
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(x - 5, y + 5, 2, 2);
-      }
-      if (caught && t < 1) timer = window.setTimeout(paint, 60);
-    }
-    paint();
-    return () => clearTimeout(timer);
-  }, [total]);
-  return (
-    <canvas
-      ref={ref}
-      width={174}
-      height={96}
-      aria-label="Pesca no lago"
-      style={{
-        imageRendering: 'pixelated',
-        width: '100%',
-        maxWidth: 210,
-        borderRadius: 8,
-      }}
-    />
-  );
-}
 export function Actions({
+  trip,
+  cast,
   animalIndex,
   greet,
   s,
@@ -472,6 +334,8 @@ export function Actions({
 }: {
   s: State;
   o: State['objects'][number];
+  trip?: Trip;
+  cast: () => void;
   animalIndex: number;
   greet: (g: Greeting) => void;
   now: number;
@@ -500,11 +364,18 @@ export function Actions({
       )}
       {o.itemId === 'lake' && (
         <>
-          <Fishing s={s} />
-          <button onClick={() => act('fish')}>
-            Pescar · {(o.stock ?? 5) + (o.due && o.due <= now ? 10 : 0)} peixes
+          <Fishing
+            s={s}
+            trip={trip?.id === o.id ? trip : undefined}
+            n={stock(o, now)}
+          />
+          <button disabled={!!trip || !stock(o, now)} onClick={cast}>
+            Pescar · {stock(o, now)} peixes
           </button>
-          <button disabled={(o.due ?? 0) > now} onClick={() => act('breed')}>
+          <button
+            disabled={!!trip || (o.due ?? 0) > now}
+            onClick={() => act('breed')}
+          >
             {(o.due ?? 0) > now ? left(o.due!) : 'Cultivar 10 · 25 moedas'}
           </button>
         </>

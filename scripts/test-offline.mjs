@@ -35,6 +35,8 @@ try {
         'valley/harvest.png',
         'valley/stable.webp',
         'valley/habitats.webp',
+        'valley/shoal.webp',
+        'valley/lagoon.webp',
         ...['grove', 'grounds', 'land', 'produce', 'sprouts', 'finishes'].map(
           (n) => 'valley/' + n + '.webp',
         ),
