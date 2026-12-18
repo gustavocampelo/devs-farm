@@ -28,6 +28,9 @@ import { cultures } from '../content/cultures';
 import type { Runtime } from '../sync/runtime';
 import type { Task, State } from '../domain/state';
 import { farmer, poseIndex } from './farmer';
+// Positions on the square barn texture, relative to the ground anchor.
+const barnSize = 122,
+  barnBase = 12;
 type Point = { x: number; y: number };
 export type Controls = {
   tool: Task['action'] | 'walk' | 'pan';
@@ -129,11 +132,11 @@ export class Valley extends Phaser.Scene {
             barn: true,
             room,
             front,
-            x: p.x - side * 12,
+            x: p.x - side * (barnSize * 0.2),
             y: p.y,
-            width: 14,
-            height: 27,
-            slope: 0.29 * side,
+            width: barnSize * 0.25,
+            height: barnSize * 0.275,
+            slope: 0.18 * side,
           }
         : {
             barn: false,
@@ -300,6 +303,7 @@ export class Valley extends Phaser.Scene {
       'soil2',
     ])
       this.load.image(id, import.meta.env.BASE_URL + 'valley/' + id + '.png');
+    this.load.image('stable', import.meta.env.BASE_URL + 'valley/stable.webp');
     this.load.image('cottage', import.meta.env.BASE_URL + 'valley/hearth.webp');
     this.load.spritesheet(
       'harvest',
@@ -394,7 +398,18 @@ export class Valley extends Phaser.Scene {
           if (!o.itemId.startsWith('decor-9-')) return false;
           const p = iso(o.x, o.y);
           return (
-            Math.abs(pos.x - p.x) < 31 && pos.y >= p.y - 58 && pos.y <= p.y + 6
+            Math.abs(pos.x - p.x) < barnSize / 2 &&
+            pos.y >= p.y + barnBase - barnSize &&
+            pos.y < p.y + barnBase &&
+            (this.textures.getPixelAlpha(
+              Math.floor(
+                384 + ((pos.x - p.x) * (o.rotation ? -1 : 1) * 768) / barnSize,
+              ),
+              Math.floor(
+                ((pos.y - p.y + barnSize - barnBase) * 768) / barnSize,
+              ),
+              'stable',
+            ) ?? 0) > 85
           );
         });
         if (barn) {
@@ -546,6 +561,7 @@ export class Valley extends Phaser.Scene {
   pointerCell = { x: 0, y: 0 };
   borderKey = '';
 
+  private lanterns: Phaser.GameObjects.Graphics[] = [];
   private bowls: { sprite: Phaser.GameObjects.Graphics; until: number }[] = [];
   private companionSpot?: Point;
   private besideFarmer(s: State) {
@@ -764,6 +780,11 @@ export class Valley extends Phaser.Scene {
               .fillPoints(pts, true);
         }
     }
+    for (const light of this.lanterns)
+      light.alpha =
+        0.69 +
+        0.14 * Math.sin(time * 0.004 + light.x) +
+        0.07 * Math.sin(time * 0.013);
     for (const bowl of this.bowls)
       bowl.sprite.setVisible(this.r.now() < bowl.until);
     for (const a of this.animals) {
@@ -902,6 +923,7 @@ export class Valley extends Phaser.Scene {
     this.plots.add(this.seasons.ripple);
     this.animals = [];
     this.bowls = [];
+    this.lanterns = [];
     this.companionSpot = undefined;
     const n = 8 + s.house,
       home = iso((n - 1) / 2, (n - 1) / 2);
@@ -1125,15 +1147,38 @@ export class Valley extends Phaser.Scene {
         continue;
       }
       if (o.itemId.startsWith('decor-9-')) {
+        const light = this.add
+          .graphics()
+          .setPosition(p.x, p.y)
+          .setDepth(p.y + 0.05);
+        for (const [x, y] of [
+          [-0.366, -0.313],
+          [-0.035, -0.274],
+          [0.067, -0.8],
+        ] as const) {
+          for (const radius of [10, 7, 4, 2])
+            light
+              .fillStyle(0xffd254, 1 / radius)
+              .fillCircle(
+                x * barnSize * (o.rotation ? -1 : 1),
+                barnBase + y * barnSize,
+                radius,
+              );
+        }
+        this.plots.add(light);
+        this.lanterns.push(light);
         if (!this.textures.exists(o.itemId))
           this.textures.addCanvas(
             o.itemId,
-            barnArt(Number(o.itemId.split('-')[2])),
+            barnArt(
+              this.textures.get('stable').getSourceImage() as HTMLImageElement,
+              Number(o.itemId.split('-')[2]),
+            ),
           );
         this.plots.add(
           this.add
-            .image(p.x, p.y + 8, o.itemId)
-            .setScale(0.48)
+            .image(p.x, p.y + barnBase, o.itemId)
+            .setDisplaySize(barnSize, barnSize)
             .setOrigin(0.5, 1)
             .setDepth(p.y)
             .setFlipX(!!o.rotation)

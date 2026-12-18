@@ -1,4 +1,4 @@
-import { barnArt } from '../game/door';
+import { barnFilter } from '../game/door';
 import { Piece } from './Piece';
 import { animalSheet } from '../game/animals';
 import { catalog, trees, decorFrames } from '../content/catalog';
@@ -137,11 +137,15 @@ export function Art({ id }: { id: string }) {
       style={{ filter }}
     />
   );
-  if (id.startsWith('decor-9-')) {
-    if (!portraits.has(id))
-      portraits.set(id, barnArt(Number(id.split('-')[2])).toDataURL());
-    return <img className="pixel" alt="" src={portraits.get(id)} />;
-  }
+  if (id === 'Celeiro' || id.startsWith('decor-9-'))
+    return (
+      <img
+        className="pixel"
+        alt=""
+        src={base + 'valley/stable.webp'}
+        style={{ filter: barnFilter(Number(id.split('-')[2])) }}
+      />
+    );
   const frame = decorFrames.get(id);
   if (frame !== undefined)
     return (

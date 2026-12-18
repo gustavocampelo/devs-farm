@@ -74,11 +74,21 @@ export function useRoomWalk(
 }
 export type Walk = ReturnType<typeof useRoomWalk>;
 
+// Project the 6 by 5 walk grid onto the painted floor of each room.
+export function floorPoint(x: number, y: number, barn: boolean) {
+  return barn
+    ? [245 + 34 * x - 40.8 * y, 138 + 17 * x + 20.4 * y]
+    : [242 + (x - y) * 43, 121 + (x + y) * 21];
+}
 export function Resident({
+  barn,
+  facing,
   appearance,
   walk,
   seat,
 }: {
+  barn: boolean;
+  facing?: Position;
   appearance: Appearance;
   walk: Walk;
   seat?: [number, number, number];
@@ -93,7 +103,7 @@ export function Resident({
     return strip.toDataURL();
   }, [appearance, sitting]);
   const { x, y } = seat ? { x: seat[0], y: seat[1] } : walk.here;
-  const { x: dx, y: dy } = walk.heading;
+  const { x: dx, y: dy } = facing ?? walk.heading;
   const direction = sitting ? 1 : dx + dy < 0 ? 0 : 1;
   return (
     <g
@@ -101,12 +111,7 @@ export function Resident({
       data-cell={x + ',' + y}
       data-walking={walk.walking}
       style={{
-        transform:
-          'translate(' +
-          (242 + (x - y) * 43) +
-          'px,' +
-          (121 + (x + y) * 21) +
-          'px)',
+        transform: 'translate(' + floorPoint(x, y, barn).join('px,') + 'px)',
         transitionDuration: stepMs + 'ms',
       }}
     >

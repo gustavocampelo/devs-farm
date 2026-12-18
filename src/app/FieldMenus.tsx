@@ -1,3 +1,4 @@
+import { barnFilter } from '../game/door';
 import { defaultAppearance } from '../core/game';
 import { useState } from 'react';
 import type { State, Payload } from '../domain/state';
@@ -435,23 +436,34 @@ export function Atlas({
                       height={h}
                     />
                   )}
-                  {frame !== undefined && (
-                    <svg
+                  {o.itemId.startsWith('decor-9-') ? (
+                    <image
+                      href={import.meta.env.BASE_URL + 'valley/stable.webp'}
                       width={w}
                       height={h}
-                      viewBox={[
-                        (frame % 16) * 64,
-                        Math.floor(frame / 16) * 64,
-                        64,
-                        64,
-                      ].join(' ')}
-                    >
-                      <image
-                        href={import.meta.env.BASE_URL + 'valley/decor.png'}
-                        width={1024}
-                        height={640}
-                      />
-                    </svg>
+                      style={{
+                        filter: barnFilter(Number(o.itemId.split('-')[2])),
+                      }}
+                    />
+                  ) : (
+                    frame !== undefined && (
+                      <svg
+                        width={w}
+                        height={h}
+                        viewBox={[
+                          (frame % 16) * 64,
+                          Math.floor(frame / 16) * 64,
+                          64,
+                          64,
+                        ].join(' ')}
+                      >
+                        <image
+                          href={import.meta.env.BASE_URL + 'valley/decor.png'}
+                          width={1024}
+                          height={640}
+                        />
+                      </svg>
+                    )
                   )}
                 </g>
                 {pen && (

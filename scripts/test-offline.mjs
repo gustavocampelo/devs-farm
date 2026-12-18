@@ -33,6 +33,8 @@ try {
     Promise.all(
       [
         'valley/harvest.png',
+        'valley/stable.webp',
+        'valley/hayloft.webp',
         'valley/decor.png',
         'assets/font.xml',
         'assets/pet-0.png',

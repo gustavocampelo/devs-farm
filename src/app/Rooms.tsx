@@ -1,6 +1,7 @@
+import { BarnScene, StallButtons, Care, useBarn } from './Barn';
 import { Piece, SpritePiece } from './Piece';
 import { design } from '../content/furnishings';
-import { Resident, useRoomWalk, type Walk } from './RoomWalk';
+import { floorPoint, Resident, useRoomWalk, type Walk } from './RoomWalk';
 import { walkable } from '../domain/interior';
 import type { Appearance } from '../core/types';
 import { chime } from '../game/barnSounds';
@@ -159,8 +160,6 @@ export function Stable({ r }: { r: Runtime }) {
     </div>
   );
 }
-const pos = (x: number, y: number, h = 0) =>
-  [242 + (x - y) * 43, 121 + (x + y) * 21 - h].join(',');
 
 function IndoorHorse({ colors }: { colors: number[] }) {
   const ref = useRef<SVGImageElement>(null);
@@ -211,6 +210,7 @@ function Floor({
   sitting,
   items,
   barn,
+  yard,
   selected,
   edit,
   choose,
@@ -223,10 +223,12 @@ function Floor({
   sitting: boolean;
   items: Layout;
   barn: boolean;
+  yard: ReturnType<typeof useBarn>;
   selected: string;
   edit: boolean;
   choose: (x: number, y: number, id: string) => void;
 }) {
+  const pos = (x: number, y: number) => floorPoint(x, y, barn).join(',');
   const free = (x: number, y: number) =>
     !(walk.here.x === x && walk.here.y === y) &&
     !Object.values(items).some(([u, v]) => x === u && y === v);
@@ -245,63 +247,14 @@ function Floor({
   return (
     <svg
       className="floorPlan"
-      viewBox={barn ? '0 0 530 346' : '-14 -139 510 500'}
+      viewBox="-14 -139 510 500"
       aria-label={barn ? 'Interior do celeiro' : 'Interior da casa'}
     >
       <defs>
-        <linearGradient id="timber" x1="0" y1="0" x2=".3" y2="1">
-          <stop stopColor={barn ? '#e6a557' : '#ffcb82'} />
-          <stop offset="1" stopColor={barn ? '#a65d35' : '#d28751'} />
-        </linearGradient>
         <radialGradient id="light">
           <stop stopColor="#ffde77" stopOpacity=".92" />
           <stop offset="1" stopColor="#ffdb77" stopOpacity="0" />
         </radialGradient>
-        <linearGradient id="window" x2="0" y2="1">
-          <stop stopColor="#80d3e1" />
-          <stop offset="1" stopColor="#fff6bf" />
-        </linearGradient>
-        <pattern
-          id="grain"
-          patternUnits="userSpaceOnUse"
-          width="86"
-          height="42"
-        >
-          <path
-            d="M0 0L86 42 M-43 0L43 42 M43 0L129 42"
-            stroke="#7f462d"
-            opacity=".34"
-            strokeWidth=".8"
-          />
-          <path
-            d="M0 1L86 43M13 18l15 7m22-6l11 5m-50-9l7 3m36 3l12 6"
-            stroke="#fff4aa"
-            opacity=".48"
-          />
-          <path
-            d="M30 23l8 4m8-15l12 6m-53-2l4 2m52 14l4 2"
-            stroke="#965032"
-            opacity=".45"
-          />
-        </pattern>
-        <pattern
-          id="paper"
-          patternUnits="userSpaceOnUse"
-          width="14"
-          height="18"
-        >
-          <path
-            d={
-              barn
-                ? 'M3 1V15M9 3V17M5 4l1 9'
-                : 'M7 4l2 4-2 4-2-4Z M0 13l2 4M14 13l-2 4'
-            }
-            fill="none"
-            stroke="#fff6cb"
-            strokeOpacity=".19"
-            strokeWidth=".9"
-          />
-        </pattern>
       </defs>
       {!barn ? (
         <g pointerEvents="none">
@@ -326,294 +279,7 @@ function Floor({
           </g>
         </g>
       ) : (
-        <g>
-          <path
-            d="M20 206L242 96L507 226L285 344Z"
-            fill="#352729"
-            stroke="#261e22"
-            strokeWidth="5"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M23 206L285 334L504 227V238L285 345L23 217Z"
-            fill="#8b4f36"
-            stroke="#542e2c"
-            strokeWidth="2"
-          />
-          <path
-            d="M23 208L285 336L504 229"
-            stroke="#e99852"
-            strokeWidth="4"
-            fill="none"
-          />
-          <path
-            d="M24 119L242 12L503 140V228L285 335L24 207Z"
-            fill="#52322d"
-            stroke="#412729"
-            strokeWidth="4"
-            strokeLinejoin="round"
-          />
-
-          {[0, 1].map((side) => (
-            <g
-              key={side}
-              transform={side ? 'matrix(-1 0 0 1 484 0)' : undefined}
-            >
-              {Array.from({ length: side ? 6 : 5 }, (_, n) => (
-                <g
-                  key={n}
-                  transform={'translate(' + -43 * n + ' ' + 21 * n + ')'}
-                >
-                  <path
-                    d="M242 20L199 41V120L242 99Z"
-                    fill={barn ? '#b44f36' : side ? '#79a493' : '#639684'}
-                    stroke="#533430"
-                    strokeWidth="2"
-                  />
-                  <path
-                    d="M242 24L199 45M242 91L199 112"
-                    stroke="#edb36b"
-                    strokeWidth="7"
-                  />
-                  <path
-                    d="M202 50v57m4-58v57m32-73v55"
-                    stroke="#fff7c5"
-                    strokeOpacity=".16"
-                    strokeWidth="1.5"
-                  />
-                  <path
-                    d="M199 96l43-21v17l-43 21Z"
-                    fill="#723b30"
-                    opacity=".45"
-                  />
-                  <path
-                    d="M199 96l43-21m-43 24l43-21"
-                    stroke="#713e31"
-                    strokeWidth="1.5"
-                  />
-                  <path d="M199 97l43-21" stroke="#f6c885" strokeWidth="1.5" />
-                  <path d="M199 42l43-21" stroke="#8e5038" strokeWidth="11" />
-                  <path d="M198 39l43-21" stroke="#ffcd84" strokeWidth="5" />
-                  <path d="M199 46l43-21" stroke="#54342e" strokeWidth="2" />
-                  {n === 0 && (
-                    <path d="M240 18v79" stroke="#754632" strokeWidth="6" />
-                  )}
-                  <g transform="translate(201 49) skewY(-26)">
-                    <rect width="38" height="57" fill="url(#paper)" />
-                    <path
-                      d="M-1 -4V59M38 -4V59"
-                      stroke="#5c3627"
-                      opacity=".35"
-                      strokeWidth="2"
-                    />
-                    <path
-                      d="M0 62h38M0 -6h38"
-                      stroke="#fff4bc"
-                      strokeWidth="1.25"
-                    />
-                    {[3, 34].map((x) => (
-                      <g key={x}>
-                        {[-4, 63].map((y) => (
-                          <circle
-                            key={y}
-                            cx={x}
-                            cy={y}
-                            r="1.45"
-                            fill="#673326"
-                          />
-                        ))}
-                      </g>
-                    ))}
-                    {!barn && n === 0 && !side && (
-                      <g transform="translate(19 22)">
-                        <path d="M0 5v17" stroke="#693624" strokeWidth="3" />
-                        <circle
-                          cy="23"
-                          r="3.5"
-                          fill="#ffe392"
-                          stroke="#8b552c"
-                        />
-                        <circle
-                          r="13"
-                          fill="#85472e"
-                          stroke="#512934"
-                          strokeWidth="2"
-                        />
-                        <circle
-                          r="10.5"
-                          fill="#fff4cc"
-                          stroke="#ffbb5e"
-                          strokeWidth="1.5"
-                        />
-                        <path
-                          d="M0 -8V0l6 3"
-                          stroke="#452131"
-                          strokeWidth="2"
-                          fill="none"
-                        />
-                        <circle r="2" fill="#c95326" />
-                      </g>
-                    )}
-                    {n === 4 && side === 1 && (
-                      <g transform="translate(19 0)">
-                        <circle
-                          cy="27"
-                          r="27"
-                          fill="#ffd64b40"
-                          className="glow"
-                        />
-                        <path d="M0 -7V18" stroke="#4c2c27" strokeWidth="2" />
-                        <path
-                          d="M-7 20L0 14L7 20V34L0 38L-7 34Z"
-                          fill="#e09638"
-                          stroke="#563331"
-                          strokeWidth="2"
-                        />
-                        <rect
-                          x="-4"
-                          y="22"
-                          width="8"
-                          height="10"
-                          fill="#fff6a2"
-                          className="glow"
-                        />
-                        <path
-                          d="M-8 20H8M-8 34H8"
-                          stroke="#613631"
-                          strokeWidth="3"
-                        />
-                      </g>
-                    )}
-                  </g>
-                  {barn && (
-                    <g transform="translate(201 49) skewY(-26)">
-                      <path
-                        d="M7 0v59M17 0v59M28 0v59"
-                        stroke="#762f29"
-                        strokeWidth="1.3"
-                        opacity=".65"
-                      />
-                      {(n === 0 || n >= 3) && (
-                        <>
-                          <path
-                            d="M0 0l40 59M40 0L0 59"
-                            stroke="#632f28"
-                            strokeWidth="8"
-                          />
-                          <path
-                            d="M0 0l40 59M40 0L0 59"
-                            stroke="#f6bd78"
-                            strokeWidth="5"
-                          />
-                        </>
-                      )}
-                      {n === 1 && (
-                        <g transform="translate(20 25)">
-                          <path
-                            d="M-10 -9C-18 17 18 17 10 -9"
-                            stroke="#442d2d"
-                            strokeWidth="9"
-                            fill="none"
-                          />
-                          <path
-                            d="M-10 -9C-18 17 18 17 10 -9"
-                            stroke="#ffcd71"
-                            strokeWidth="5"
-                            fill="none"
-                          />
-                          {[-10, 10].map((k) => (
-                            <circle
-                              key={k}
-                              cx={k}
-                              cy="-6"
-                              r="1.5"
-                              fill="#94523b"
-                            />
-                          ))}
-                        </g>
-                      )}
-                    </g>
-                  )}
-                  {!barn && n === 1 && (
-                    <g transform="translate(208 57) skewY(-26)">
-                      <rect
-                        x="-2"
-                        y="-2"
-                        width="26"
-                        height="23"
-                        rx="2"
-                        fill="#5b3d30"
-                      />
-                      <rect width="22" height="19" fill="#ffc36b" />
-                      <rect x="2" y="2" width="18" height="15" fill="#9dcdcc" />
-                      <circle cx="14" cy="6" r="3" fill="#ffefab" />
-                      <path d="M2 16L7 7L13 14L18 9L20 17H2" fill="#467666" />
-                    </g>
-                  )}
-                  {!barn && n === 3 && (
-                    <g transform="translate(218 61) skewY(-26)">
-                      <path
-                        d="M-13 15h27v4h-27"
-                        stroke="#562c27"
-                        fill="#dd9054"
-                        strokeWidth="1.5"
-                      />
-                      <path
-                        d="M-8 5h16l-2 10H-6Z"
-                        fill="#bd5640"
-                        stroke="#75372e"
-                      />
-                      {[-1, 0, 1].map((t) => (
-                        <g key={t}>
-                          <path
-                            d={'M0 7L' + t * 7 + ' ' + (t === 0 ? -6 : -2)}
-                            stroke="#a6bf54"
-                            strokeWidth="2"
-                          />
-                          <circle
-                            cx={t * 7}
-                            cy={t === 0 ? -6 : -2}
-                            r="3.6"
-                            fill={t === 0 ? '#fff3ae' : '#ff9866'}
-                          />
-                        </g>
-                      ))}
-                    </g>
-                  )}
-                  {n === 2 && (
-                    <g transform="translate(204 51) skewY(-26)">
-                      <rect
-                        width="33"
-                        height="40"
-                        fill="url(#window)"
-                        stroke="#6d392b"
-                        strokeWidth="5"
-                      />
-                      <path
-                        d="M9 12h15l-3 -2h-4l-3 -3h-3Z"
-                        fill="#fffcef"
-                        opacity=".8"
-                      />
-                      <path d="M4 23l7-9 5 5 7-6 7 10V39H4" fill="#6da8a0" />
-                      <path d="M0 32L13 20L28 27L33 22V40H0" fill="#73ae59" />
-                      <path
-                        d="M-2 0h9L3 23l4 17H-2ZM35 0H26l4 23-4 17h9"
-                        fill={barn ? '#f9d687' : '#b95541'}
-                      />
-                      <path d="M-4 41h41" stroke="#734431" strokeWidth="6" />
-                      <path d="M-4 40h41" stroke="#ffd277" strokeWidth="3" />
-                      <path
-                        d="M16 0V40M0 20H33"
-                        stroke="#fff1bd"
-                        strokeWidth="3"
-                      />
-                    </g>
-                  )}
-                </g>
-              ))}
-            </g>
-          ))}
-        </g>
+        <BarnScene yard={yard} edit={edit} lit={lit} />
       )}
       {Array.from({ length: 30 }, (_, i) => {
         const x = i % 6,
@@ -627,16 +293,10 @@ function Floor({
           <polygon
             key={i}
             points={tile(x, y)}
-            fill={active ? '#ffe79188' : barn ? 'url(#timber)' : 'transparent'}
-            stroke={
-              active
-                ? '#fff8cb'
-                : edit
-                  ? '#ffe6ac'
-                  : barn
-                    ? '#a3613e'
-                    : 'transparent'
-            }
+            data-cell={x + ',' + y}
+            data-turn={items[id]?.[2]}
+            fill={active ? '#ffe79188' : 'transparent'}
+            stroke={active ? '#fff8cb' : edit ? '#ffe6ac' : 'transparent'}
             strokeWidth={active ? 4 : 1.5}
             role="button"
             aria-label={
@@ -654,40 +314,6 @@ function Floor({
         );
       })}
       <g pointerEvents="none">
-        {barn && (
-          <g>
-            <path d="M27 205L242 100L500 226L285 331Z" fill="url(#grain)" />
-            <path
-              d="M27 205L242 100L500 226"
-              fill="none"
-              stroke="#612c24"
-              strokeWidth="10"
-              opacity=".16"
-            />
-            {[0, 1].map((n) => (
-              <path
-                key={n}
-                d={
-                  n
-                    ? 'M361 96l39 18 1 63-135 62-48-21Z'
-                    : 'M112 98l39-20 1 66 116 55-41 22Z'
-                }
-                fill="#fff5a8"
-                opacity=".105"
-              />
-            ))}
-            <g transform="translate(285 307)">
-              <path
-                d="M-31 0L0 -15L31 0L0 15Z"
-                fill="#944433"
-                stroke="#884232"
-                strokeWidth="2"
-              />
-              <path d="M-24 0L0 -11L24 0L0 11Z" fill="none" stroke="#ffbd69" />
-              <path d="M-8 0L0 -4L8 0L0 4Z" fill="#ffda8b" />
-            </g>
-          </g>
-        )}
         {walk.path.map(({ x, y }, i) => (
           <g key={x + ',' + y} transform={'translate(' + pos(x, y) + ')'}>
             {i === walk.path.length - 1 ? (
@@ -722,7 +348,7 @@ function Floor({
             </g>
           )}
           {horse && stall && (
-            <g transform={'translate(' + pos(stall[0]! - 0.35, 4, 0) + ')'}>
+            <g transform={'translate(' + pos(stall[0]! - 0.35, 4) + ')'}>
               <SpritePiece base index={12} size={94} />
               <IndoorHorse colors={horse} />
             </g>
@@ -739,6 +365,8 @@ function Floor({
         .map(([id, [x, y, d]]) =>
           id === 'actor' ? (
             <Resident
+              facing={yard.facing}
+              barn={barn}
               key="actor"
               appearance={appearance}
               walk={walk}
@@ -864,6 +492,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
       return note('O fazendeiro está neste quadrado.');
     set({ ...items, [id]: [x, y, at?.[2] ?? 0] });
   }
+  const yard = useBarn(r, barn, id, choose, pick, note);
   function nudge(dx: number, dy: number, dr = 0) {
     if (!at) return;
     const x = at[0] + dx,
@@ -950,7 +579,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
               sit(false);
               set(items);
               note('');
-              pick(id || Object.keys(items)[0] || '');
+              pick(items[id] ? id : Object.keys(items)[0] || '');
             }}
           >
             Editar
@@ -972,6 +601,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
           }
           items={items}
           barn={barn}
+          yard={yard}
           selected={id}
           edit={!!draft}
           choose={choose}
@@ -1055,6 +685,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
         ) : (
           <>
             <div className="pieces">
+              {barn && <StallButtons yard={yard} walking={walk.walking} />}
               {Object.keys(items).map((k) => (
                 <button
                   key={k}
@@ -1070,8 +701,10 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
               ))}
             </div>
             <div className="roomAction" key={id}>
-              {id && <strong>{label(id)}</strong>}
-              {id === 'bed' ? (
+              {items[id] && <strong>{label(id)}</strong>}
+              {barn && yard.selected ? (
+                <Care yard={yard} open={open} />
+              ) : id === 'bed' ? (
                 <>
                   <small>
                     O descanso recupera toda a energia e adianta colheitas e
@@ -1177,7 +810,11 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
                 <small>
                   {walk.walking
                     ? 'A caminho…'
-                    : 'Toque no piso para andar ou escolha um móvel para interagir.'}
+                    : barn
+                      ? yard.pair.length
+                        ? 'Escolha um animal para se aproximar ou toque no piso para andar.'
+                        : 'Toque no pássaro da janela. Seus animais aparecerão nas baias.'
+                      : 'Toque no piso para andar ou escolha um móvel para interagir.'}
                 </small>
               )}
             </div>

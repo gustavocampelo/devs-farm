@@ -75,10 +75,9 @@ test('casa, edição no celeiro e passeio com o cavalo', async ({ page }) => {
   await page.reload();
   await click('Casa');
   await click('Celeiro');
-  await expect(page.locator('polygon[aria-label="Feno"]')).toHaveAttribute(
-    'points',
-    /^285,121/,
-  );
+  const hay = page.locator('polygon[aria-label="Feno"]');
+  await expect(hay).toHaveAttribute('data-cell', '1,0');
+  await expect(hay).toHaveAttribute('data-turn', '1');
   await click('Casa');
   await click('Montaria');
   await expect(page.getByRole('button', { name: 'Crina 5' })).toHaveAttribute(

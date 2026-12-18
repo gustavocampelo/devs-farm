@@ -33,13 +33,8 @@
     opacity: 0;
   }
 }
-.live .barnHall {
-  background: radial-gradient(
-    ellipse at 50% 42%,
-    #92734b,
-    #564434 50%,
-    #312931 95%
-  );
+.live .room.barnHall {
+  background: #240f08;
 }
 .live .room:before {
   content: '';
@@ -398,17 +393,78 @@
 .live .cottageHall {
   background: #204748;
 }
-.live .cottageHall:before {
+.live :is(.cottageHall, .barnHall):before {
   display: none;
 }
-.live .room.cottageHall .floorPlan {
+.live .room:is(.cottageHall, .barnHall) .floorPlan {
   overflow: hidden;
 }
-.cottageHall .roomBar,
-.cottageHall .roomDock {
+:is(.cottageHall, .barnHall) .roomBar,
+:is(.cottageHall, .barnHall) .roomDock {
   z-index: 1;
   position: relative;
 }
-.cottageHall .floorPlan polygon[role='button']:hover {
+:is(.cottageHall, .barnHall) .floorPlan polygon[role='button']:hover {
   fill: #ffe4a435;
+}
+
+.stall[role='button'] {
+  cursor: pointer;
+  outline: none;
+}
+.stall[role='button']:is(:hover, :focus-visible) .stallHit {
+  fill: #ffe88519;
+  stroke: #ffe18d;
+  stroke-width: 1.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .groom {
+    animation: groom 0.57s ease-in-out 3 both;
+  }
+  @keyframes groom {
+    0%,
+    100% {
+      transform: translate(-9px, -6px) rotate(-23deg);
+    }
+    55% {
+      transform: translate(9px, 7px) rotate(19deg);
+    }
+  }
+  .grainDrop {
+    animation: grainDrop 0.72s ease-in both;
+  }
+  @keyframes grainDrop {
+    0% {
+      transform: translateY(-19px);
+      opacity: 0;
+    }
+    20%,
+    78% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(16px);
+      opacity: 0;
+    }
+  }
+  .affection {
+    animation: affection 1.95s ease-out both;
+  }
+  @keyframes affection {
+    0% {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    18% {
+      transform: translateY(-6px) scale(1.2);
+      opacity: 1;
+    }
+    60% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-30px);
+      opacity: 0;
+    }
+  }
 }

@@ -34,7 +34,7 @@ export function SpritePiece({
     <g transform={turn % 2 ? 'scale(-1 1)' : undefined}>
       <svg
         x={-size / 2}
-        y={-size * 0.81}
+        y={-size * (base && index === 12 ? 0.7 : 0.81)}
         width={size}
         height={size}
         viewBox={[
