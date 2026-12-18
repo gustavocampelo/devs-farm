@@ -34,6 +34,7 @@ try {
       [
         'valley/harvest.png',
         'valley/stable.webp',
+        'valley/habitats.webp',
         'valley/hayloft.webp',
         'valley/decor.png',
         'assets/font.xml',

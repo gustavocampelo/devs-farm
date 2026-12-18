@@ -1,3 +1,15 @@
+import {
+  count,
+  habitatPose,
+  landscape,
+  normalized,
+  residentKind,
+  shelter,
+  shelterUrl,
+  tileSize,
+  type Enclosure,
+  type Greeting,
+} from './habitat';
 import { animalFrame } from './companion';
 import { actionMs, stepDistance, walkSpeed } from '../domain/background';
 import { barnArt, hinge, type Passage } from './door';
@@ -36,7 +48,7 @@ export type Controls = {
   tool: Task['action'] | 'walk' | 'pan';
   seed: string;
   place?: { itemId: string; id: string; rotation: number };
-  focus: (id: string) => void;
+  focus: (id: string, animal?: number) => void;
   open: (menu: string) => void;
   placed: () => void;
 };
@@ -303,6 +315,7 @@ export class Valley extends Phaser.Scene {
       'soil2',
     ])
       this.load.image(id, import.meta.env.BASE_URL + 'valley/' + id + '.png');
+    this.load.image('habitats', shelterUrl);
     this.load.image('stable', import.meta.env.BASE_URL + 'valley/stable.webp');
     this.load.image('cottage', import.meta.env.BASE_URL + 'valley/hearth.webp');
     this.load.spritesheet(
@@ -394,6 +407,42 @@ export class Valley extends Phaser.Scene {
         to = { x: g.x + 0.5, y: g.y + 0.5 },
         s = this.r.state;
       if (first && this.controls.tool === 'walk' && !this.controls.place) {
+        let target: (typeof this.animals)[number] | undefined;
+        for (const animal of this.animals) {
+          if (
+            !animal.pen ||
+            (target && target.sprite.depth > animal.sprite.depth)
+          )
+            continue;
+          const { sprite } = animal,
+            radius = sprite.displayWidth * 0.275;
+          if (
+            Math.hypot(pos.x - sprite.x, pos.y - sprite.y + radius * 0.8) <
+            radius
+          )
+            target = animal;
+        }
+        if (target?.pen) {
+          this.controls.focus(target.pen.id, target.index);
+          return;
+        }
+        const roof = this.shelters.find(({ o, x, y, size }) => {
+          const u = ((pos.x - x) * (o.rotation ? -1 : 1)) / size + 0.5,
+            v = (pos.y - y) / size + 1;
+          if (u < 0 || u >= 1 || v < 0 || v >= 1) return false;
+          const slot = shelter(o).slot;
+          return (
+            (this.textures.getPixelAlpha(
+              Math.floor(((slot % 3) + u) * tileSize),
+              Math.floor((Math.floor(slot / 3) + v) * tileSize),
+              'habitats',
+            ) ?? 0) > 100
+          );
+        });
+        if (roof) {
+          this.controls.focus(roof.o.id);
+          return;
+        }
         const barn = s.objects.find((o) => {
           if (!o.itemId.startsWith('decor-9-')) return false;
           const p = iso(o.x, o.y);
@@ -562,6 +611,8 @@ export class Valley extends Phaser.Scene {
   borderKey = '';
 
   private lanterns: Phaser.GameObjects.Graphics[] = [];
+  greeting?: Greeting;
+  private shelters: { o: Enclosure; x: number; y: number; size: number }[] = [];
   private bowls: { sprite: Phaser.GameObjects.Graphics; until: number }[] = [];
   private companionSpot?: Point;
   private besideFarmer(s: State) {
@@ -595,9 +646,10 @@ export class Valley extends Phaser.Scene {
     scale: number;
     x: number;
     y: number;
-    span: number;
+    wake?: Phaser.GameObjects.Graphics;
+    pen?: Enclosure;
+    index?: number;
     seed: number;
-    fed: number;
   }[] = [];
   draw() {
     this.floor = this.add
@@ -787,6 +839,8 @@ export class Valley extends Phaser.Scene {
         0.07 * Math.sin(time * 0.013);
     for (const bowl of this.bowls)
       bowl.sprite.setVisible(this.r.now() < bowl.until);
+    const animTime = performance.now(),
+      clock = this.r.now();
     for (const a of this.animals) {
       if (a.kind === 'bee') {
         const angle = time * 0.002 + a.seed;
@@ -802,56 +856,26 @@ export class Valley extends Phaser.Scene {
           .setFrame(12 + (Math.floor(time / 32 + a.seed) % 12));
         continue;
       }
-      const speed =
-        a.kind === 'ox' || a.kind === 'cattle'
-          ? 0.00043
-          : a.kind === 'aviary'
-            ? 0.001
-            : 0.0007;
-      const f = time * speed + Math.abs(a.seed),
-        stop = f % 6 < 2,
-        sinceFeed = this.r.now() - a.fed,
-        feeding = a.fed > 0 && sinceFeed >= 0 && sinceFeed < 7000,
-        approach = feeding
-          ? Math.min(1, sinceFeed / 950, (7000 - sinceFeed) / 950)
-          : 0,
-        eating = approach === 1;
-      const phase = Math.floor(f / 6) * 4 + Math.max(0, (f % 6) - 2);
-      const p = iso(
-        a.x +
-          a.span *
-            (0.5 +
-              0.39 * approach * Math.sin(a.seed) +
-              0.43 * (1 - approach) * Math.sin(phase)),
-        a.y +
-          a.span *
-            (0.5 +
-              0.39 * approach * Math.cos(a.seed) +
-              0.4 * (1 - approach) * Math.cos(phase * 0.8)),
-      );
-      const flight =
-        a.kind === 'aviary' && !stop && !eating
-          ? Math.sin((Math.max(0, (f % 6) - 2) * Math.PI) / 4) *
-            24 *
-            (1 - approach)
-          : 0;
+      const o = a.pen!,
+        phase = habitatPose(o, a.index!, animTime, clock, this.greeting);
+      const x = a.x + phase.x * a.scale * (o.rotation ? -1 : 1),
+        y = a.y + phase.y * a.scale;
       a.sprite
-        .setPosition(p.x, p.y - flight)
-        .setDepth(p.y)
-        .setScale(a.scale)
-        .setFlipX(
-          eating
-            ? Math.sin(a.seed) > Math.cos(a.seed)
-            : Math.cos(phase) + 0.8 * Math.sin(phase * 0.8) < 0,
-        )
-        .setFrame(
-          animalFrame(
-            a.kind,
-            time + Math.abs(a.seed) * 389,
-            !stop || feeding,
-            eating,
-          ),
-        );
+        .setPosition(x, y - phase.jump * a.scale)
+        .setDepth(y)
+        .setScale(a.scale * phase.size)
+        .setFlipX(phase.flip !== !!o.rotation)
+        .setFrame(phase.frame);
+      if (a.wake) {
+        a.sprite.setCrop(0, 0, 144, phase.swim ? 121 : 144);
+        a.wake
+          .setVisible(phase.swim)
+          .setPosition(x, y)
+          .setDepth(y + 0.01)
+          .setScale(
+            phase.size * a.scale * (1 + 0.11 * Math.sin(time * 0.005 + a.seed)),
+          );
+      }
     }
     if (this.animals.length) this.plots.sort('depth');
     const left = mid.x - w / 2,
@@ -913,6 +937,103 @@ export class Valley extends Phaser.Scene {
       });
     }
   }
+
+  greet(g: Greeting) {
+    this.greeting = g;
+    for (const a of this.animals) {
+      if (a.pen?.id === g.id && (g.call || a.index === g.index))
+        this.fx.burst(
+          a.sprite.x,
+          a.sprite.y - a.sprite.displayHeight * 0.4,
+          g.call ? '*!' : '*+',
+          g.call ? 0xffea87 : 0xff717b,
+          3,
+        );
+    }
+  }
+  private drawHabitat(o: Enclosure, p: Point, w: number) {
+    const scale = w / 3,
+      sign = o.rotation ? -1 : 1;
+    const { size, left, top, lampX, lampY } = shelter(o);
+    const { width, cx, height, cy } = normalized;
+    for (const front of [false, true]) {
+      const key = front
+        ? 'gate-' + o.itemId + '-' + o.tier
+        : 'yard-' + o.itemId + '-' + o.tier;
+      if (!this.textures.exists(key))
+        this.textures.addCanvas(
+          key,
+          landscape(
+            o,
+            front,
+            this.textures.get('habitats').getSourceImage() as HTMLImageElement,
+          ),
+        );
+      this.plots.add(
+        this.add
+          .image(p.x, p.y, key)
+          .setOrigin(cx / width, cy / height)
+          .setScale(scale / 3)
+          .setFlipX(!!o.rotation)
+          .setDepth(p.y + (front ? 46 : -40) * scale),
+      );
+    }
+    this.shelters.push({
+      o,
+      x: p.x + (left + size / 2) * scale * sign,
+      y: p.y + (top + size) * scale,
+      size: size * scale,
+    });
+    const glow = this.add
+      .graphics()
+      .setPosition(p.x + lampX * scale * sign, p.y + lampY * scale)
+      .setDepth(p.y - 39 * scale);
+    for (const radius of [10, 6, 3])
+      glow.fillStyle(0xffcf54, 0.96 / radius).fillCircle(0, 0, radius * scale);
+    this.plots.add(glow);
+    this.lanterns.push(glow);
+    if (o.fed && this.r.now() - o.fed < 7000) {
+      const bowl = this.add
+        .graphics()
+        .setPosition(p.x, p.y + 16 * scale)
+        .setScale(scale);
+      bowl
+        .fillStyle(0x5e3219)
+        .fillEllipse(0, 1, 25, 9)
+        .fillStyle(0xc48347)
+        .fillEllipse(0, -1, 24, 9)
+        .fillStyle(0xfeda70)
+        .fillEllipse(0, -1, 21, 6);
+      this.plots.add(bowl.setDepth(p.y + scale));
+      this.bowls.push({ sprite: bowl, until: o.fed + 7000 });
+    }
+    for (let index = 0; index < count(o); index++) {
+      const kind = residentKind(o, index);
+      const sprite = this.add
+        .sprite(p.x, p.y, this.animalTexture(kind))
+        .setOrigin(0.5, 0.92);
+      this.plots.add(sprite);
+      const wake =
+        kind === 'duck'
+          ? this.add
+              .graphics()
+              .lineStyle(2.7, 0xf4ffff, 0.85)
+              .strokeEllipse(0, 0, 56, 10)
+          : undefined;
+      if (wake) this.plots.add(wake);
+      this.animals.push({
+        sprite,
+        wake,
+        pen: o,
+        index,
+        kind,
+        x: p.x,
+        y: p.y,
+        scale,
+        seed: 0,
+      });
+    }
+  }
   refresh(s: State) {
     this.plots.remove(
       [this.actor, this.pet, this.marker, this.seasons.ripple],
@@ -923,6 +1044,7 @@ export class Valley extends Phaser.Scene {
     this.plots.add(this.seasons.ripple);
     this.animals = [];
     this.bowls = [];
+    this.shelters = [];
     this.lanterns = [];
     this.companionSpot = undefined;
     const n = 8 + s.house,
@@ -1076,74 +1198,7 @@ export class Valley extends Phaser.Scene {
         continue;
       }
       if (pens.includes(o.itemId)) {
-        for (let i = 0; i < w; i++)
-          for (const side of [0, 1, 2, 3]) {
-            const edge = side < 2 ? -0.5 : w - 0.5;
-            const pos = iso(
-              o.x + (side % 2 ? edge : i),
-              o.y + (side % 2 ? i : edge),
-            );
-            this.plots.add(
-              this.add
-                .image(pos.x, pos.y, 'rail')
-                .setOrigin(0.5, 0.55)
-                .setScale(0.5)
-                .setFlipX(side % 2 === 1)
-                .setDepth(pos.y),
-            );
-          }
-        const sign = iso(o.x + (o.rotation ? w - 1 : 0), o.y + w - 0.45);
-        this.plots.add(
-          this.add
-            .text(
-              sign.x,
-              sign.y - 9,
-              o.itemId === 'cattle' ? 'Gado' : item.name.split(' ').at(-1)!,
-              {
-                font: 'bold 9px sans-serif',
-                color: '#fff3c4',
-                backgroundColor: '#704023',
-                padding: { x: 3, y: 2 },
-              },
-            )
-            .setOrigin(0.5)
-            .setDepth(sign.y + 3),
-        );
-        if (o.fed && this.r.now() - o.fed < 7000) {
-          const bowl = this.add
-            .graphics()
-            .fillStyle(0x875133)
-            .fillEllipse(p.x, p.y, 17, 8)
-            .fillStyle(0xffc34f)
-            .fillEllipse(p.x, p.y - 2, 14, 6);
-          this.plots.add(bowl.setDepth(p.y - 2));
-          this.bowls.push({ sprite: bowl, until: o.fed + 7000 });
-        }
-        for (let j = 0; j < (o.male ?? 0) + (o.female ?? 0); j++) {
-          const cattle = ['cattle', 'barn-production'].includes(o.itemId);
-          const kind = cattle && j < (o.male ?? 0) ? 'ox' : o.itemId;
-          const sprite = this.add
-            .sprite(p.x, p.y, this.animalTexture(kind))
-            .setOrigin(0.5, 0.92)
-            .setDepth(p.y);
-          this.plots.add(sprite);
-          this.animals.push({
-            sprite,
-            x: o.x,
-            y: o.y,
-            span: w - 1,
-            kind: species(kind),
-            scale:
-              (cattle || kind === 'donkey'
-                ? 0.48
-                : kind === 'aviary'
-                  ? 0.34
-                  : 0.36) *
-              (1 - (j % 3) * 0.05),
-            seed: j * 2.4 + Math.abs(o.x + o.y),
-            fed: o.fed ?? 0,
-          });
-        }
+        this.drawHabitat(o, p, w);
         continue;
       }
       if (o.itemId.startsWith('decor-9-')) {
@@ -1197,10 +1252,9 @@ export class Valley extends Phaser.Scene {
             kind: 'bee',
             x: p.x,
             y: p.y,
-            span: 0,
+
             scale: 0.19,
             seed: j * 2.1 + Math.abs(o.x),
-            fed: 0,
           });
         }
       }

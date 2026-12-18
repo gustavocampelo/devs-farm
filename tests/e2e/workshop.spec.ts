@@ -101,6 +101,7 @@ test('animais inteiros, com cauda, patas e orelhas dentro de cada quadro de anim
       'donkey',
       'ox',
       'coop',
+      'rooster',
       'aviary',
       'bee',
       'barn-production',

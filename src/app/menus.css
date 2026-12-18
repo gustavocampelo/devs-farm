@@ -1166,7 +1166,7 @@
   margin-bottom: 1px;
 }
 .live .focused .property :is(span, small, p),
-.live .property button:last-child:nth-child(odd) {
+.live .property > button:last-child:nth-child(odd) {
   grid-column: 1/-1;
 }
 .live .focused .property button {

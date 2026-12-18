@@ -95,6 +95,7 @@ function Field({ r }: { r: Runtime }) {
     scene.current?.leave();
     setMenu(m);
   }
+  const [animalIndex, selectAnimal] = useState(0);
   const [picked, pick] = useState('');
   const [celebrate, showLevel] = useState(0);
   const lastAdmin = useRef(r.state.adminRevision);
@@ -179,7 +180,8 @@ function Field({ r }: { r: Runtime }) {
     tool: 'walk',
     seed: 'radish',
     open: setMenu,
-    focus: (id) => {
+    focus: (id, animal = 0) => {
+      selectAnimal(animal);
       pick(id);
       open('Propriedade');
     },
@@ -322,6 +324,7 @@ function Field({ r }: { r: Runtime }) {
     (s.tiles.some((t) => t.id === placed.id) ||
       s.objects.some((o) => o.id === placed.id));
   const inspect = (id: string) => {
+    selectAnimal(0);
     pick(id);
     open('Propriedade');
   };
@@ -911,7 +914,14 @@ function Field({ r }: { r: Runtime }) {
                           Entrar no celeiro
                         </button>
                       )}
-                      <Actions s={s} now={now} o={o} send={send} />
+                      <Actions
+                        animalIndex={menu === 'Propriedade' ? animalIndex : 0}
+                        greet={(g) => scene.current?.greet(g)}
+                        s={s}
+                        now={now}
+                        o={o}
+                        send={send}
+                      />
                       <button
                         disabled={!!o.readyAt}
                         onClick={() => equip(o.itemId, o.id)}

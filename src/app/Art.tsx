@@ -1,3 +1,4 @@
+import { habitatIds, shelterUrl } from '../game/habitat';
 import { barnFilter } from '../game/door';
 import { Piece } from './Piece';
 import { animalSheet } from '../game/animals';
@@ -163,20 +164,21 @@ export function Art({ id }: { id: string }) {
         }}
       />
     );
-  if (
-    entry?.category === 'pet' ||
-    [
-      'rabbit',
-      'duck',
-      'goat',
-      'cattle',
-      'donkey',
-      'aviary',
-      'coop',
-      'barn-production',
-      'pen',
-    ].includes(id)
-  ) {
+  const slot = habitatIds.indexOf(id);
+  if (slot >= 0)
+    return (
+      <i
+        aria-hidden
+        className="pixel"
+        style={{
+          backgroundImage: 'url(' + shelterUrl + ')',
+          backgroundSize: '300% 300%',
+          backgroundPosition:
+            (slot % 3) * 50 + '% ' + Math.floor(slot / 3) * 50 + '%',
+        }}
+      />
+    );
+  if (entry?.category === 'pet') {
     if (!portraits.has(id))
       portraits.set(id, animalSheet(id, undefined, true).toDataURL());
     return <img className="pixel" alt="" src={portraits.get(id)} />;

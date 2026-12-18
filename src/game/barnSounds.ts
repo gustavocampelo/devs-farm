@@ -10,6 +10,7 @@ export function animalCall(kind: string) {
   void audio.resume();
   const horse = kind === 'horse',
     hen =
+      kind === 'rooster' ||
       kind === 'chick' ||
       kind === 'aviary' ||
       kind === 'coop' ||

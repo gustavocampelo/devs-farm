@@ -1,0 +1,139 @@
+.live .veil.focused section:has(.penCare) {
+  width: min(395px, 95vw);
+  max-height: min(91dvh, 940px);
+}
+.live .veil.focused:has(.near) {
+  justify-items: center;
+  background: #16312cd9;
+}
+.live .veil.focused section:has(.near) {
+  width: min(760px, 95vw);
+}
+.live .property .penCare {
+  grid-column: 1/-1;
+  flex-basis: 100%;
+  min-width: 0;
+  width: 100%;
+  display: grid;
+  gap: 7px;
+  text-align: center;
+  color: #513021;
+}
+.live .property .penCare small {
+  font-size: 13px;
+  line-height: 1.2;
+  margin: 0;
+  color: #543b25;
+}
+.live .penCare .pastureWindow {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #6b9866, #2a5948 86%);
+  border: 2px solid #563625;
+  box-shadow: inset 0 0 0 2px #e2aa62;
+  border-radius: 13px;
+}
+.pastureWindow:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.3;
+  background: radial-gradient(#fff999 1px, transparent 1.3px) 0 0/26px 26px;
+}
+.live .pastureWindow canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: pointer;
+  max-width: min(100%, 36dvh);
+  margin: auto;
+  touch-action: manipulation;
+}
+.live .near .pastureWindow canvas {
+  max-width: min(100%, 76dvh);
+}
+.live .pastureWindow b,
+.live .pastureWindow button.nearToggle {
+  position: absolute;
+  bottom: 7px;
+  left: 7px;
+  color: #fff2bf;
+  font-size: 12px;
+  background: #244639;
+  padding: 6px;
+  border-radius: 9px;
+  border: 1px solid #c99a58;
+  box-shadow: none;
+}
+.live .pastureWindow button.nearToggle {
+  left: auto;
+  right: 7px;
+  min-height: 31px;
+}
+.live .property .penCare :is(.careButtons, .herdPicker) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.live .property .penCare .herdPicker {
+  align-items: center;
+  grid-template-columns: 40px 1fr 40px;
+  color: #2c5642;
+}
+.live .property .penCare .herdPicker button {
+  font-size: 22px;
+  min-height: 30px;
+  padding: 0;
+}
+.live .property .penCare button {
+  grid-column: auto;
+  min-height: 36px;
+  line-height: 1.12;
+  font-size: 13px;
+}
+.live .property .penCare .foodClock {
+  display: grid;
+  gap: 5px;
+}
+.foodClock progress {
+  height: 9px;
+  width: 100%;
+  accent-color: #579146;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.foodClock progress::-webkit-progress-bar {
+  background: #ceaa70;
+}
+.foodClock progress::-webkit-progress-value {
+  background: linear-gradient(#9ec856, #559149);
+}
+.live .property .penCare .foodClock small {
+  font-weight: 600;
+}
+.live .property .penCare button.feedHerd {
+  background: #36684b;
+  box-shadow:
+    inset 0 2px #739659,
+    inset 0 -3px #234b37;
+  color: #fff8dd;
+}
+@media (max-width: 560px) {
+  .live .veil.focused:has(.penCare) {
+    justify-items: center;
+    padding-inline: 5px;
+  }
+  .live .veil.focused .property:has(.penCare) {
+    gap: 6px;
+    padding: 7px;
+  }
+  .live .near .pastureWindow canvas {
+    max-width: 100%;
+  }
+  .live .penCare:not(.near) .pastureWindow canvas {
+    max-width: min(90%, 29dvh);
+  }
+}

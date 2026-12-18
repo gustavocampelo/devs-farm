@@ -26,6 +26,7 @@ const coats: Record<string, Colors> = {
   frog: ['#398051', '#78be43', '#ceeb66'],
   duck: wool,
   coop: snow,
+  rooster: ['#883122', '#d76624', '#ffbb46'],
   chick: yellow,
   aviary: ['#255785', '#288fb2', '#65dacc'],
 };
@@ -181,7 +182,7 @@ export function drawAnimal(c: Context, k: string, index: number) {
   const small = ['frog', 'chick', 'aviary', 'rabbit'].includes(k);
   oval(ground, '#29351955', 0, -2, small ? 24 : 32, small ? 6 : 8);
   if (k === 'frog') return frog(c, fur, m);
-  if (['duck', 'chick', 'coop', 'aviary'].includes(k))
+  if (['duck', 'chick', 'coop', 'rooster', 'aviary'].includes(k))
     return bird(c, k, fur, m);
   const cow = k === 'cattle',
     ox = k === 'ox',
@@ -829,7 +830,8 @@ function frog(c: Context, fur: Colors, m: Motion) {
 }
 function bird(c: Context, k: string, fur: Colors, m: Motion) {
   const { walk, wave, step, t, blink, play, tilt } = m;
-  const hen = k === 'coop',
+  const rooster = k === 'rooster',
+    hen = k === 'coop' || rooster,
     blue = k === 'aviary',
     duck = k === 'duck',
     chick = k === 'chick';
@@ -866,7 +868,9 @@ function bird(c: Context, k: string, fur: Colors, m: Motion) {
   if (hen || blue) {
     for (let i = 0; i < 3; i++) {
       const x = -32 - i * 3,
-        z = blue ? wave * 3 + 8 - i * 4 : -25 + i * 8 + wave * 2;
+        z = blue
+          ? wave * 3 + 8 - i * 4
+          : (rooster ? -38 : -19) + i * 8 + wave * 2;
       body.outline(
         blue ? fur[i]! : i === 0 ? '#174850' : '#296f72',
         -10,
@@ -888,11 +892,13 @@ function bird(c: Context, k: string, fur: Colors, m: Motion) {
   const flap =
     blue && walk ? wave * 1.1 : play * Math.sin(t * 2) * 1.2 + wave * 0.12;
   const wing = painter(c, hinge(0, 0, flap, -3, y));
-  const plumage = blue
-    ? ['#203970', '#3178b5', '#75d5d5']
-    : duck
-      ? ['#663d32', '#aa6135', '#eba963']
-      : fur;
+  const plumage = rooster
+    ? ['#223347', '#156057', '#48b39c']
+    : blue
+      ? ['#203970', '#3178b5', '#75d5d5']
+      : duck
+        ? ['#663d32', '#aa6135', '#eba963']
+        : fur;
   wing.outline(
     plumage[0]!,
     -22,
@@ -974,7 +980,14 @@ function bird(c: Context, k: string, fur: Colors, m: Motion) {
   );
   if (hen) {
     for (const i of [-1, 0, 1])
-      form(head, pink, i * 5, -14 + Math.abs(i) * 3, 4, 7);
+      form(
+        head,
+        rooster ? ['#9c1517', '#e83e21', '#ff7647'] : pink,
+        i * 5,
+        -14 + Math.abs(i) * 3,
+        4,
+        rooster ? 10 : 6,
+      );
     form(head, pink, 6, 10, 4, 6);
   } else if (chick)
     head.outline(gold, -6, -10, -11, -19, -3, -15, 0, -20, 3, -11);

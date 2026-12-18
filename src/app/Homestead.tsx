@@ -1,3 +1,5 @@
+import { PenCare } from './PenCare';
+import type { Greeting } from '../game/habitat';
 import { drawHorse, seatLift } from '../game/horse';
 import { defaultTack } from '../domain/haven';
 import { Art } from './Art';
@@ -12,7 +14,7 @@ import {
   pens,
   catalog,
 } from '../content/catalog';
-import { cost, footprint, hour } from '../domain/landscape';
+import { cost, footprint } from '../domain/landscape';
 import type { State, Payload } from '../domain/state';
 export const lessons = [
   [
@@ -461,6 +463,8 @@ function Fishing({ s }: { s: State }) {
   );
 }
 export function Actions({
+  animalIndex,
+  greet,
   s,
   o,
   now,
@@ -468,6 +472,8 @@ export function Actions({
 }: {
   s: State;
   o: State['objects'][number];
+  animalIndex: number;
+  greet: (g: Greeting) => void;
   now: number;
   send: Props['send'];
 }) {
@@ -504,30 +510,15 @@ export function Actions({
         </>
       )}
       {pen && (
-        <>
-          <span>
-            {o.male ?? 0} ♂ + {o.female ?? 0} ♀ · limite {5 + 5 * tier}
-          </span>
-          <button onClick={() => act('male')}>
-            {['cattle', 'barn-production'].includes(o.itemId) ? 'Boi' : 'Macho'}{' '}
-            · 40
-          </button>
-          <button onClick={() => act('female')}>
-            {['cattle', 'barn-production'].includes(o.itemId)
-              ? 'Vaca'
-              : 'Fêmea'}{' '}
-            · 40
-          </button>
-          <button onClick={() => act('feed')}>
-            Alimentar ({s.inventory.feed ?? 0})
-          </button>
-          {!!o.fed && (
-            <small>
-              Sem comida, morte em {left(o.fed + 72 * hour)}
-              {o.birth ? ' · Cria em ' + left(o.birth) : ''}
-            </small>
-          )}
-        </>
+        <PenCare
+          start={animalIndex}
+          o={o}
+          now={now}
+          stock={s.inventory.feed ?? 0}
+          coins={s.coins}
+          act={act}
+          greet={greet}
+        />
       )}
       {(pen || i >= 0) && tier < 3 && (
         <>

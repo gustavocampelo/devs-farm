@@ -1,3 +1,4 @@
+import { habitatIds, shelterUrl, tileSize } from '../game/habitat';
 import { barnFilter } from '../game/door';
 import { defaultAppearance } from '../core/game';
 import { useState } from 'react';
@@ -385,7 +386,8 @@ export function Atlas({
               tree = trees.indexOf(o.itemId),
               pen = pens.includes(o.itemId);
             const item = catalog.find((i) => i.id === o.itemId);
-            const frame = decorFrames.get(o.itemId);
+            const frame = decorFrames.get(o.itemId),
+              slot = habitatIds.indexOf(o.itemId);
             const asset = lake
               ? 'valley/pool'
               : tree >= 0
@@ -429,12 +431,31 @@ export function Atlas({
                       : undefined
                   }
                 >
-                  {asset && (
-                    <image
-                      href={import.meta.env.BASE_URL + asset + '.png'}
+                  {pen ? (
+                    <svg
                       width={w}
                       height={h}
-                    />
+                      viewBox={[
+                        (slot % 3) * tileSize,
+                        Math.floor(slot / 3) * tileSize,
+                        tileSize,
+                        tileSize,
+                      ].join(' ')}
+                    >
+                      <image
+                        href={shelterUrl}
+                        width={tileSize * 3}
+                        height={tileSize * 3}
+                      />
+                    </svg>
+                  ) : (
+                    asset && (
+                      <image
+                        href={import.meta.env.BASE_URL + asset + '.png'}
+                        width={w}
+                        height={h}
+                      />
+                    )
                   )}
                   {o.itemId.startsWith('decor-9-') ? (
                     <image
