@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 test('casa, edição no celeiro e passeio com o cavalo', async ({ page }) => {
+  // This tour waits for several animated room changes and a full reload.
+  test.setTimeout(60000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 390, height: 844 });
