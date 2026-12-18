@@ -672,7 +672,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
               pick(items[id] ? id : Object.keys(items)[0] || '');
             }}
           >
-            Editar
+            <Art id="edit" /> Editar
           </button>
         )}
       </div>
@@ -763,7 +763,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
                 className="primary"
                 onClick={() => void act('save')}
               >
-                Confirmar
+                <Art id="check" /> Confirmar
               </button>
             </div>
           </>

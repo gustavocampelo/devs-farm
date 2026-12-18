@@ -13,7 +13,7 @@ import { animalCall, unlockSounds } from '../game/barnSounds';
 import { Guide, Home, Actions, Album } from './Homestead';
 import { trees, fish, fishValues, pens } from '../content/catalog';
 import { hour, cost } from '../domain/landscape';
-import { ToolArt } from './ToolArt';
+import { Icon, ToolArt } from './ToolArt';
 import { useEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
 import { Runtime } from '../sync/runtime';
@@ -32,6 +32,7 @@ import type { Payload, Task } from '../domain/state';
 
 import './live.css';
 import './menus.css';
+import './kit.css';
 const labels = {
   walk: 'Andar',
   pan: 'Mover mapa',
@@ -373,13 +374,14 @@ function Field({ r }: { r: Runtime }) {
           </small>
         </button>
         <span>
-          <i className="coin" />
+          <Icon name="coin" />
           {s.coins} moedas
           <br />
-          <i className="gem" />
+          <Icon name="gem" />
           {s.crystals} cristais
         </span>
         <span>
+          <Icon name="energy" />
           {available(s, now)} / {s.energyMax} energia{' '}
           <meter
             min={0}
@@ -425,7 +427,12 @@ function Field({ r }: { r: Runtime }) {
             {s.riding ? '↓' : '↑'}
           </button>
         )}
-        <button onClick={() => cam?.centerOn(10, 255)}>⌂</button>
+        <button
+          aria-label="Centralizar na casa"
+          onClick={() => cam?.centerOn(10, 255)}
+        >
+          <Icon name="Casa" />
+        </button>
       </div>
       {r.switched && !menu && (
         <button className="takeOver" onClick={() => location.reload()}>
@@ -490,7 +497,7 @@ function Field({ r }: { r: Runtime }) {
         </div>
         <div className="tools">
           {(['walk', 'plow', 'plant', 'water', 'harvest', 'pan'] as const).map(
-            (k, i) => (
+            (k) => (
               <button
                 key={k}
                 aria-pressed={tool === k}
@@ -501,7 +508,7 @@ function Field({ r }: { r: Runtime }) {
                   select(k);
                 }}
               >
-                <ToolArt index={i} />
+                <ToolArt action={k} />
                 {labels[k]}
               </button>
             ),
@@ -571,7 +578,7 @@ function Field({ r }: { r: Runtime }) {
                 aria-label="Fechar"
                 onClick={() => open('')}
               >
-                Fechar ×
+                Fechar ×<Icon name="close" />
               </button>
             </div>
             {menu === 'Sair' && (
@@ -695,20 +702,7 @@ function Field({ r }: { r: Runtime }) {
                 </button>
                 {s.tasks.map((t, i) => (
                   <article key={t.id}>
-                    <ToolArt
-                      index={Math.min(
-                        4,
-                        [
-                          'walk',
-                          'plow',
-                          'plant',
-                          'water',
-                          'harvest',
-                          'produce',
-                          'collect',
-                        ].indexOf(t.action),
-                      )}
-                    />
+                    <ToolArt action={t.action} />
                     {i + 1}. {labels[t.action]} ·{' '}
                     {s.tiles.some((v) => v.id === t.target)
                       ? 'Canteiro ' +
@@ -764,26 +758,7 @@ function Field({ r }: { r: Runtime }) {
                       <h3 className="questSection">Missões permanentes</h3>
                     )}
                     <article>
-                      <ToolArt
-                        index={
-                          [
-                            'walk',
-                            'plow',
-                            'plant',
-                            'water',
-                            'harvest',
-                            'sell',
-                          ].indexOf(q.counter.split(':').at(-1)!) === 5
-                            ? 4
-                            : [
-                                'walk',
-                                'plow',
-                                'plant',
-                                'water',
-                                'harvest',
-                              ].indexOf(q.counter.split(':').at(-1)!)
-                        }
-                      />
+                      <ToolArt action={q.counter.split(':').at(-1)!} />
                       <div className="objective">
                         <strong>{q.name}</strong>
                         <small>
@@ -834,7 +809,8 @@ function Field({ r }: { r: Runtime }) {
                       send({ type: 'manage', action: 'house', id: 'home' })
                     }
                   >
-                    Ampliar · Nível {5 + s.house * 10} · {cost(s.house)} moedas
+                    <Icon name="upgrade" /> Ampliar · Nível {5 + s.house * 10} ·{' '}
+                    {cost(s.house)} moedas
                   </button>
                 )}
                 <small>A casa tem posição fixa junto à cerca.</small>
@@ -936,7 +912,7 @@ function Field({ r }: { r: Runtime }) {
                         }
                         onClick={() => equip(o.itemId, o.id)}
                       >
-                        Mover
+                        <Icon name="pan" /> Mover
                       </button>
                       <button
                         disabled={
@@ -953,7 +929,7 @@ function Field({ r }: { r: Runtime }) {
                           })
                         }
                       >
-                        Girar · {o.rotation ? 'B' : 'A'}
+                        <Icon name="turn" /> Girar · {o.rotation ? 'B' : 'A'}
                       </button>
                       <button
                         disabled={scene.current?.trip?.id === o.id}
@@ -964,6 +940,9 @@ function Field({ r }: { r: Runtime }) {
                             .catch(() => {})
                         }
                       >
+                        <Icon
+                          name={trees.includes(o.itemId) ? 'axe' : 'Mochila'}
+                        />{' '}
                         {trees.includes(o.itemId)
                           ? 'Cortar e guardar'
                           : 'Remover e guardar'}
@@ -975,6 +954,7 @@ function Field({ r }: { r: Runtime }) {
                             task(o.readyAt ? 'collect' : 'produce', o.id)
                           }
                         >
+                          <ToolArt action={o.readyAt ? 'collect' : 'produce'} />{' '}
                           {o.readyAt ? 'Coletar' : 'Produzir'}
                         </button>
                       )}
@@ -985,7 +965,7 @@ function Field({ r }: { r: Runtime }) {
                     p.id === activeId && (
                       <article className="property" key={p.id}>
                         <button onClick={() => equip('plot', p.id)}>
-                          Mover
+                          <Icon name="pan" /> Mover
                         </button>
                         <button
                           onClick={() =>
@@ -996,7 +976,7 @@ function Field({ r }: { r: Runtime }) {
                             })
                           }
                         >
-                          Girar · {p.rotation ? 'B' : 'A'}
+                          <Icon name="turn" /> Girar · {p.rotation ? 'B' : 'A'}
                         </button>
                         <Art id={p.cropId ? 'seed:' + p.cropId : 'plot'} />
                         {p.state !== 'planted' && (

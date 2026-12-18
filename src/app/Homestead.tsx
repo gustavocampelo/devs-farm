@@ -370,7 +370,7 @@ export function Actions({
             n={stock(o, now)}
           />
           <button disabled={!!trip || !stock(o, now)} onClick={cast}>
-            Pescar · {stock(o, now)} peixes
+            <Art id="fish" /> Pescar · {stock(o, now)} peixes
           </button>
           <button
             disabled={!!trip || (o.due ?? 0) > now}
@@ -394,10 +394,10 @@ export function Actions({
       {(pen || i >= 0) && tier < 3 && (
         <>
           <button onClick={() => act('upgrade')}>
-            Ampliar · {cost(tier)} moedas
+            <Art id="upgrade" /> Ampliar · {cost(tier)} moedas
           </button>
           <button disabled={s.crystals < 5} onClick={() => act('premium')}>
-            Ampliar · 5 cristais
+            <Art id="upgrade" /> Ampliar · 5 cristais
           </button>
         </>
       )}

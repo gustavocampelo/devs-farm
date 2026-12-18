@@ -11,6 +11,8 @@ import { Tackle } from './LakeView';
 import {
   count,
   habitatPose,
+  railSpans,
+  shelterDepth,
   landscape,
   normalized,
   residentKind,
@@ -520,15 +522,6 @@ export class Valley extends Phaser.Scene {
           )
             target = animal;
         }
-        if (target?.pen) {
-          this.controls.focus(target.pen.id, target.index);
-          return;
-        }
-        const canopy = this.garden?.canopyAt(pos);
-        if (canopy) {
-          this.controls.focus(canopy);
-          return;
-        }
         const roof = this.shelters.find(({ o, x, y, size }) => {
           const u = ((pos.x - x) * (o.rotation ? -1 : 1)) / size + 0.5,
             v = (pos.y - y) / size + 1;
@@ -542,6 +535,15 @@ export class Valley extends Phaser.Scene {
             ) ?? 0) > 100
           );
         });
+        if (target?.pen && (!roof || target.sprite.depth > roof.depth)) {
+          this.controls.focus(target.pen.id, target.index);
+          return;
+        }
+        const canopy = this.garden?.canopyAt(pos);
+        if (canopy) {
+          this.controls.focus(canopy);
+          return;
+        }
         if (roof) {
           this.controls.focus(roof.o.id);
           return;
@@ -715,7 +717,13 @@ export class Valley extends Phaser.Scene {
 
   private lanterns: Phaser.GameObjects.Graphics[] = [];
   greeting?: Greeting;
-  private shelters: { o: Enclosure; x: number; y: number; size: number }[] = [];
+  private shelters: {
+    o: Enclosure;
+    x: number;
+    y: number;
+    size: number;
+    depth: number;
+  }[] = [];
   private bowls: { sprite: Phaser.GameObjects.Graphics; until: number }[] = [];
   private companionSpot?: Point;
   private besideFarmer(s: State) {
@@ -963,9 +971,11 @@ export class Valley extends Phaser.Scene {
         phase = habitatPose(o, a.index!, animTime, clock, this.greeting);
       const x = a.x + phase.x * a.scale * (o.rotation ? -1 : 1),
         y = a.y + phase.y * a.scale;
+      // Keep the back row in front of the shelter as the pen grows.
+      const depth = a.y + Math.max(phase.y * a.scale, -6 + phase.y * 0.04);
       a.sprite
         .setPosition(x, y - phase.jump * a.scale)
-        .setDepth(y)
+        .setDepth(depth)
         .setScale(a.scale * phase.size)
         .setFlipX(phase.flip !== !!o.rotation)
         .setFrame(phase.frame);
@@ -974,7 +984,7 @@ export class Valley extends Phaser.Scene {
         a.wake
           .setVisible(phase.swim)
           .setPosition(x, y)
-          .setDepth(y + 0.01)
+          .setDepth(depth + 0.01)
           .setScale(
             phase.size * a.scale * (1 + 0.11 * Math.sin(time * 0.005 + a.seed)),
           );
@@ -1054,43 +1064,89 @@ export class Valley extends Phaser.Scene {
         );
     }
   }
-  private drawHabitat(o: Enclosure, p: Point, w: number) {
+  private drawHabitat(
+    o: Enclosure,
+    p: Point,
+    w: number,
+    occupied: Set<string>,
+  ) {
     const scale = w / 3,
       sign = o.rotation ? -1 : 1;
     const { size, left, top, lampX, lampY } = shelter(o);
     const { width, cx, height, cy } = normalized;
-    for (const front of [false, true]) {
-      const key = front
-        ? 'gate-' + o.itemId + '-' + o.tier
-        : 'yard-' + o.itemId + '-' + o.tier;
-      if (!this.textures.exists(key))
+    const source = this.textures
+      .get('habitats')
+      .getSourceImage() as HTMLImageElement;
+    const depth = p.y + shelterDepth(w);
+    for (const layer of ['ground', 'house', 'rear', 'front'] as const) {
+      const key =
+        'pen-' +
+        layer +
+        '-' +
+        o.itemId +
+        '-' +
+        (layer === 'ground' ? 0 : (o.tier ?? 0));
+      const front = layer === 'front';
+      const rails = layer === 'rear' || front;
+      if (!this.textures.exists(key)) {
         this.textures.addCanvas(
           key,
-          landscape(
-            o,
-            front,
-            this.textures.get('habitats').getSourceImage() as HTMLImageElement,
-          ),
+          landscape(o, front, source, rails ? 'rails' : layer),
         );
-      this.plots.add(
-        this.add
-          .image(p.x, p.y, key)
-          .setOrigin(cx / width, cy / height)
-          .setScale(scale / 3)
-          .setFlipX(!!o.rotation)
-          .setDepth(p.y + (front ? 46 : -40) * scale),
-      );
+      }
+      if (!rails) {
+        this.plots.add(
+          this.add
+            .image(p.x, p.y, key)
+            .setOrigin(cx / width, cy / height)
+            .setScale(scale / 3)
+            .setFlipX(!!o.rotation)
+            .setDepth(layer === 'house' ? depth : -2),
+        );
+        continue;
+      }
+      const texture = this.textures.get(key);
+      for (const { side, j, neighbour, depth: offset } of railSpans(
+        o,
+        w,
+        front,
+      )) {
+        if (!front && occupied.has(neighbour)) continue;
+        const name = side + '-' + j;
+        // Cut between posts. All spans share the original cached rail texture.
+        const start = Math.round((3 * j * 94) / w);
+        const end = j === w - 1 ? 3 * cx : Math.round((3 * (j + 1) * 94) / w);
+        if (!texture.has(name)) {
+          texture.add(
+            name,
+            0,
+            3 * cx + (side > 0 ? start : -end),
+            0,
+            end - start,
+            height * 3,
+          );
+        }
+        this.plots.add(
+          this.add
+            .image(p.x + (sign * side * start * scale) / 3, p.y, key, name)
+            .setOrigin(sign * side > 0 ? 0 : 1, cy / height)
+            .setScale(scale / 3)
+            .setFlipX(!!o.rotation)
+            .setDepth(p.y + offset),
+        );
+      }
     }
     this.shelters.push({
       o,
       x: p.x + (left + size / 2) * scale * sign,
       y: p.y + (top + size) * scale,
       size: size * scale,
+      depth,
     });
     const glow = this.add
       .graphics()
       .setPosition(p.x + lampX * scale * sign, p.y + lampY * scale)
-      .setDepth(p.y - 39 * scale);
+      .setDepth(depth + 0.01);
     for (const radius of [10, 6, 3])
       glow.fillStyle(0xffcf54, 0.96 / radius).fillCircle(0, 0, radius * scale);
     this.plots.add(glow);
@@ -1179,11 +1235,18 @@ export class Valley extends Phaser.Scene {
     });
     for (const tile of s.tiles)
       this.garden.plant(tile, orders.get(tile.id) ?? -1, now);
+    const yards = new Set<string>();
+    for (const o of s.objects) {
+      if (!pens.includes(o.itemId)) continue;
+      const [w, h] = footprint(o.itemId, o.tier, o.rotation);
+      for (let x = o.x; x < o.x + w; x++)
+        for (let y = o.y; y < o.y + h; y++) yards.add(x + ',' + y);
+    }
     for (const o of s.objects) {
       const [w, h] = footprint(o.itemId, o.tier, o.rotation);
       const p = iso(o.x + (w - 1) / 2, o.y + (h - 1) / 2);
       if (pens.includes(o.itemId)) {
-        this.drawHabitat(o, p, w);
+        this.drawHabitat(o, p, w, yards);
         continue;
       }
       if (o.itemId.startsWith('decor-9-')) {
@@ -1245,6 +1308,7 @@ export class Valley extends Phaser.Scene {
       }
       this.garden.object(o, p, now);
     }
+    this.shelters.sort((a, b) => b.depth - a.depth);
     this.plots.sort('depth');
   }
   update(time: number, delta: number) {

@@ -80,3 +80,51 @@ for (const width of [320, 1024]) {
     },
   );
 }
+
+test('ferramentas e menus têm arte própria e a loja respeita movimento reduzido', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 660 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?preview=1');
+  await page.getByText('Pular tutorial').click();
+  const belt = page.locator('.belt .tools button, .belt nav button');
+  await expect(belt).toHaveCount(14);
+  const atlas = await belt
+    .locator('.kitIcon')
+    .evaluateAll((icons) =>
+      icons.map((icon) => getComputedStyle(icon).backgroundPosition),
+    );
+  expect(new Set(atlas).size).toBe(14);
+  for (const name of [
+    'Arar',
+    'Plantar',
+    'Regar',
+    'Colher',
+    'Mover mapa',
+    'Andar',
+  ]) {
+    const button = page.getByRole('button', { name, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(button.locator('.kitIcon')).toHaveCSS(
+      'animation-name',
+      'none',
+    );
+  }
+  await page.getByRole('button', { name: 'Loja', exact: true }).click();
+  await expect(page.locator('.stock .filters [data-icon]')).toHaveCount(8);
+  await expect(page.locator('.slot [data-icon=lock]').first()).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Comprar 1 · 5 moedas' }),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.stock .itemView > .pixel')).toHaveCSS(
+    'animation-name',
+    'none',
+  );
+  expect(
+    await page
+      .locator('.ledger')
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+});

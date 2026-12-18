@@ -265,16 +265,6 @@
   vertical-align: -2px;
   margin-right: 5px;
 }
-.coin {
-  border-radius: 50%;
-  border: 2px solid #a3551f;
-  background: #ffbc23;
-  box-shadow: inset 2px 2px #ffff91;
-}
-.gem {
-  clip-path: polygon(22% 0, 78% 0, 100% 35%, 50% 100%, 0 35%);
-  background: conic-gradient(#d9ffff, #12b4d1, #384691, #3cdde4, #d9ffff);
-}
 .hint {
   font-size: 13px;
   padding: 6px 14px;

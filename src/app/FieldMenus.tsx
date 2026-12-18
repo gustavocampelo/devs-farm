@@ -243,7 +243,7 @@ export function Wardrobe({
                   </small>
                 ) : (
                   <small>
-                    <i className="coin" />
+                    <Art id="coin" />
                     {40 + i * 25}
                   </small>
                 )}

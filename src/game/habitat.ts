@@ -1,3 +1,4 @@
+import { TILE_HEIGHT } from './rendering/isometric';
 import type { State } from '../domain/state';
 import { species } from './animals';
 import { animalFrame } from './companion';
@@ -75,11 +76,41 @@ export function shelter(o: Enclosure) {
   };
 }
 
+// Each span follows one cell edge, even on upgraded or mirrored plots.
+// The forward pen omits its rear rail where a neighbour already has a gate.
+export function railSpans(o: Enclosure, w: number, front: boolean) {
+  const spans = [];
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < w; j++) {
+      const right = o.rotation ? side < 0 : side > 0;
+      const along = front ? w - 1 - j : j;
+      const outside = front ? w : -1;
+      const horizontal = right === front;
+      spans.push({
+        side,
+        j,
+        neighbour:
+          o.x +
+          (horizontal ? outside : along) +
+          ',' +
+          (o.y + (horizontal ? along : outside)),
+        depth: ((front ? 1 : -1) * (w - j - 0.5) * TILE_HEIGHT) / 2,
+      });
+    }
+  }
+  return spans;
+}
+
+// The outermost rear span is always a quarter tile behind the centre.
+export const shelterDepth = (w: number) =>
+  Math.max((-7 * w) / 3, 1 - TILE_HEIGHT / 4);
+
 // Draw in a single isometric coordinate system for both Phaser and the close-up.
 export function landscape(
   o: Enclosure,
   front: boolean,
   image: HTMLImageElement,
+  layer: 'preview' | 'ground' | 'rails' | 'house' = 'preview',
 ) {
   const { width, height, cx, cy } = normalized;
   const canvas = document.createElement('canvas');
@@ -177,7 +208,7 @@ export function landscape(
       }
     }
   }
-  if (!front) {
+  if (!front && (layer === 'ground' || layer === 'preview')) {
     c.save();
     c.beginPath();
     c.moveTo(0, -48);
@@ -220,8 +251,12 @@ export function landscape(
         oval('#ffda8e80', x, -10 + 3.9 * i, 4, 1.7);
       }
     c.restore();
+  }
+  if (layer === 'preview' || layer === 'rails') {
     rail(-1);
     rail(1);
+  }
+  if (!front && (layer === 'house' || layer === 'preview')) {
     for (let i = 0; i < 12; i++)
       sprig((i % 2 ? 1 : -1) * (48 + i * 3), -15 + i * 1.4, i % 3 !== 0);
     oval('#462f2032', 7, -13, size * 0.46, size * 0.108);
@@ -254,9 +289,6 @@ export function landscape(
         oval('#c4783c', x, y - 6 - j * 2, 2.8, 1.3);
       }
     }
-  } else {
-    rail(-1);
-    rail(1);
   }
   return canvas;
 }

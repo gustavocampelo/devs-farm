@@ -2,6 +2,7 @@ import { animalSheet, frameSize, species } from '../game/animals';
 import { animalFrame } from '../game/companion';
 import { animalCall, chime } from '../game/barnSounds';
 import { useMemo, useState, useRef, useEffect } from 'react';
+import { Icon, type IconName } from './ToolArt';
 import { Art } from './Art';
 import {
   catalog,
@@ -76,6 +77,17 @@ const categories: Record<string, string> = {
   supply: 'Ração',
   pet: 'Pets',
   cosmetic: 'Roupas',
+};
+const sections: Record<string, IconName> = {
+  all: 'all',
+  seed: 'plant',
+  product: 'harvest',
+  decor: 'decor',
+  furniture: 'furniture',
+  production: 'production',
+  supply: 'feed',
+  pet: 'pet',
+  cosmetic: 'cosmetic',
 };
 const fold = (v: string) =>
   v
@@ -187,6 +199,7 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
     [amount, setAmount] = useState(1),
     [order, sort] = useState('default'),
     [busy, setBusy] = useState(false),
+    [trade, setTrade] = useState(0),
     [message, notify] = useState(''),
     [confirm, setConfirm] = useState(false);
   const grid = useRef<HTMLDivElement>(null);
@@ -255,6 +268,8 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
     try {
       await r.dispatch(payload);
       if (payload.type === 'buy') chime('buy');
+      if (payload.type === 'buy' || payload.type === 'sell')
+        setTrade((v) => v + 1);
       notify(text);
       setAmount(1);
       setConfirm(false);
@@ -303,7 +318,7 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
     );
     return (
       <div className="inspect">
-        <div className="itemView">
+        <div className="itemView" key={i.id}>
           {i.group === 'cosmetic' ? (
             <Portrait s={{ ...s, appearance: i.appearance }} />
           ) : i.id.startsWith('pet-') || pens.includes(i.id) ? (
@@ -484,18 +499,7 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
     <div className="stock">
       <div className="stockBar">
         <label>
-          <svg
-            aria-hidden
-            width="17"
-            height="17"
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-          >
-            <circle cx="8" cy="8" r="6" />
-            <path d="M12 12l6 6" />
-          </svg>
+          <Icon name="search" />
           <input
             type="search"
             aria-label="Buscar itens"
@@ -543,7 +547,7 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
               aria-pressed={cat === key}
               onClick={() => change(key)}
             >
-              {name}
+              <Icon name={sections[key]!} /> {name}
             </button>
           ))}
       </div>
@@ -552,6 +556,7 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
           {list.map((i) => (
             <button
               className="slot"
+              data-locked={shop && i.level > s.level}
               key={i.id}
               aria-pressed={i.id === current?.id}
               onClick={() => select(i.id)}
@@ -569,18 +574,24 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
               {shop ? (
                 <small>
                   {i.level > s.level ? (
-                    'Nv. ' + i.level
+                    <>
+                      <Icon name="lock" /> Nv. {i.level}
+                    </>
                   ) : i.quantity && i.unique ? (
-                    'Adquirido'
+                    <>
+                      <Icon name="check" /> Adquirido
+                    </>
                   ) : (
                     <>
-                      <i className={i.currency === 'coins' ? 'coin' : 'gem'} />
+                      <Icon name={i.currency === 'coins' ? 'coin' : 'gem'} />
                       {i.price}
                     </>
                   )}
                 </small>
               ) : (
-                <b>{i.equipped ? '✓' : i.quantity}</b>
+                <b aria-label={i.equipped ? 'Equipado' : undefined}>
+                  {i.equipped ? <Icon name="check" /> : i.quantity}
+                </b>
               )}
             </button>
           ))}
@@ -607,14 +618,23 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
       </div>
       <div role="status" className="receipt">
         {r.notice ||
-          message ||
-          list.length +
-            (list.length === 1 ? ' item' : ' itens') +
-            ' · ' +
-            s.coins +
-            ' moedas · ' +
-            s.crystals +
-            ' cristais'}
+          (message ? (
+            <span
+              key={trade}
+              className={/^(Comprou|Vendeu)/.test(message) ? 'paid' : ''}
+            >
+              {/^(Comprou|Vendeu)/.test(message) && (
+                <Icon name={shop ? 'Mochila' : 'sell'} />
+              )}{' '}
+              {message}
+            </span>
+          ) : (
+            <>
+              {list.length} {list.length === 1 ? 'item' : 'itens'} ·{' '}
+              <Icon name="coin" /> {s.coins} moedas · <Icon name="gem" />{' '}
+              {s.crystals} cristais
+            </>
+          ))}
       </div>
     </div>
   );

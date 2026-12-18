@@ -1,3 +1,4 @@
+import { Icon } from './ToolArt';
 import { useEffect, useRef, useState } from 'react';
 import { hour } from '../domain/landscape';
 import { animalCall } from '../game/barnSounds';
@@ -259,7 +260,9 @@ export function PenCare({ start, o, now, stock, coins, act, greet }: Props) {
             </button>
           </div>
           <div className="careButtons">
-            <button onClick={() => touch(index)}>Fazer carinho</button>
+            <button onClick={() => touch(index)}>
+              <Icon name="heart" /> Fazer carinho
+            </button>
             <button disabled={feeding} onClick={() => touch(index, true)}>
               Chamar grupo
             </button>

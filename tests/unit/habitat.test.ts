@@ -2,6 +2,8 @@ import { expect, test } from 'vitest';
 import { pens } from '../../src/content/catalog';
 import {
   habitatIds,
+  railSpans,
+  shelterDepth,
   habitatPose,
   residentKind,
   shelter,
@@ -62,4 +64,43 @@ test('carinho é individual e a alimentação inclui o viveiro inteiro', () => {
     expect(
       Math.floor(habitatPose({ ...yard, fed: 400 }, i, 3600, 3600).frame / 12),
     ).toBe(2);
+});
+
+test('cada divisa tem uma única cerca, atrás do abrigo vizinho, nos dois eixos', () => {
+  for (const w of [2, 3, 4, 5, 6])
+    for (const v of [2, 3, 4, 5, 6])
+      for (const rotation of [0, 1])
+        for (const mirrored of [0, 1]) {
+          const back = { ...yard, rotation, x: 0, y: 0 };
+          for (const horizontal of [true, false]) {
+            const front = {
+              ...yard,
+              rotation: mirrored,
+              x: horizontal ? w : 0,
+              y: horizontal ? 0 : w,
+            };
+            const common = railSpans(back, w, true).filter(({ neighbour }) => {
+              const [x, y] = neighbour.split(',').map(Number);
+              return (
+                x! >= front.x &&
+                y! >= front.y &&
+                x! < front.x + v &&
+                y! < front.y + v
+              );
+            });
+            const duplicates = railSpans(front, v, false).filter(
+              ({ neighbour }) =>
+                neighbour
+                  .split(',')
+                  .every((t) => Number(t) >= 0 && Number(t) < w),
+            );
+            expect(common).toHaveLength(Math.min(w, v));
+            expect(duplicates).toHaveLength(common.length);
+            for (const { depth } of common)
+              expect(depth).toBeLessThan(v * 16 + shelterDepth(v));
+            expect(common.map((t) => t.depth).sort()).toEqual(
+              duplicates.map((t) => v * 16 + t.depth).sort(),
+            );
+          }
+        }
 });

@@ -187,7 +187,7 @@ export function farmer(
         }
         const outfit = a.dress ? trim : shirt;
         for (const sign of [-1, 1]) {
-          if ((side || riding || [3, 5, 8].includes(row)) && sign === -1)
+          if ((side || riding || (row >= 2 && row <= 8)) && sign === -1)
             continue;
           const x =
               32 +
@@ -799,7 +799,14 @@ export function farmer(
             oval(61, 78, 2, 3, '#fa6135');
           }
           oval(45, grip, 6, 6, ink);
-          oval(45, grip, 4, 4, '#a4cdd5');
+          oval(45, grip, 5, 5, '#c37535');
+          oval(45, grip, 4, 4, '#ffce61');
+          oval(45, grip, 3, 3, '#366873');
+          rect(44, grip - 4, 3, 1, '#fff5be');
+          const crankX = 45 + 3 * wave,
+            crankY = grip - 3 * Math.cos(phase);
+          stroke(45, grip, crankX, crankY, 1, '#ffe6a3');
+          oval(crankX, crankY, 1, 1, ink);
           oval(45, grip, 2, 2, '#8c572d');
           arm(40 + wave * 2, grip + wave, 24, 62 - lift * 4);
         } else if (row === 3 || row === 5) {
@@ -812,54 +819,169 @@ export function farmer(
           oval(x, palm + 2, 5, 4, ink);
           oval(x, palm + 1, 4, 3, a.accessory === 4 ? boots[2] : skin[2]);
           if (row === 3) {
-            rect(24, 55, 12, 13, ink);
-            rect(25, 56, 10, 11, '#dfa256');
-            rect(25, 57, 10, 3, '#fff0bc');
+            const lip = 57 + Math.round(wave * 2);
+            oval(29, lip + 8, 8, 7, ink);
+            oval(29, lip + 8, 7, 6, '#ac5b2c');
+            oval(28, lip + 7, 6, 6, '#e99b48');
+            rect(24, lip + 6, 3, 5, '#ffd984');
+            oval(29, lip, 7, 3, ink);
+            oval(29, lip, 6, 2, '#ffe5ae');
+            oval(29, lip - 1, 5, 1, '#885035');
+            rect(27, lip - 2, 2, 2, '#ffcb57');
+            rect(31, lip - 2, 2, 2, '#ffe281');
+            stroke(29, lip + 11, 29, lip + 7, 2, '#376637');
+            stroke(29, lip + 8, 26, lip + 6, 2, '#548a35');
+            stroke(29, lip + 7, 32, lip + 5, 2, '#477638');
             for (let j = 0; j < 3; j++) {
-              const q = (f + j * 2) % 12;
-              if (q > 3 && q < 10)
-                oval(x + 2 + j * 2, palm + 3 + (q - 3) * 1.7, 1, 1, '#f8ce55');
+              const t = (f - 2 - j) / 6;
+              if (t < 0 || t > 1) continue;
+              const u = 43 + j * 3 + 5 * t,
+                v = 61 + 4 * j + 15 * t * t;
+              oval(u, v, 2, 1, '#9b5724');
+              rect(u - 1, v - 1, 2, 2, '#ffdf74');
             }
           } else {
             const cy = 54 + Math.round(reach * 15);
-            oval(x, cy, 8, 8, ink);
-            oval(x, cy, 7, 7, '#e45341');
-            oval(x - 2, cy - 2, 4, 3, '#ff9964');
-            stroke(x, cy - 6, x - 5, cy - 12, 4, '#73be47');
-            stroke(x, cy - 6, x + 4, cy - 10, 3, '#4e9329');
-          }
-        } else if (row > 1) {
-          if (row === 4) {
-            ctx.save();
-            ctx.translate(-5, 0);
-            ctx.translate(49, 65);
-            ctx.rotate(reach * 0.48);
-            ctx.translate(-49, -65);
-            oval(49, 65, 10, 8, ink);
-            rect(40, 58, 18, 12, '#459da5');
-            rect(41, 59, 4, 10, '#a0e3de');
-            stroke(55, 65, 61, 60, 3, '#395469');
-            oval(47, 57, 8, 4, ink);
-            oval(47, 57, 6, 2, '#b9eeea');
-            rect(40, 67, 18, 3, '#285570');
-            rect(61, 58, 4, 6, ink);
-            ctx.restore();
-            for (let j = 0; j < 4; j++) {
-              const q = (f + 3 * j) % 12;
-              rect(57 + (j % 2) * 2, 64 + q * 2, 2, 3, '#9bf3ff');
-              rect(56 + (j % 2) * 2, 65 + q * 2, 1, 2, '#3989c5');
+            for (const [u, c] of [
+              [-5, '#77ab37'],
+              [4, '#d7422a'],
+            ] as const) {
+              oval(x + u, cy, 6, 5, ink);
+              oval(x + u, cy, 5, 4, c);
+              rect(x + u - 3, cy - 3, 3, 2, '#ffdf98');
+              stroke(x + u, cy - 4, x + u - 3, cy - 7, 2, '#39652b');
+              stroke(x + u, cy - 4, x + u + 3, cy - 7, 2, '#78ac37');
             }
-          } else if (row === 2) {
-            const y = 30 + lean * 5;
-            stroke(39, 76, 56, y, 4, ink);
-            stroke(40, 76, 57, y, 2, '#e8a44d');
-            rect(48, y, 15, 6, ink);
-            rect(49, y + 1, 13, 3, '#accac8');
-          } else {
-            oval(47, 67, 12, 8, ink);
-            oval(47, 66, 11, 7, '#ab6133');
-            rect(36, 62, 22, 3, '#ffcc71');
+            oval(x, cy + 6, 11, 6, ink);
+            oval(x, cy + 6, 10, 5, '#a55127');
+            for (let j = 0; j < 3; j++)
+              for (let k = 0; k < 4; k++)
+                rect(
+                  x - 8 + k * 4 + (j % 2),
+                  cy + 4 + j * 2,
+                  3,
+                  1,
+                  j === 2 ? '#c77c3c' : '#ffc464',
+                );
+            rect(x - 11, cy, 23, 4, ink);
+            rect(x - 10, cy + 1, 21, 2, '#ffc467');
+            for (let j = 0; j < 10; j++) {
+              const u = x + Math.cos((j * Math.PI) / 9) * 9,
+                v = cy - Math.sin((j * Math.PI) / 9) * 10;
+              rect(u - 2, v - 1, 4, 4, ink);
+              rect(u - 1, v, 3, 2, '#ffc452');
+            }
           }
+        } else if (row === 4) {
+          // The spout and stream turn about the same grip point.
+          const tilt = reach * 0.54;
+          ctx.save();
+          ctx.translate(41, 59);
+          ctx.rotate(tilt);
+          oval(-7, 5, 6, 6, ink);
+          oval(-7, 5, 4, 4, '#ebb254');
+          oval(-7, 5, 3, 3, '#296254');
+          stroke(6, 5, 17, -4, 5, ink);
+          stroke(7, 6, 18, -3, 3, '#399898');
+          stroke(8, 6, 18, -3, 1, '#95e8d2');
+          oval(18, -3, 3, 4, ink);
+          oval(18, -3, 2, 3, '#ffc457');
+          rect(-9, -2, 19, 16, ink);
+          rect(-8, -1, 17, 13, '#21656b');
+          rect(-7, 0, 12, 12, '#2c9c92');
+          rect(-6, 2, 3, 8, '#80dfc9');
+          oval(0, -2, 9, 3, ink);
+          oval(0, -2, 8, 2, '#e6a342');
+          oval(0, -3, 6, 1, '#9cf3fc');
+          rect(-8, 10, 17, 2, '#e9a03e');
+          rect(-7, 10, 5, 1, '#ffe99c');
+          oval(-1, -6, 7, 5, ink);
+          oval(-1, -6, 6, 4, '#de9843');
+          oval(-1, -6, 5, 3, '#15535c');
+          ctx.restore();
+          arm(37, 49, 23, 60);
+          if (f >= 2 && f <= 10)
+            for (let j = 0; j < 5; j++) {
+              const t = ((f + 2 * j) % 10) / 10;
+              const u =
+                41 +
+                18 * Math.cos(tilt) +
+                3 * Math.sin(tilt) +
+                Math.sin(t * Math.PI) * 1.5 -
+                (j % 3);
+              const v = 58 + 18 * Math.sin(tilt) + 22 * t * t;
+              rect(u, v, 2, 3, '#307dae');
+              rect(u, v, 1, 2, '#cdfbff');
+              if (t > 0.7) rect(u - 3, 85, 3, 1, '#95e5ff');
+            }
+        } else if (row === 2) {
+          const swing = reach * reach;
+          const headX = 56 - Math.round(reach * 3),
+            headY = 38 + Math.round(36 * swing);
+          const hx = 35 + reach * 3,
+            hy = 58 + reach * 7;
+          const shaft = (width: number, color: string, offset: number) =>
+            stroke(
+              hx - 9 + offset,
+              hy + (hy - headY) * 0.55 + offset,
+              headX + offset,
+              headY + offset,
+              width,
+              color,
+            );
+          shaft(5, ink, -2);
+          shaft(3, '#b8642e', -1);
+          shaft(1, '#ffce73', -1);
+          oval(headX, headY, 4, 4, ink);
+          oval(headX, headY, 3, 3, '#778394');
+          rect(headX - 1, headY - 1, 2, 2, '#ffe084');
+          for (let j = 0; j < 9; j++) {
+            const x = headX - 3 - Math.floor((j * j) / 10),
+              y = headY + 2 + j;
+            rect(x, y, 8 + j, 2, ink);
+            rect(
+              x + 1,
+              y,
+              6 + j,
+              1,
+              j === 8 ? '#eaffff' : j > 4 ? '#97bad3' : '#526480',
+            );
+            rect(x + 2, y, 2, 1, '#c1ddee');
+          }
+          const gripX = hx + (headX - hx) * 0.55,
+            gripY = hy + (headY - hy) * 0.55;
+          oval(gripX, gripY, 4, 4, ink);
+          oval(gripX, gripY, 3, 3, a.accessory === 4 ? boots[2] : skin[2]);
+          arm(hx, hy, 23, 57 + reach * 6);
+          if (f >= 6 && f <= 9)
+            for (let j = 0; j < 3; j++) {
+              const t = f - 6;
+              rect(
+                50 + j * 3 + (j - 1) * t,
+                82 - t * (5 - j) + t * t,
+                3,
+                2,
+                '#8a4728',
+              );
+            }
+        } else if (row === 6 || row === 7) {
+          const y = 61 + Math.round(reach * 6);
+          oval(44, y - 3, 9, 8, ink);
+          oval(44, y - 3, 8, 7, '#c0d4ca');
+          oval(44, y - 3, 7, 6, '#70462f');
+          rect(33, y, 22, 14, ink);
+          rect(34, y, 20, 13, '#8a432a');
+          for (let j = 0; j < 4; j++)
+            rect(35 + j * 5, y, 4, 12, j === 1 ? '#e6a24e' : '#c07433');
+          rect(34, y + 9, 20, 3, '#415165');
+          rect(35, y + 9, 18, 1, '#ccdedb');
+          oval(44, y, 11, 4, ink);
+          oval(44, y, 10, 3, '#a9bdc0');
+          oval(44, y, 9, 2, row === 6 ? '#f3a637' : '#fff5d4');
+          if (row === 6)
+            for (let j = 0; j < 5; j++)
+              rect(37 + j * 3, y - (j % 2), 2, 1, '#fff399');
+          arm(41, y - 10, 23, y - 2);
         }
         ctx.restore();
       }

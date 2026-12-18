@@ -10,7 +10,6 @@ const actionNames = {
   produce: 'Produção iniciada',
   collect: 'Coleta',
 };
-const icons = { plow: 1, plant: 2, water: 3, harvest: 4 };
 function duration(ms: number) {
   const t = Math.floor(ms / 1000);
   return t < 60
@@ -45,11 +44,7 @@ export function ReturnReport({
         <div className="tally">
           {d.actions.map(({ key, count }) => (
             <div key={key}>
-              {key === 'produce' || key === 'collect' ? (
-                <Art id="coop" />
-              ) : (
-                <ToolArt index={icons[key]} />
-              )}
+              <ToolArt action={key} />
               <span>{actionNames[key]}</span>
               <b>×{count}</b>
             </div>
