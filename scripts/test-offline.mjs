@@ -35,6 +35,9 @@ try {
         'valley/harvest.png',
         'valley/stable.webp',
         'valley/habitats.webp',
+        ...['grove', 'grounds', 'land', 'produce', 'sprouts', 'finishes'].map(
+          (n) => 'valley/' + n + '.webp',
+        ),
         'valley/hayloft.webp',
         'valley/decor.png',
         'assets/font.xml',

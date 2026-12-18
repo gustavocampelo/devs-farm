@@ -102,12 +102,6 @@ export const pens = [
   'barn-production',
   ...pastures.map((i) => i.id),
 ];
-// Keep the order used by scripts/assets/decor.mjs.
-export const decorFrames = new Map(
-  [...coinItems, ...premiumItems]
-    .filter((i) => i.category === 'decor')
-    .map((item, frame) => [item.id, frame]),
-);
 export const catalog: Product[] = [
   ...furnishings,
   ...[...trees, 'lake', 'trail', 'pen'].map((id, i) => ({

@@ -1,5 +1,5 @@
 import { inside } from './haven';
-import { manage, footprint, occupied, starter } from './landscape';
+import { barnFront, manage, footprint, occupied, starter } from './landscape';
 import { cultures } from '../content/cultures';
 import { catalog, expansions, productions, quests } from '../content/catalog';
 import { levels } from '../content/levels';
@@ -455,6 +455,15 @@ export function apply(previous: State, input: Payload, now: number): State {
         .length,
       'Não bloqueie a saída da casa.',
     );
+    if (p.itemId.startsWith('decor-9-')) {
+      const walls = blocked(s);
+      must(
+        barnFront(p).some(
+          (front) => findPath(s.position, front, s.size, s.size, walls).length,
+        ),
+        'Deixe uma passagem livre na frente do celeiro.',
+      );
+    }
     if (!old) add(s, p.itemId, -1);
   }
   if (p.type === 'store') {

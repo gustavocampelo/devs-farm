@@ -1,3 +1,4 @@
+import { gardenIcon, sheets } from '../game/garden';
 import { habitatIds, shelterUrl, tileSize } from '../game/habitat';
 import { barnFilter } from '../game/door';
 import { defaultAppearance } from '../core/game';
@@ -8,10 +9,34 @@ import { clothing, type Layer } from '../data/cosmetics';
 import { ramps } from '../data/palette';
 import { Art } from './Art';
 import { footprint } from '../domain/landscape';
-import { trees, pens, catalog, decorFrames } from '../content/catalog';
+import { trees, pens, catalog } from '../content/catalog';
 import { gridToWorld } from '../game/rendering/isometric';
 import type { Runtime } from '../sync/runtime';
 import { mock } from '../services/auth';
+function GardenIcon({ id, w, h }: { id: string; w: number; h: number }) {
+  const pic = gardenIcon(id);
+  if (!pic) return null;
+  const { sheet, slot } = pic,
+    [cols, rows, size] = sheets[sheet];
+  return (
+    <svg
+      width={w}
+      height={h}
+      viewBox={[
+        (slot % cols) * size,
+        Math.floor(slot / cols) * size,
+        size,
+        size,
+      ].join(' ')}
+    >
+      <image
+        href={import.meta.env.BASE_URL + 'valley/' + sheet + '.webp'}
+        width={cols * size}
+        height={rows * size}
+      />
+    </svg>
+  );
+}
 const labels: Record<Layer, string> = {
   body: 'Corpo',
   hair: 'Cabelo',
@@ -369,16 +394,16 @@ export function Atlas({
             <path d="M16 36V25h8v11M8 25h5v6H8zM27 25h5v6h-5z" fill="#395c56" />
           </g>
           {s.tiles.map((t) => (
-            <rect
-              key={t.id}
-              x={t.x}
-              y={t.y}
-              width={1}
-              height={1}
-              stroke={selected === t.id ? '#fff3ad' : '#6d482d'}
-              strokeWidth={selected === t.id ? 0.15 : 0.06}
-              fill={t.cropId ? '#407947' : '#ac6336'}
-            />
+            <g key={t.id} transform={'translate(' + t.x + ' ' + t.y + ')'}>
+              <rect
+                width={1}
+                height={1}
+                stroke={selected === t.id ? '#fff3ad' : '#6d482d'}
+                strokeWidth={selected === t.id ? 0.15 : 0.06}
+                fill={t.cropId ? '#407947' : '#ac6336'}
+              />
+              <GardenIcon id={t.cropId ?? 'plot'} w={1} h={1} />
+            </g>
           ))}
           {s.objects.map((o) => {
             const [w, h] = footprint(o.itemId, o.tier, o.rotation);
@@ -386,21 +411,7 @@ export function Atlas({
               tree = trees.indexOf(o.itemId),
               pen = pens.includes(o.itemId);
             const item = catalog.find((i) => i.id === o.itemId);
-            const frame = decorFrames.get(o.itemId),
-              slot = habitatIds.indexOf(o.itemId);
-            const asset = lake
-              ? 'valley/pool'
-              : tree >= 0
-                ? tree % 2
-                  ? 'valley/blossom'
-                  : 'valley/orchard'
-                : pen
-                  ? 'assets/fence'
-                  : o.itemId === 'trail'
-                    ? ''
-                    : item?.category === 'production'
-                      ? 'assets/barn'
-                      : '';
+            const slot = habitatIds.indexOf(o.itemId);
             return (
               <g key={o.id} transform={'translate(' + o.x + ' ' + o.y + ')'}>
                 <title>
@@ -448,15 +459,7 @@ export function Atlas({
                         height={tileSize * 3}
                       />
                     </svg>
-                  ) : (
-                    asset && (
-                      <image
-                        href={import.meta.env.BASE_URL + asset + '.png'}
-                        width={w}
-                        height={h}
-                      />
-                    )
-                  )}
+                  ) : null}
                   {o.itemId.startsWith('decor-9-') ? (
                     <image
                       href={import.meta.env.BASE_URL + 'valley/stable.webp'}
@@ -467,24 +470,7 @@ export function Atlas({
                       }}
                     />
                   ) : (
-                    frame !== undefined && (
-                      <svg
-                        width={w}
-                        height={h}
-                        viewBox={[
-                          (frame % 16) * 64,
-                          Math.floor(frame / 16) * 64,
-                          64,
-                          64,
-                        ].join(' ')}
-                      >
-                        <image
-                          href={import.meta.env.BASE_URL + 'valley/decor.png'}
-                          width={1024}
-                          height={640}
-                        />
-                      </svg>
-                    )
+                    <GardenIcon id={o.itemId} w={w} h={h} />
                   )}
                 </g>
                 {pen && (

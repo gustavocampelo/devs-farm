@@ -2,8 +2,8 @@ import { habitatIds, shelterUrl } from '../game/habitat';
 import { barnFilter } from '../game/door';
 import { Piece } from './Piece';
 import { animalSheet } from '../game/animals';
-import { catalog, trees, decorFrames } from '../content/catalog';
-import { cultures } from '../content/cultures';
+import { catalog } from '../content/catalog';
+import { gardenIcon, sheets } from '../game/garden';
 const portraits = new Map<string, string>();
 const base = import.meta.env.BASE_URL;
 const motifs: Record<string, string[]> = {
@@ -126,9 +126,7 @@ export function Art({ id }: { id: string }) {
       </svg>
     );
   const entry = catalog.find((i) => i.id === id),
-    key = id.split(':')[1] ?? id,
-    tree = trees.indexOf(id);
-  const crop = cultures.findIndex((c) => c.id === key);
+    key = id.split(':')[1] ?? id;
   const image = (url: string, filter?: string) => (
     <img
       className="pixel"
@@ -147,23 +145,26 @@ export function Art({ id }: { id: string }) {
         style={{ filter: barnFilter(Number(id.split('-')[2])) }}
       />
     );
-  const frame = decorFrames.get(id);
-  if (frame !== undefined)
+  const pic = gardenIcon(id);
+  if (pic) {
+    const { sheet, slot } = pic,
+      [cols, rows] = sheets[sheet];
     return (
       <i
         aria-hidden
         className="pixel"
         style={{
-          backgroundImage: 'url(' + base + 'valley/decor.png)',
-          backgroundSize: '1600% 1000%',
+          backgroundImage: 'url(' + base + 'valley/' + sheet + '.webp)',
+          backgroundSize: cols * 100 + '% ' + rows * 100 + '%',
           backgroundPosition:
-            ((frame % 16) * 100) / 15 +
+            ((slot % cols) * 100) / (cols - 1) +
             '% ' +
-            (Math.floor(frame / 16) * 100) / 9 +
+            (Math.floor(slot / cols) * 100) / (rows - 1) +
             '%',
         }}
       />
     );
+  }
   const slot = habitatIds.indexOf(id);
   if (slot >= 0)
     return (
@@ -185,24 +186,6 @@ export function Art({ id }: { id: string }) {
   }
   if (id === 'Casa')
     return <img className="pixel" alt="" src={base + 'valley/hearth.webp'} />;
-  if (id === 'plot') return image('valley/soil1');
-  if (id === 'lake') return image('valley/pool');
-  if (tree >= 0)
-    return image(
-      'valley/' + (tree % 2 ? 'blossom' : 'orchard'),
-      'hue-rotate(' + [0, 0, 31, 322, 55, 189][tree] + 'deg)',
-    );
-  if (crop >= 0)
-    return (
-      <i
-        aria-hidden
-        className="pixel cropIcon"
-        style={{
-          backgroundImage: 'url(' + base + 'valley/harvest.png)',
-          backgroundPosition: '100% ' + (crop / 23) * 100 + '%',
-        }}
-      />
-    );
   if (entry?.category === 'pet' || entry?.category === 'cosmetic')
     return (
       <i

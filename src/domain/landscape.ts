@@ -25,6 +25,15 @@ export function footprint(
     ? [i.height + tier, i.width + tier]
     : [i.width + tier, i.height + tier];
 }
+export function barnFront(
+  barn: Pick<State['objects'][number], 'x' | 'y' | 'rotation'>,
+) {
+  return [5, 4, 6, 3, 7, 2, 1, 0].map((i) =>
+    barn.rotation
+      ? { x: barn.x + 8, y: barn.y + i }
+      : { x: barn.x + i, y: barn.y + 8 },
+  );
+}
 export function occupied(s: State, walking = false) {
   const set = new Set<string>();
   const cover = (a: number, b: number, w: number, h: number) => {

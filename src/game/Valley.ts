@@ -15,8 +15,8 @@ import { actionMs, stepDistance, walkSpeed } from '../domain/background';
 import { barnArt, hinge, type Passage } from './door';
 import { restingHorse, horseScale, seatLift } from './horse';
 import { animalSheet, species, frameSize } from './animals';
-import { trees, pens, decorFrames } from '../content/catalog';
-import { footprint, occupied } from '../domain/landscape';
+import { trees, pens } from '../content/catalog';
+import { barnFront, footprint, occupied } from '../domain/landscape';
 import { AsciiFx } from './fx/AsciiFx';
 import { Seasons } from './fx/Seasons';
 import { chime } from './barnSounds';
@@ -29,20 +29,19 @@ import {
 import {
   available,
   blocked,
-  growth,
   interactionPath,
   targetPoint,
   trails,
 } from '../domain/engine';
 import { findPath } from '../core/pathfinding';
-import { catalog } from '../content/catalog';
-import { cultures } from '../content/cultures';
+import { sheets, cropPicture } from './garden';
+import { FieldGarden } from './FieldGarden';
 import type { Runtime } from '../sync/runtime';
 import type { Task, State } from '../domain/state';
 import { farmer, poseIndex } from './farmer';
 // Positions on the square barn texture, relative to the ground anchor.
-const barnSize = 122,
-  barnBase = 12;
+const barnSize = 328,
+  barnBase = 94;
 type Point = { x: number; y: number };
 export type Controls = {
   tool: Task['action'] | 'walk' | 'pan';
@@ -64,6 +63,7 @@ export class Valley extends Phaser.Scene {
   elapsed = 0;
   busy = false;
   dirty = '';
+  private garden!: FieldGarden;
   look = '';
   fx!: AsciiFx;
   private castUntil = 0;
@@ -112,20 +112,17 @@ export class Valley extends Phaser.Scene {
     const n = 8 + s.house,
       scale = 0.04 * n,
       home = iso((n - 1) / 2, (n - 1) / 2),
-      p = barn ? iso(barn.x, barn.y) : home;
+      p = barn ? iso(barn.x + 3.5, barn.y + 3.5) : home;
     const side = barn?.rotation ? -1 : 1;
     const cells = barn
-      ? [
-          { x: barn.x, y: barn.y + 1 },
-          { x: barn.x + 1, y: barn.y },
-        ]
+      ? barnFront(barn)
       : [
           { x: n - 1, y: n },
           { x: n - 2, y: n },
           { x: n, y: n - 1 },
           { x: 7, y: n },
         ];
-    if (side === -1) cells.reverse();
+
     const barriers = blocked(s),
       roads = trails(s),
       next = this.route[0];
@@ -145,7 +142,7 @@ export class Valley extends Phaser.Scene {
             room,
             front,
             x: p.x - side * (barnSize * 0.2),
-            y: p.y,
+            y: p.y + barnBase - barnSize * 0.096,
             width: barnSize * 0.25,
             height: barnSize * 0.275,
             slope: 0.18 * side,
@@ -205,7 +202,7 @@ export class Valley extends Phaser.Scene {
         y = Phaser.Math.Linear(from.y, door.y, f);
       actor
         .setPosition(x, y)
-        .setScale(1 - f * (door.barn ? 0.53 : 0.24))
+        .setScale(1 - f * (door.barn ? 0.12 : 0.24))
         .setAlpha(1 - Phaser.Math.Clamp((f - 0.66) * 3, 0, 1));
       rider
         .setY(4)
@@ -303,33 +300,18 @@ export class Valley extends Phaser.Scene {
   }
   preload() {
     const base = import.meta.env.BASE_URL + 'assets/';
-    for (const id of [
-      'meadow',
-      'cedar',
-      'blossom',
-      'orchard',
-      'pool',
-      'rail',
-      'soil0',
-      'soil1',
-      'soil2',
-    ])
+    for (const id of ['meadow', 'rail'])
       this.load.image(id, import.meta.env.BASE_URL + 'valley/' + id + '.png');
     this.load.image('habitats', shelterUrl);
     this.load.image('stable', import.meta.env.BASE_URL + 'valley/stable.webp');
     this.load.image('cottage', import.meta.env.BASE_URL + 'valley/hearth.webp');
-    this.load.spritesheet(
-      'harvest',
-      import.meta.env.BASE_URL + 'valley/harvest.png',
-      { frameWidth: 64, frameHeight: 64 },
-    );
+    for (const [sheet, [, , size]] of Object.entries(sheets))
+      this.load.spritesheet(
+        sheet,
+        import.meta.env.BASE_URL + 'valley/' + sheet + '.webp',
+        { frameWidth: size, frameHeight: size },
+      );
     this.load.bitmapFont('font', base + 'font.png', base + 'font.xml');
-    this.load.spritesheet(
-      'decor',
-      import.meta.env.BASE_URL + 'valley/decor.png',
-      { frameWidth: 64, frameHeight: 64 },
-    );
-    for (const id of ['barn', 'fence']) this.load.image(id, base + id + '.png');
   }
   tackKey = '';
   animalTexture(id: string, colors?: number[]) {
@@ -426,6 +408,11 @@ export class Valley extends Phaser.Scene {
           this.controls.focus(target.pen.id, target.index);
           return;
         }
+        const canopy = this.garden?.canopyAt(pos);
+        if (canopy) {
+          this.controls.focus(canopy);
+          return;
+        }
         const roof = this.shelters.find(({ o, x, y, size }) => {
           const u = ((pos.x - x) * (o.rotation ? -1 : 1)) / size + 0.5,
             v = (pos.y - y) / size + 1;
@@ -445,7 +432,7 @@ export class Valley extends Phaser.Scene {
         }
         const barn = s.objects.find((o) => {
           if (!o.itemId.startsWith('decor-9-')) return false;
-          const p = iso(o.x, o.y);
+          const p = iso(o.x + 3.5, o.y + 3.5);
           return (
             Math.abs(pos.x - p.x) < barnSize / 2 &&
             pos.y >= p.y + barnBase - barnSize &&
@@ -904,12 +891,7 @@ export class Valley extends Phaser.Scene {
   shake(o: State['objects'][number]) {
     const p = iso(o.x + 0.5 + (o.tier ?? 0) / 2, o.y + 0.5 + (o.tier ?? 0) / 2);
     this.refresh(this.r.state);
-    this.dirty =
-      this.r.state.revision +
-      ':' +
-      (this.r.state.tiles.some((t) => t.state === 'planted')
-        ? Math.floor(this.r.now() / 1000)
-        : 0);
+    this.dirty = String(this.r.state.revision);
     const tree = this.plots.getByName(o.id);
     if (tree)
       this.tweens.add({
@@ -921,8 +903,13 @@ export class Valley extends Phaser.Scene {
       });
     for (let j = 0; j < 3 + (o.tier ?? 0); j++) {
       const fruit = this.add
-        .circle(p.x + Math.sin(j * 4) * 19, p.y - 48, 4, 0xff563c)
-        .setStrokeStyle(1, 0x76382e)
+        .image(
+          p.x + Math.sin(j * 4) * (26 + (o.tier ?? 0) * 6),
+          p.y - 54 - (o.tier ?? 0) * 13,
+          'grove',
+          18 + trees.indexOf(o.itemId),
+        )
+        .setDisplaySize(15, 15)
         .setDepth(4);
       this.tweens.add({
         targets: fruit,
@@ -1071,132 +1058,17 @@ export class Valley extends Phaser.Scene {
         .setScale(0.04 * n),
     );
 
-    for (const t of s.tiles) {
-      const p = iso(t.x, t.y);
-      this.plots.add(
-        this.add
-          .image(
-            p.x,
-            p.y,
-            t.watered ? 'soil2' : t.state === 'virgin' ? 'soil0' : 'soil1',
-          )
-          .setFlipX(!!t.rotation)
-          .setOrigin(0.5, 34 / 80)
-          .setScale(0.5)
-          .setDepth(-5),
-      );
-    }
-    for (const tile of s.tiles) {
-      const { x, y } = iso(tile.x, tile.y),
-        stage = growth(tile, this.r.now());
-      const order = s.tasks.findIndex((q) => q.target === tile.id);
-      if (tile.cropId) {
-        const id = cultures.findIndex((c) => c.id === tile.cropId);
-        this.plots.add(
-          this.add
-            .sprite(
-              x,
-              y + 5,
-              'harvest',
-              id * 6 + (stage.ready ? 5 : stage.stage),
-            )
-            .setScale(0.5)
-            .setOrigin(0.5, 1)
-            .setDepth(y),
-        );
-      }
-      const sec = Math.ceil(stage.remaining / 1000);
-      if (order >= 0 || tile.cropId)
-        this.plots.add(
-          this.add
-            .text(
-              x,
-              y - 24,
-              order >= 0 && !tile.cropId
-                ? String(order + 1)
-                : stage.ready
-                  ? 'Colher'
-                  : Math.floor(sec / 60) +
-                    ':' +
-                    String(sec % 60).padStart(2, '0'),
-              {
-                font: 'bold 10px monospace',
-                color: '#fff9ce',
-                backgroundColor: '#315446',
-                padding: { x: 3, y: 1 },
-              },
-            )
-            .setOrigin(0.5)
-            .setDepth(99999),
-        );
-    }
-    const road = trails(s);
+    this.garden = new FieldGarden(this, this.plots);
+    const now = this.r.now();
+    const orders = new Map<string, number>();
+    s.tasks.forEach((q, i) => {
+      if (!orders.has(q.target)) orders.set(q.target, i);
+    });
+    for (const tile of s.tiles)
+      this.garden.plant(tile, orders.get(tile.id) ?? -1, now);
     for (const o of s.objects) {
-      const item = catalog.find((i) => i.id === o.itemId)!;
       const [w, h] = footprint(o.itemId, o.tier, o.rotation);
-      const p = iso(o.x + (w - 1) / 2, o.y + (h - 1) / 2),
-        tree = trees.indexOf(o.itemId);
-      if (o.itemId === 'trail') {
-        const g = this.add
-          .graphics()
-          .fillStyle(0xeac27a)
-          .fillPoints(
-            [
-              iso(o.x - 0.5, o.y - 0.5),
-              iso(o.x + 0.5, o.y - 0.5),
-              iso(o.x + 0.5, o.y + 0.5),
-              iso(o.x - 0.5, o.y + 0.5),
-            ],
-            true,
-          );
-        // Draw borders only along the outer edges of adjoining path tiles.
-        for (const [dx, dy] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ] as const) {
-          if (road.has(o.x + dx + ',' + (o.y + dy))) continue;
-          for (let i = 0; i < 16; i++) {
-            const t = (i + 0.5) / 16 - 0.5;
-            const edge = iso(o.x + dx * 0.5 + dy * t, o.y + dy * 0.5 + dx * t);
-            const light = dx + dy < 0;
-            g.fillStyle(light ? 0xc78d50 : 0x95613e).fillRect(
-              edge.x - 1,
-              edge.y - 1,
-              2,
-              2,
-            );
-            g.fillStyle(light ? 0xffe297 : 0xcf9351).fillRect(
-              edge.x - 1,
-              edge.y + (light ? 1 : -3),
-              2,
-              2,
-            );
-            if ((i + o.y) % 5 === 0)
-              g.fillStyle(0x90ac45).fillRect(edge.x - 1, edge.y - 1, 2, 2);
-          }
-        }
-        const seed = o.x * 63 + o.y * 43;
-        for (let i = 0; i < 36; i++) {
-          const x = p.x + Math.round(23 * Math.sin(i * 7 + seed));
-          const y =
-            p.y +
-            Math.round(
-              (12 - Math.abs(x - p.x) * 0.5) * Math.cos(i * 13 + seed),
-            );
-          g.fillStyle(i % 2 ? 0xfad98e : 0xd9a764).fillRect(x, y, 2, 1);
-        }
-        for (let i = -1; i <= 1; i++) {
-          const x = p.x + (o.rotation ? -13 : 13) * i + (seed % 5) - 2,
-            y = p.y + (((i + 2 + seed) % 3) - 1) * 4;
-          g.fillStyle(0xba7848).fillRoundedRect(x - 5, y - 2, 10, 6, 2);
-          g.fillStyle(0xffe2a0).fillRoundedRect(x - 5, y - 3, 10, 5, 2);
-          g.fillStyle(0xe4ae6e).fillRect(x - 3, y - 1, 7, 3);
-        }
-        this.plots.add(g.setDepth(-4));
-        continue;
-      }
+      const p = iso(o.x + (w - 1) / 2, o.y + (h - 1) / 2);
       if (pens.includes(o.itemId)) {
         this.drawHabitat(o, p, w);
         continue;
@@ -1258,43 +1130,7 @@ export class Valley extends Phaser.Scene {
           });
         }
       }
-      const lake = o.itemId === 'lake';
-      const frame = item.name.startsWith('Árvore')
-        ? undefined
-        : decorFrames.get(o.itemId);
-      const img = this.add
-        .image(
-          p.x,
-          p.y + 8,
-          tree >= 0
-            ? tree % 2
-              ? 'blossom'
-              : 'orchard'
-            : lake
-              ? 'pool'
-              : item.name.startsWith('Árvore')
-                ? 'cedar'
-                : item.category === 'production'
-                  ? 'barn'
-                  : frame === undefined
-                    ? item.sprite
-                    : 'decor',
-          frame,
-        )
-        .setOrigin(0.5, lake ? 0.5 : tree >= 0 ? 0.87 : 1)
-        .setFlipX(!!o.rotation)
-        .setDepth(
-          lake ? -3 : item.name.startsWith('Portão') ? 90000 + p.y : p.y,
-        );
-      if (tree >= 0)
-        img
-          .setScale(0.22 * w)
-          .setTint(
-            [0xffffff, 0xffffff, 0xc4ff9a, 0xff88ad, 0xffde76, 0xc8a4ff][tree]!,
-          );
-      if (item.name.startsWith('Árvore')) img.setScale(0.44);
-      if (lake) img.setScale(0.58);
-      this.plots.add(img.setName(o.id));
+      this.garden.object(o, p, now);
     }
     this.plots.sort('depth');
   }
@@ -1358,12 +1194,7 @@ export class Valley extends Phaser.Scene {
     this.fx.update(delta);
     const s = this.r.state,
       t = s.tasks[0],
-      key =
-        s.revision +
-        ':' +
-        (s.tiles.some((t) => t.state === 'planted')
-          ? Math.floor(this.r.now() / 1000)
-          : 0);
+      key = String(s.revision);
     if (
       !this.route.length &&
       !this.settling &&
@@ -1378,6 +1209,7 @@ export class Valley extends Phaser.Scene {
       this.refresh(s);
       this.dirty = key;
     }
+    this.garden.update(time, this.r.now());
     this.surroundings(s, time);
     if (
       this.actor.depth !== this.actor.y + 0.1 ||
@@ -1589,6 +1421,10 @@ export class Valley extends Phaser.Scene {
 
     this.busy = true;
     const done = t.status === 'executing';
+    const harvest =
+      done && t.action === 'harvest'
+        ? s.tiles.find((tile) => tile.id === t.target)?.cropId
+        : undefined;
     void this.r
       .dispatch(
         done
@@ -1605,6 +1441,30 @@ export class Valley extends Phaser.Scene {
             t.action === 'water' ? '~.:*' : '*+. ',
             t.action === 'water' ? 0x9cefff : 0xffeda4,
           );
+          if (harvest) {
+            const pic = cropPicture(harvest);
+            const bundle = this.add
+              .image(a.x, a.y - 13, pic.sheet, pic.slot)
+              .setDisplaySize(34, 34)
+              .setDepth(5);
+            this.tweens.add({
+              targets: bundle,
+              y: a.y - 62,
+              x: a.x + 23,
+              angle: 12,
+              duration: 520,
+              ease: 'Cubic.Out',
+              onComplete: () => {
+                this.tweens.add({
+                  targets: bundle,
+                  alpha: 0,
+                  y: a.y - 74,
+                  duration: 290,
+                  onComplete: () => bundle.destroy(),
+                });
+              },
+            });
+          }
           const fx = this.add.text(
             a.x,
             a.y - 24,

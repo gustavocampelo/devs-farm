@@ -11,7 +11,7 @@ test('baias, carinho, escovação e ração do viveiro persistem sem duplicar an
     const body = (await response.text())
       .replace(
         /objects:\s*\[\]/,
-        'objects:[{id:"stable",itemId:"decor-9-0",x:11,y:8,rotation:0},{id:"cows",itemId:"cattle",x:14,y:11,rotation:0,male:1,female:1,fed:Date.now()-36000000},{id:"sheep",itemId:"pen",x:16,y:3,rotation:0,female:1,fed:Date.now()}]',
+        'objects:[{id:"stable",itemId:"decor-9-0",x:11,y:8,rotation:0},{id:"cows",itemId:"cattle",x:3,y:12,rotation:0,male:1,female:1,fed:Date.now()-36000000},{id:"sheep",itemId:"pen",x:16,y:3,rotation:0,female:1,fed:Date.now()}]',
       )
       .replace(/inventory:\s*\{/, 'inventory:{horse:1,');
     await route.fulfill({ response, body });

@@ -36,6 +36,41 @@ try {
       assert.equal(state.tiles[0].x, 14);
       assert.ok(state.position.x < 50 && state.position.y < 50);
       await db.query('delete from farm.player_state where user_id=$1', [user]);
+    } else if (file.endsWith('_barn.sql')) {
+      const stable = {
+        id: 'barn',
+        itemId: 'decor-9-2',
+        x: 16,
+        y: 16,
+        rotation: 1,
+      };
+      const field = {
+        objects: [stable],
+        tiles: [{ x: 11, y: 11 }],
+        position: { x: 7, y: 10 },
+        size: 20,
+        house: 0,
+      };
+      await db.query(
+        "insert into farm.player_state(user_id,device,state) values($1,$2,(farm.content()->'initial')||$3::jsonb)",
+        [user, device, JSON.stringify(field)],
+      );
+      await db.exec(migration);
+      await db.exec(migration);
+      const { state, content } = (
+        await db.query(
+          'select state,farm.content() as content from farm.player_state',
+        )
+      ).rows[0];
+      for (let i = 0; i < 5; i++) {
+        const item = content.catalog['decor-9-' + i];
+        assert.equal(item.width, 8);
+        assert.equal(item.height, 8);
+      }
+      assert.deepEqual(state.tiles, field.tiles);
+      assert.deepEqual(state.objects, [{ ...stable, x: 11, y: 12 }]);
+      assert.deepEqual(state.position, field.position);
+      await db.query('delete from farm.player_state where user_id=$1', [user]);
     } else await db.exec(migration);
   }
   const sql = async (query, values = []) =>

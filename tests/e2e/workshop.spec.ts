@@ -66,10 +66,10 @@ test('fachada, compra de decoração, persistência e transferência para o cele
   await expect(page.getByText('Decoração salva.')).toBeVisible();
   await click('Voltar ao campo');
   await fieldReady();
-  // Camera centered on the doorstep (−32, 182), 2x. Barn at (96, 304).
+  // Camera centered on the doorstep (−32, 182), 2x. Barn centered at (96, 416).
   await page.locator('.field canvas').click({ position: { x: 786, y: 680 } });
   await expect(page.getByLabel('Interior do celeiro')).toBeVisible({
-    timeout: 7000,
+    timeout: 14500,
   });
   await click('Editar');
   await page

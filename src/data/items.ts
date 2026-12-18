@@ -37,7 +37,7 @@ export const coinItems = objects.flatMap((name, i) =>
     currency: 'coins' as const,
     price: 30 + i * 15 + j * 20,
     minLevel: Math.min(100, 1 + i * 3 + j),
-    size: [i % 6 === 0 ? 2 : 1, 1] as const,
+    size: i === 9 ? ([8, 8] as const) : ([i % 6 === 0 ? 2 : 1, 1] as const),
     sprite: `decor-${i}-${j}`,
     description: 'Um detalhe acolhedor para sua fazenda.',
   })),
