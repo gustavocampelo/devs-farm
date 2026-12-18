@@ -104,6 +104,20 @@ export const pens = [
 ];
 export const catalog: Product[] = [
   ...furnishings,
+  ...[
+    { id: 'plot', name: 'Canteiro', price: 2 },
+    { id: 'medicine', name: 'Remédio para plantas', price: 5 },
+  ].map((p) => ({
+    ...p,
+    category: 'garden',
+    currency: 'coins' as const,
+    level: 1,
+    sprite: p.id,
+    width: 1,
+    height: 1,
+    solid: false,
+    unique: false,
+  })),
   ...[...trees, 'lake', 'trail', 'pen'].map((id, i) => ({
     id,
     name: [

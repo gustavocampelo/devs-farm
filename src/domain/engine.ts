@@ -1,4 +1,4 @@
-import { inside } from './haven';
+import { inside, recipes } from './haven';
 import { barnFront, manage, footprint, occupied, starter } from './landscape';
 import { cultures } from '../content/cultures';
 import { catalog, expansions, productions, quests } from '../content/catalog';
@@ -73,9 +73,16 @@ export const reserved = (s: State) =>
   s.tasks.reduce((n, t) => n + (t.reserved ? t.cost : 0), 0);
 export const available = (s: State, now: number) =>
   Math.max(0, energy(s, now).value - reserved(s));
+export const rotWindow = 96 * 3600000;
 export function growth(tile: Tile, now: number) {
+  const rotten =
+    tile.state === 'planted' &&
+    tile.tended === undefined &&
+    now > (tile.readyAt ?? Infinity) + rotWindow + (tile.delay ?? 0);
   return {
-    ready: tile.state === 'planted' && now >= (tile.readyAt ?? Infinity),
+    rotten,
+    ready:
+      !rotten && tile.state === 'planted' && now >= (tile.readyAt ?? Infinity),
     remaining: Math.max(0, (tile.readyAt ?? now) - now),
     stage:
       tile.state !== 'planted'
@@ -207,13 +214,15 @@ function valid(s: State, task: Task, now: number, projected = false) {
   }
   if (task.action === 'water')
     must(
-      p!.state === 'planted' && !p!.watered,
+      p!.state === 'planted' && !p!.watered && !growth(p!, now).rotten,
       'Esse canteiro não precisa de água.',
     );
   if (task.action === 'harvest')
     must(
       growth(p!, now).ready,
-      'Ainda não está pronta. Aguarde o crescimento.',
+      growth(p!, now).rotten
+        ? 'Planta apodrecida. Use um remédio.'
+        : 'Ainda não está pronta. Aguarde o crescimento.',
     );
 }
 function add(s: State, id: string, q: number) {
@@ -245,10 +254,45 @@ export function apply(previous: State, input: Payload, now: number): State {
     Number.isSafeInteger(now) && now >= s.lastClock,
     'Referência de tempo inválida.',
   );
+  if (p.type === 'staff') throw Error('A equipe requer acesso ao servidor.');
   const en = energy(s, now);
   s.energy = en.value;
   s.energyUpdatedAt = en.updatedAt;
   s.lastClock = now;
+  if (p.type === 'heal') {
+    const t = s.tiles.find((t) => t.id === p.id);
+    if (!t || !growth(t, now).rotten || p.readyAt !== t.readyAt)
+      throw Error('O canteiro mudou ou já está saudável.');
+    add(s, 'medicine', -1);
+    t.readyAt = now;
+    delete t.delay;
+    if (s.crew?.grow?.active && t.accessible) t.tended = now;
+  }
+  if (p.type === 'eat') {
+    const meal = recipes.find((x) => x.crop === p.id);
+    if (!meal || s.energy >= s.energyMax)
+      throw Error('Consuma quando precisar de energia.');
+    add(s, 'meal:' + p.id, -1);
+    s.energy = Math.min(s.energyMax, s.energy + meal.energy);
+  }
+  const current = s.tasks[0];
+  if (
+    (p.type === 'begin' || p.type === 'complete') &&
+    current?.id === p.id &&
+    ['harvest', 'water'].includes(current.action) &&
+    s.tiles.some(
+      (t) =>
+        t.id === current.target &&
+        (growth(t, now).rotten || (current.action === 'water' && t.watered)),
+    )
+  ) {
+    s.tasks = s.tasks.filter(
+      (t) => t.id !== p.id && !t.dependencies.includes(p.id),
+    );
+    s.sequence++;
+    s.revision++;
+    return s;
+  }
   if (p.type === 'enqueue') {
     must(s.tasks.length < 2000, 'Limite técnico de 2000 tarefas atingido.');
     must(!s.tasks.some((t) => t.id === p.id), 'Tarefa já agendada.');
@@ -338,6 +382,8 @@ export function apply(previous: State, input: Payload, now: number): State {
       delete tile!.cropId;
       delete tile!.plantedAt;
       delete tile!.readyAt;
+      delete tile!.delay;
+      delete tile!.tended;
     }
     if (['produce', 'collect'].includes(t!.action)) {
       const o = s.objects.find((o) => o.id === t!.target)!,

@@ -40,6 +40,32 @@ export function ReturnReport({
           </strong>
         </div>
       </div>
+      {!!d.labor.length && (
+        <div className="shift">
+          <strong>Turno da equipe</strong>
+          {d.labor.map(({ key, n }) => (
+            <small key={key}>
+              {
+                (
+                  {
+                    earnings: 'Moedas da pesca',
+                    fish: 'Peixes',
+                    plant: 'Plantios',
+                    water: 'Regas',
+                    harvest: 'Colheitas',
+                    cook: 'Refeições',
+                    house: 'Cuidados na casa',
+                    barn: 'Cuidados no celeiro',
+                    feed: 'Refeições dos animais',
+                    lost: 'Viveiros sem alimento',
+                  } as Record<string, string>
+                )[key]
+              }{' '}
+              · {n}
+            </small>
+          ))}
+        </div>
+      )}
       {d.actions.length > 0 && (
         <div className="tally">
           {d.actions.map(({ key, count }) => (
@@ -76,9 +102,10 @@ export function ReturnReport({
             : ''}
         </strong>
       )}
-      {(d.crops > 0 || d.goods > 0) && (
+      {(d.crops > 0 || d.goods > 0 || d.rotten > 0) && (
         <button onClick={() => open('Mapa')}>
           Ver no mapa{d.crops ? ' · ' + d.crops + ' para colher' : ''}
+          {d.rotten ? ' · ' + d.rotten + ' para recuperar' : ''}
           {d.goods ? ' · ' + d.goods + ' para coletar' : ''}
         </button>
       )}

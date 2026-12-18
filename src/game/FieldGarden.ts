@@ -150,12 +150,34 @@ export class FieldGarden {
       bloom = -Infinity;
     const tick: Tick = (ms, clock) => {
       const state = growth(tile, clock);
-      const sec = Math.ceil(state.remaining / 1000);
+      const sec = state.rotten ? -1 : Math.ceil(state.remaining / 1000);
       if (stage !== state.stage) {
         const pic = cropPicture(crop, state.stage);
         plant.setTexture(pic.sheet, pic.slot);
         if (stage >= 0 && ms) bloom = ms;
         stage = state.stage;
+      }
+      if (state.rotten) {
+        label
+          .setVisible(true)
+          .setText('! Apodreceu')
+          .setBackgroundColor('#703421');
+        plant.setTint(0x976648).setDisplaySize(39, 19).setAngle(12);
+        dust
+          .clear()
+          .lineStyle(2, 0x69472a)
+          .lineBetween(-9, -12, 0, -17)
+          .lineBetween(0, -17, 5, -12);
+        for (let j = 0; j < 3; j++)
+          dust
+            .fillStyle(0x44252b)
+            .fillRect(
+              11 * Math.sin(ms * 0.003 + j * 2),
+              -20 + 3 * Math.cos(ms * 0.005 + j),
+              2,
+              2,
+            );
+        return;
       }
       if (lastSecond !== sec) {
         if (state.ready) label.setVisible(false);

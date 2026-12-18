@@ -1,3 +1,4 @@
+import { Visitors, type Walker } from './Visitors';
 import {
   bankPath,
   castMs,
@@ -58,6 +59,10 @@ type Point = { x: number; y: number };
 export type Controls = {
   tool: Task['action'] | 'walk' | 'pan';
   seed: string;
+  people?: Walker[];
+  visiting?: boolean;
+  loadError?: () => void;
+  gesture?: { row: number; until: number };
   place?: { itemId: string; id: string; rotation: number };
   focus: (id: string, animal?: number) => void;
   open: (menu: string) => void;
@@ -66,6 +71,7 @@ export type Controls = {
 export class Valley extends Phaser.Scene {
   r: Runtime;
   controls: Controls;
+  private visitors!: Visitors;
   actor!: Phaser.GameObjects.Container;
   pet!: Phaser.GameObjects.Sprite;
 
@@ -445,10 +451,27 @@ export class Valley extends Phaser.Scene {
     return key;
   }
   create() {
+    const complete = [
+      'meadow',
+      'rail',
+      'cottage',
+      'stable',
+      'lagoon',
+      'shoal',
+      'habitats',
+      ...Object.keys(sheets),
+    ].every((k) => this.textures.exists(k));
+    this.game.canvas.dataset.landscape = complete ? 'ready' : 'missing';
+    if (!complete && this.controls.loadError) {
+      this.controls.loadError();
+      this.scene.stop();
+      return;
+    }
     this.tackle = new Tackle(this);
     this.fx = new AsciiFx(this);
 
     this.plots = this.add.container();
+    this.visitors = new Visitors(this, this.plots);
     this.marker = this.add.graphics();
     this.actor = this.add.container();
     this.pet = this.add
@@ -506,6 +529,15 @@ export class Valley extends Phaser.Scene {
         g = worldToGrid(pos.x, pos.y),
         to = { x: g.x + 0.5, y: g.y + 0.5 },
         s = this.r.state;
+      if (this.controls.visiting) {
+        if (first && this.controls.tool !== 'pan') {
+          const cell = { x: Math.round(g.x), y: Math.round(g.y) };
+          const t = s.tiles.find((t) => t.x === cell.x && t.y === cell.y);
+          if (t && t.cropId) this.controls.focus(t.id);
+          else this.walkTo(cell);
+        }
+        return;
+      }
       if (first && this.controls.tool === 'walk' && !this.controls.place) {
         let target: (typeof this.animals)[number] | undefined;
         for (const animal of this.animals) {
@@ -619,11 +651,7 @@ export class Valley extends Phaser.Scene {
               chime('place');
               this.fx.burst(pos.x, pos.y, '+.', 0xffefb0, 6);
               if (c.place !== place) return;
-              if (
-                !moving &&
-                (place.itemId === 'plot' ||
-                  this.r.state.inventory[place.itemId])
-              ) {
+              if (!moving && this.r.state.inventory[place.itemId]) {
                 c.place = { ...place, id: crypto.randomUUID() };
                 this.r.emit();
               } else c.placed();
@@ -1194,8 +1222,10 @@ export class Valley extends Phaser.Scene {
     }
   }
   refresh(s: State) {
+    this.visitors.detach();
     this.plots.remove([this.actor, this.pet, this.marker], false);
     this.plots.removeAll(true);
+    this.visitors.attach();
     this.plots.add([this.marker.setDepth(-1), this.actor, this.pet]);
 
     this.animals = [];
@@ -1371,7 +1401,7 @@ export class Valley extends Phaser.Scene {
     this.fx.update(delta);
     const s = this.r.state,
       t = s.tasks[0],
-      key = String(s.revision);
+      key = [s.revision, s.shared, s.workTime].join(':');
     if (
       !this.route.length &&
       !this.settling &&
@@ -1386,6 +1416,13 @@ export class Valley extends Phaser.Scene {
       this.refresh(s);
       this.dirty = key;
     }
+    this.visitors.update(
+      s,
+      this.controls.people ?? [],
+      time,
+      delta,
+      this.r.now(),
+    );
     this.garden.update(time, this.r.now());
     this.surroundings(s, time);
     if (
@@ -1446,21 +1483,23 @@ export class Valley extends Phaser.Scene {
     }
 
     const row =
-      fishingFrame !== undefined
-        ? 8
-        : this.route.length && !mounted
-          ? 1
-          : t?.status === 'executing'
-            ? 2 +
-              [
-                'plow',
-                'plant',
-                'water',
-                'harvest',
-                'produce',
-                'collect',
-              ].indexOf(t.action)
-            : 0;
+      this.controls.gesture && this.controls.gesture.until > this.r.now()
+        ? this.controls.gesture.row
+        : fishingFrame !== undefined
+          ? 8
+          : this.route.length && !mounted
+            ? 1
+            : t?.status === 'executing'
+              ? 2 +
+                [
+                  'plow',
+                  'plant',
+                  'water',
+                  'harvest',
+                  'produce',
+                  'collect',
+                ].indexOf(t.action)
+              : 0;
     if (this.route.length) this.horseRest = time;
     const gait = this.route.length
       ? 12 + (Math.floor(this.stride / 4) % 12)
@@ -1478,7 +1517,10 @@ export class Valley extends Phaser.Scene {
               : row === 8
                 ? fishingFrame!
                 : row
-                  ? Math.floor((this.elapsed * 24) / actionMs)
+                  ? Math.floor(
+                      ((this.controls.visiting ? time : this.elapsed) * 24) /
+                        actionMs,
+                    )
                   : mounted
                     ? gait % 12
                     : Math.floor(time / 160),

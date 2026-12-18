@@ -1,0 +1,305 @@
+.live .villageLink {
+  position: absolute;
+  left: 12px;
+  top: calc(env(safe-area-inset-top) + 110px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 8px 8px;
+  background: linear-gradient(#fcedbc, #edbc67);
+  box-shadow:
+    inset 0 2px #fffecc,
+    inset 0 -3px #b46c30,
+    0 3px #492c2073;
+  color: #5e3421;
+}
+.live .villageLink b {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  color: #fff3d1;
+  background: #9d3829;
+  border: 2px solid #552d26;
+  padding: 1px 6px;
+  border-radius: 9px;
+}
+.live .villageLink.knock {
+  flex-direction: row;
+  max-width: min(240px, 68vw);
+  text-align: left;
+  gap: 6px;
+  font-size: 12px;
+}
+.live .villageLink.knock strong {
+  display: block;
+  font-size: 14px;
+  color: #255c45;
+}
+.live .localFace {
+  width: 58px;
+  height: 70px;
+  object-fit: contain;
+  flex: none;
+  image-rendering: pixelated;
+  background: radial-gradient(ellipse at center, #f6ffd3, #9bca87 80%);
+  border: 2px solid #85613b;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 2px #fffbcb,
+    0 2px #d89858;
+}
+.live .knock .localFace {
+  width: 42px;
+  height: 54px;
+}
+.live .village {
+  color: #62412d;
+  cursor: auto;
+}
+.live .postTabs,
+.live .postActions,
+.live .codeSearch,
+.live .contract,
+.shift,
+.awayHead,
+.awayTools,
+.visitCrop {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.live .postTabs {
+  margin: 12px 0 16px;
+  gap: 4px;
+}
+.live .postTabs button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 2px 9px;
+}
+.live .postTabs button[aria-pressed='true'],
+.live .postActions button:first-child,
+.live .awayHead button,
+.live .visitCrop button:first-of-type {
+  color: #fffad5;
+  background: linear-gradient(#43866a, #215546);
+  border-color: #1f483d;
+  box-shadow:
+    inset 0 2px #8db277,
+    inset 0 -3px #1b4036,
+    0 3px #6b391c33;
+}
+.live .village .callingCard,
+.live .visitCrop {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-block: 10px;
+  border: 2px solid #a25f36;
+  padding: 11px 13px 14px;
+  border-radius: 10px;
+  background: linear-gradient(#fff7d8, #ffdfa7);
+  box-shadow:
+    inset 0 0 0 2px #fffbda,
+    inset 0 -5px #dc954f,
+    0 3px #66351f33;
+}
+.live .village .callingCard > div:first-of-type {
+  flex: 1;
+  overflow-wrap: anywhere;
+  min-width: 120px;
+  font-size: 13px;
+}
+.live .village .callingCard strong {
+  display: block;
+  color: #284f3d;
+  font-size: 18px;
+  line-height: 1.35;
+}
+.live .village .callingCard small {
+  color: #864428;
+  font-size: 12px;
+}
+.live .callingCard.ownCode {
+  border-color: #384f39;
+  background: #dce9aa;
+  box-shadow:
+    inset 0 0 0 2px #f4ffd7,
+    inset 0 -5px #a4c37c;
+}
+.live .ownCode b {
+  user-select: all;
+  font-family: monospace;
+  letter-spacing: 0.5px;
+  color: #234a37;
+}
+.live .codeSearch input {
+  flex: 1;
+  min-width: 80px;
+  cursor: text;
+  text-transform: uppercase;
+}
+.live .codeSearch input::placeholder {
+  text-transform: none;
+}
+.live .village button,
+.live .village select,
+.live .village input {
+  font-size: 13px;
+  min-height: 40px;
+  padding: 6px 8px 9px;
+}
+.live .village .pixel,
+.live .visitCrop .pixel,
+.live .awayTools button .pixel {
+  width: 23px;
+  height: 23px;
+}
+.live .postActions {
+  flex-basis: 100%;
+  gap: 6px;
+}
+.live .postActions button {
+  flex: auto;
+}
+.live .contract {
+  flex-basis: 100%;
+}
+.live .village p {
+  padding: 4px 0;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.live .contract p {
+  flex-basis: 100%;
+}
+.live .contract label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 13px;
+  max-width: 100%;
+  cursor: pointer;
+}
+.live .contract select {
+  min-width: 0;
+  max-width: 100%;
+}
+.live .contract input[type='checkbox'] {
+  width: 17px;
+  min-height: 18px;
+  accent-color: #25684f;
+}
+.live .village [role='status'] {
+  position: sticky;
+  top: 60px;
+  z-index: 2;
+  background: #21564a;
+  border-radius: 6px;
+  color: #fff2ce;
+  padding: 9px;
+}
+.live .shift {
+  padding: 9px;
+  color: #25503a;
+  background: #dfedb8;
+  border: 2px solid #8eac68;
+  border-radius: 8px;
+  margin-block: 6px;
+}
+.live .shift strong {
+  width: 100%;
+}
+.live .awayField {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  background: #35674d;
+}
+.live .awayHead,
+.live .awayTools {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  justify-content: center;
+  pointer-events: none;
+}
+.live .awayHead {
+  top: calc(env(safe-area-inset-top) + 12px);
+}
+.live .awayHead b {
+  background: #fff3c7;
+  border: 2px solid #533121;
+  padding: 5px 14px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.live .awayTools {
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  flex-direction: column;
+}
+.live .awayHead button,
+.live .awayTools button {
+  pointer-events: auto;
+}
+.live .visitCrop {
+  justify-content: center;
+}
+@media (max-width: 560px) {
+  .live .villageLink {
+    left: 6px;
+    padding: 4px 6px 7px;
+  }
+  .live .villageLink .kitIcon {
+    height: 23px;
+    width: 23px;
+  }
+  .live .postTabs button {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .live .village .callingCard {
+    padding: 8px 8px 12px;
+    gap: 7px;
+  }
+  .live .village .callingCard strong {
+    font-size: 16px;
+  }
+  .live .village .localFace {
+    width: 44px;
+    height: 56px;
+  }
+  .live .village .postActions button {
+    font-size: 12px;
+  }
+  .live .village [role='status'] {
+    top: 52px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live .knock .localFace,
+  .live .village .callingCard {
+    animation: arrive 0.22s ease-out;
+  }
+  .live .tonic {
+    animation: remedy 2.5s ease infinite;
+  }
+  @keyframes arrive {
+    from {
+      transform: translateY(5px);
+      opacity: 0.5;
+    }
+  }
+  @keyframes remedy {
+    50% {
+      transform: translateY(-2px) rotate(3deg);
+    }
+  }
+}

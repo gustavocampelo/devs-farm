@@ -1,3 +1,4 @@
+import { cases } from './village-cases.mjs';
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -73,6 +74,9 @@ try {
       await db.query('delete from farm.player_state where user_id=$1', [user]);
     } else await db.exec(migration);
   }
+  await db.exec('begin');
+  await cases(db);
+  await db.exec('rollback');
   const sql = async (query, values = []) =>
     (await db.query('select ' + query + ' as result', values)).rows[0].result;
   const simulate = async (payload, extra = {}) =>
@@ -300,6 +304,32 @@ try {
   });
   await db.exec('reset test.uid');
   assert.equal(await sql('farm_admin_allowed()'), true);
+  await db.exec('begin;reset role');
+  const other = crypto.randomUUID();
+  await db.query('insert into auth.users(id) values($1)', [other]);
+  await db.query(
+    "insert into farm.player_state(user_id,device,state) values($1,$2,farm.content()->'initial')",
+    [other, device],
+  );
+  const active = (
+    await db.query(
+      "select device,state->>'deviceEpoch' as epoch from farm.player_state where user_id=$1",
+      [user],
+    )
+  ).rows[0];
+  await db.exec('set local role authenticated');
+  const view = await sql("farm_square('visit',$1,$2)", [
+    other,
+    JSON.stringify(active),
+  ]);
+  assert.equal(view.canHelp, false);
+  assert(view.farm && !view.farm.inventory);
+  assert(
+    (await sql("farm_square('water',$1,$2)", [other, JSON.stringify(active)]))
+      .revoked,
+  );
+  await db.exec('rollback');
+
   assert.equal(
     (await sql("farm_admin_search('owner@example.invalid')"))[0].id,
     user,

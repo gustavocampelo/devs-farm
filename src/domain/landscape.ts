@@ -7,6 +7,7 @@ import {
 } from '../content/catalog';
 import type { State, Payload } from './state';
 export const starter = {
+  plot: 3,
   apple: 2,
   peach: 1,
   lake: 1,
@@ -91,6 +92,11 @@ export function manage(
         s.tiles.length < 2000,
     );
     clear(p.x, p.y, 1);
+    check(
+      (s.inventory.plot ?? 0) > 0,
+      'Compre um canteiro na Loja por 2 moedas.',
+    );
+    s.inventory.plot!--;
     s.tiles.push({ id, x: p.x, y: p.y, state: 'virgin', watered: false });
     return;
   }
@@ -117,6 +123,7 @@ export function manage(
         !s.tasks.some((t) => t.target === id),
       'Colha e termine a fila antes.',
     );
+    s.inventory.plot = (s.inventory.plot ?? 0) + 1;
     s.tiles = s.tiles.filter((t) => t.id !== id);
     return;
   }

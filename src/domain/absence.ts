@@ -1,4 +1,4 @@
-import { available, energy, taskCost } from './engine';
+import { available, energy, taskCost, growth } from './engine';
 import type { State, Task } from './state';
 import type { Progress } from './background';
 
@@ -33,11 +33,15 @@ export function departure(s: State, at: number, progress?: Progress) {
     xp: s.xp,
     level: s.level,
     crystals: s.crystals,
+    labor: s.labor,
     counts: work.map((key) => s.counters[key] ?? 0),
   };
 }
 export type Departure = ReturnType<typeof departure>;
 export function report(before: Departure, s: State, until: number) {
+  const labor = Object.entries(s.labor ?? {})
+    .map(([key, n]) => ({ key, n: n - (before.labor?.[key] ?? 0) }))
+    .filter((x) => x.n > 0);
   const actions = work
     .map((key, i) => ({
       key,
@@ -47,13 +51,15 @@ export function report(before: Departure, s: State, until: number) {
   const done = actions.reduce((n, a) => n + a.count, 0);
   const ready = ({ readyAt }: { readyAt?: number }) =>
     readyAt !== undefined && readyAt > before.at && readyAt <= until;
-  const crops = s.tiles.filter(ready).length,
+  const rotten = s.tiles.filter((t) => growth(t, until).rotten).length,
+    crops = s.tiles.filter((t) => ready(t) && growth(t, until).ready).length,
     goods = s.objects.filter(ready).length;
   const duration = Math.max(0, until - before.at);
   const first = s.tasks[0];
   const waiting = first && !first.reserved && available(s, until) < first.cost;
   const current = energy(s, until).value;
   if (
+    !labor.length &&
     !done &&
     !crops &&
     !goods &&
@@ -63,10 +69,12 @@ export function report(before: Departure, s: State, until: number) {
     return;
   return {
     duration,
+    labor,
     actions,
     done,
     spent: actions.reduce((n, a) => n + a.count * taskCost(a.key), 0),
     crops,
+    rotten,
     goods,
     current,
     max: s.energyMax,

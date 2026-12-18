@@ -1,3 +1,5 @@
+import { growth } from '../domain/engine';
+import { recipes } from '../domain/haven';
 import { animalSheet, frameSize, species } from '../game/animals';
 import { animalFrame } from '../game/companion';
 import { animalCall, chime } from '../game/barnSounds';
@@ -70,6 +72,8 @@ function AnimalPreview({ id }: { id: string }) {
 const categories: Record<string, string> = {
   all: 'Tudo',
   seed: 'Sementes',
+  garden: 'Horta',
+  meal: 'Cozinha',
   product: 'Colheita',
   decor: 'Terreno',
   furniture: 'Decoração',
@@ -81,6 +85,8 @@ const categories: Record<string, string> = {
 const sections: Record<string, IconName> = {
   all: 'all',
   seed: 'plant',
+  garden: 'water',
+  meal: 'harvest',
   product: 'harvest',
   decor: 'decor',
   furniture: 'furniture',
@@ -102,9 +108,12 @@ function info(id: string, s: State) {
   const crop = cultures.find((c) => c.id === key),
     product = productions[key],
     watered = id.endsWith(':watered');
-  const group = item?.category ?? 'product';
+  const meal = id.startsWith('meal:')
+    ? recipes.find((d) => d.crop === key)
+    : undefined;
+  const group = meal ? 'meal' : (item?.category ?? 'product');
   const name =
-    (item?.name ?? crop?.name ?? product?.name ?? id) +
+    (meal?.name ?? item?.name ?? crop?.name ?? product?.name ?? id) +
     (watered ? ' · regado' : '');
   const quantity = s.inventory[id] ?? 0,
     price =
@@ -116,7 +125,7 @@ function info(id: string, s: State) {
     level = item?.level ?? 1;
   const tree = trees.indexOf(id);
   const size =
-    item && ['decor', 'production'].includes(group)
+    item && (id === 'plot' || ['decor', 'production'].includes(group))
       ? footprint(id, s.stored.find((o) => o.itemId === id)?.tier).join(' × ')
       : '';
   const [part, variant] = key.split('-');
@@ -128,43 +137,48 @@ function info(id: string, s: State) {
       : s.pet === id;
   const appearance = { ...s.appearance, [layer]: Number(variant) };
   if (layer === 'top' || layer === 'bottom') appearance.dress = 0;
-  const description =
-    group === 'furniture'
-      ? 'Casa ou celeiro · 1 × 1. Entre e escolha Editar para posicionar a peça.'
-      : crop && group === 'seed'
-        ? 'Cresce em ' +
-          crop.durationMs / 60000 +
-          ' min · +' +
-          crop.xp +
-          ' XP. Venda por ' +
-          crop.salePrice +
-          ' moedas.'
-        : group === 'product'
-          ? 'Venda por ' + price + ' moedas a unidade.'
-          : tree >= 0
-            ? rarities[tree] +
-              ' · ' +
-              fruitValues[tree] +
-              ' moedas por fruta. Uma safra por hora.'
-            : id === 'trail'
-              ? 'O fazendeiro prefere andar por estes caminhos.'
-              : id === 'lake'
-                ? 'Pesque, cultive peixes e complete o álbum.'
-                : group === 'supply'
-                  ? 'Uma porção alimenta todos os animais de um viveiro.'
-                  : group === 'pet'
-                    ? 'Seu companheiro vai seguir você pela fazenda.'
-                    : group === 'cosmetic'
-                      ? 'Veja como fica antes de vestir.'
-                      : id === 'pen'
-                        ? 'Abriga cinco ovelhas. Amplie para receber mais.'
-                        : item?.output
-                          ? 'Produz ' +
-                            productions[item.output]!.name.toLowerCase() +
-                            ' em ' +
-                            item.duration! / 3600000 +
-                            ' h.'
-                          : 'Escolha um espaço livre no campo para colocar este item.';
+  const description = meal
+    ? 'Recupera ' + meal.energy + ' de energia. Preparado na casa.'
+    : id === 'medicine'
+      ? 'Recupera uma plantação apodrecida. Use na sua horta ou durante uma visita.'
+      : id === 'plot'
+        ? 'Terra de plantio. Coloque em um quadrado livre, are e plante. Ao guardar, volta à mochila.'
+        : group === 'furniture'
+          ? 'Casa ou celeiro · 1 × 1. Entre e escolha Editar para posicionar a peça.'
+          : crop && group === 'seed'
+            ? 'Cresce em ' +
+              crop.durationMs / 60000 +
+              ' min · +' +
+              crop.xp +
+              ' XP. Venda por ' +
+              crop.salePrice +
+              ' moedas.'
+            : group === 'product'
+              ? 'Venda por ' + price + ' moedas a unidade.'
+              : tree >= 0
+                ? rarities[tree] +
+                  ' · ' +
+                  fruitValues[tree] +
+                  ' moedas por fruta. Uma safra por hora.'
+                : id === 'trail'
+                  ? 'O fazendeiro prefere andar por estes caminhos.'
+                  : id === 'lake'
+                    ? 'Pesque, cultive peixes e complete o álbum.'
+                    : group === 'supply'
+                      ? 'Uma porção alimenta todos os animais de um viveiro.'
+                      : group === 'pet'
+                        ? 'Seu companheiro vai seguir você pela fazenda.'
+                        : group === 'cosmetic'
+                          ? 'Veja como fica antes de vestir.'
+                          : id === 'pen'
+                            ? 'Abriga cinco ovelhas. Amplie para receber mais.'
+                            : item?.output
+                              ? 'Produz ' +
+                                productions[item.output]!.name.toLowerCase() +
+                                ' em ' +
+                                item.duration! / 3600000 +
+                                ' h.'
+                              : 'Escolha um espaço livre no campo para colocar este item.';
   return {
     id,
     name,
@@ -192,7 +206,11 @@ type Props = {
 export function Stock({ requested, r, shop, open, equip, plant }: Props) {
   const s = r.state;
   const [cat, setCat] = useState(
-      requested ? 'cosmetic' : shop ? 'seed' : 'all',
+      requested
+        ? (catalog.find((i) => i.id === requested)?.category ?? 'cosmetic')
+        : shop
+          ? 'seed'
+          : 'all',
     ),
     [query, search] = useState(''),
     [chosen, choose] = useState(requested),
@@ -261,8 +279,10 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
     select(match?.id);
     open(shop ? 'Mochila' : 'Loja');
   };
+  const locked = useRef(false);
   const commit = async (payload: Payload, text: string) => {
-    if (busy) return;
+    if (busy || locked.current) return;
+    locked.current = true;
     setBusy(true);
     r.notice = '';
     try {
@@ -276,6 +296,7 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Não foi possível concluir.');
     } finally {
+      locked.current = false;
       setBusy(false);
     }
   };
@@ -427,6 +448,36 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
               {button('Mobiliar casa', () => open('Quarto'))}
               {button('Mobiliar celeiro', () => open('Celeiro'))}
             </>
+          ) : i.group === 'meal' ? (
+            button(
+              'Comer',
+              () =>
+                void commit({ type: 'eat', id: i.key }, 'Energia recuperada.'),
+            )
+          ) : i.id === 'medicine' ? (
+            s.tiles.some((t) => growth(t, r.now()).rotten) ? (
+              s.tiles.map((t, j) =>
+                growth(t, r.now()).rotten ? (
+                  <button
+                    className="primary"
+                    key={t.id}
+                    disabled={busy}
+                    onClick={() =>
+                      void commit(
+                        { type: 'heal', id: t.id, readyAt: t.readyAt! },
+                        'Canteiro recuperado!',
+                      )
+                    }
+                  >
+                    Recuperar · Canteiro {j + 1} ({t.x + 1}, {t.y + 1})
+                  </button>
+                ) : null,
+              )
+            ) : (
+              <small>
+                Nenhuma planta apodrecida aqui. Você também pode ajudar amigos.
+              </small>
+            )
           ) : i.group === 'seed' ? (
             button('Plantar ' + i.name.replace(/^Semente de /, ''), () =>
               plant(i.key),

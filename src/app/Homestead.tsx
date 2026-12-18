@@ -262,6 +262,7 @@ export function Home({ s, send, equip, open }: Props) {
       </div>
       <div className="tabs">
         {[
+          'Vizinhança',
           'Tutorial',
           'Mapa',
           'Álbum',
@@ -293,9 +294,16 @@ export function Home({ s, send, equip, open }: Props) {
       )}
       <h3>Construir no campo</h3>
       <div className="tabs buildList">
-        <button onClick={() => equip('plot')}>
+        <button
+          onClick={() => (s.inventory.plot ? equip('plot') : open('Loja'))}
+        >
           <Art id="plot" />
-          Canteiro · 1 × 1
+          <span>Canteiro · 1 × 1</span>
+          <small>
+            {s.inventory.plot
+              ? s.inventory.plot + ' na mochila'
+              : 'Comprar · 2 moedas'}
+          </small>
         </button>
         {['trail', 'pen', 'lake', ...trees, ...pens.slice(1)].map((id) => {
           const i = catalog.find((i) => i.id === id)!;

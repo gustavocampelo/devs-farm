@@ -10,6 +10,9 @@ export const tileSchema = pointSchema.extend({
   plantedAt: int.optional(),
   readyAt: int.optional(),
   watered: z.boolean(),
+  tended: int.optional(),
+  delay: int.optional(),
+  accessible: z.boolean().optional(),
 });
 export const taskSchema = z.object({
   id: z.string(),
@@ -27,6 +30,7 @@ export const taskSchema = z.object({
 export const objectSchema = pointSchema.extend({
   id: z.string(),
   itemId: z.string(),
+  station: pointSchema.optional(),
   tier: int.optional(),
   due: int.optional(),
   stock: int.optional(),
@@ -85,6 +89,30 @@ export const stateSchema = z
     weather: int.default(0),
     fish: z.record(z.string(), int).default({}),
     luck: int.default(17),
+    shared: int.optional(),
+    workTime: int.optional(),
+    labor: z.record(z.string(), int).optional(),
+    crew: z
+      .record(
+        z.string(),
+        z.object({
+          id: z.string(),
+          level: int,
+          active: z.boolean(),
+          since: int,
+          next: int,
+          upgraded: int.optional(),
+          point: pointSchema.optional(),
+          seed: z.string(),
+          recipe: z.string(),
+          priority: z.string(),
+          duties: z.array(z.string()),
+          status: z.string(),
+          house: int.optional(),
+          barn: int.optional(),
+        }),
+      )
+      .optional(),
     revision: int,
     adminRevision: int,
     deviceEpoch: int,
@@ -94,13 +122,28 @@ export const stateSchema = z
 export type State = z.infer<typeof stateSchema>;
 export type Tile = z.infer<typeof tileSchema>;
 export type Task = z.infer<typeof taskSchema>;
+export const staffSchema = z.object({
+  type: z.literal('staff'),
+  id: z.enum(['fish', 'grow', 'feed', 'keep']),
+  action: z.enum(['hire', 'upgrade', 'configure']),
+  currency: z.enum(['coins', 'crystals']).optional(),
+  active: z.boolean().optional(),
+  seed: z.string().optional(),
+  recipe: z.string().optional(),
+  duties: z.array(z.string()).optional(),
+  priority: z.string().optional(),
+});
+export type StaffCommand = z.infer<typeof staffSchema>;
 export const payloadSchema = z.discriminatedUnion('type', [
+  staffSchema,
   z.object({ type: z.literal('ride'), mounted: z.boolean(), colors }),
   z.object({
     type: z.literal('furnish'),
     room: z.enum(['house', 'barn']),
     layout: arrangement,
   }),
+  z.object({ type: z.literal('heal'), id: z.string(), readyAt: int }),
+  z.object({ type: z.literal('eat'), id: z.string() }),
   z.object({ type: z.literal('rest') }),
   z.object({ type: z.literal('cook'), crop: z.string() }),
   z.object({

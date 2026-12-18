@@ -1,3 +1,5 @@
+import { Village, VillageLink, useVillage } from './Village';
+import { VisitField } from './Visit';
 import { defaultAppearance } from '../core/game';
 import { ReturnReport, DailyHeader } from './Return';
 import { dailyQuests } from '../domain/absence';
@@ -195,6 +197,34 @@ function Field({ r }: { r: Runtime }) {
     },
   });
   const scene = useRef<Valley | null>(null);
+  const [visiting, travel] = useState('');
+  const visitingRef = useRef(false);
+  const village = useVillage(r, controls.current, scene, !!visiting);
+  const visit = (code: string) => {
+    if (
+      r.state.tasks.length ||
+      scene.current?.moving ||
+      scene.current?.trip ||
+      scene.current?.placing
+    ) {
+      r.notice = 'Termine a fila e o passeio antes de visitar.';
+      r.emit();
+      return;
+    }
+    controls.current.place = undefined;
+    open('');
+    visitingRef.current = true;
+    scene.current?.scene.pause();
+    travel(code);
+  };
+  const back = (why?: string) => {
+    visitingRef.current = false;
+    travel('');
+    scene.current?.scene.resume();
+    r.notice = why ?? 'De volta à sua fazenda.';
+    r.emit();
+    void r.sync();
+  };
   useEffect(() => {
     const update = () => {
         const c = controls.current;
@@ -223,7 +253,13 @@ function Field({ r }: { r: Runtime }) {
     });
     let playing = 0;
     const nature = setInterval(() => {
-      if (document.hidden || !r.writer || !r.state.tutorial) return;
+      if (
+        document.hidden ||
+        visitingRef.current ||
+        !r.writer ||
+        !r.state.tutorial
+      )
+        return;
       const now = r.now();
       if (playing % 27 === 26) {
         const animal = r.state.objects.find((o) => o.male || o.female);
@@ -246,6 +282,10 @@ function Field({ r }: { r: Runtime }) {
             .catch(() => {});
     }, 1000);
     const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && visitingRef.current) {
+        back();
+        return;
+      }
       if (e.key === 'Escape' && r.state.tutorial && !signingOut.current) {
         open('');
         controls.current.placed();
@@ -361,12 +401,16 @@ function Field({ r }: { r: Runtime }) {
       onPointerDownCapture={unlockSounds}
     >
       <div className="field" ref={host} />
+      {visiting && <VisitField r={r} code={visiting} back={back} />}
+      {!visiting && !menu && !c.place && (
+        <VillageLink p={village.pulse} open={() => open('Vizinhança')} />
+      )}
       {celebrate > 0 && menu && (
         <div className="celebrate" role="status">
           ★ Nível {celebrate} · +5 cristais
         </div>
       )}
-      <div className="summary" inert={!!menu}>
+      <div className="summary" inert={!!menu || !!visiting}>
         <button onClick={() => open('Visual')}>
           <strong>{s.farmName}</strong>
           <small>
@@ -403,7 +447,7 @@ function Field({ r }: { r: Runtime }) {
           Sair
         </button>
       </div>
-      <div className="zoom" inert={!!menu}>
+      <div className="zoom" inert={!!menu || !!visiting}>
         {[1, -1].map((d) => (
           <button
             key={d}
@@ -439,7 +483,7 @@ function Field({ r }: { r: Runtime }) {
           Outro dispositivo ativo · Retomar aqui
         </button>
       )}
-      <div className="belt" inert={!!menu}>
+      <div className="belt" inert={!!menu || !!visiting}>
         <div className="hint">
           {r.notice && !c.place ? (
             <button
@@ -466,10 +510,8 @@ function Field({ r }: { r: Runtime }) {
                 {moving ? 'Cancelar' : 'Concluir'}
               </button>{' '}
               {moving ? 'Mover' : nameFor(c.place.itemId)}{' '}
-              {moving || c.place.itemId === 'plot'
-                ? ''
-                : '× ' + s.inventory[c.place.itemId]}{' '}
-              · {r.notice || 'Escolha o local'}
+              {moving ? '' : '× ' + s.inventory[c.place.itemId]} ·{' '}
+              {r.notice || 'Escolha o local'}
             </>
           ) : tool === 'plant' && !seedChoice(s, c.seed) ? (
             'Sem sementes disponíveis. Compre mais na Loja.'
@@ -657,6 +699,14 @@ function Field({ r }: { r: Runtime }) {
                 }}
               />
             )}
+            {menu === 'Vizinhança' && (
+              <Village
+                r={r}
+                initial={village.pulse}
+                visit={visit}
+                refresh={village.refresh}
+              />
+            )}
             {menu === 'Montaria' && <Stable r={r} />}
             {menu === 'Casa' && (
               <Home s={s} open={open} send={send} equip={equip} />
@@ -828,7 +878,15 @@ function Field({ r }: { r: Runtime }) {
                   }}
                 />
                 <div className="tabs">
-                  <button onClick={() => equip('plot')}>Novo canteiro</button>
+                  <button
+                    onClick={() =>
+                      s.inventory.plot
+                        ? equip('plot')
+                        : (request('plot'), open('Loja'))
+                    }
+                  >
+                    {s.inventory.plot ? 'Novo canteiro' : 'Comprar canteiro'}
+                  </button>
                   {e && (
                     <button
                       disabled={s.level < e.level}
@@ -1000,23 +1058,49 @@ function Field({ r }: { r: Runtime }) {
                           ? 'Terra'
                           : p.state === 'plowed'
                             ? 'Arado'
-                            : growth(p, now).ready
-                              ? 'Pronto'
-                              : Math.ceil(growth(p, now).remaining / 1000) +
-                                's'}
-                        {(['plow', 'plant', 'water', 'harvest'] as const).map(
-                          (k) => (
-                            <button key={k} onClick={() => task(k, p.id)}>
-                              {labels[k]}
-                            </button>
-                          ),
+                            : growth(p, now).rotten
+                              ? 'Apodrecida'
+                              : growth(p, now).ready
+                                ? 'Pronto'
+                                : Math.ceil(growth(p, now).remaining / 1000) +
+                                  's'}
+                        {p.tended !== undefined && (
+                          <small>Protegida pela equipe</small>
+                        )}
+                        {growth(p, now).rotten ? (
+                          <button
+                            onClick={() =>
+                              s.inventory.medicine
+                                ? send({
+                                    type: 'heal',
+                                    id: p.id,
+                                    readyAt: p.readyAt!,
+                                  })
+                                : (request('medicine'), open('Loja'))
+                            }
+                          >
+                            <Art id="medicine" />
+                            {s.inventory.medicine
+                              ? 'Recuperar · 1 remédio'
+                              : 'Comprar remédio · 5 moedas'}
+                          </button>
+                        ) : (
+                          (['plow', 'plant', 'water', 'harvest'] as const).map(
+                            (k) => (
+                              <button key={k} onClick={() => task(k, p.id)}>
+                                {labels[k]}
+                              </button>
+                            ),
+                          )
                         )}
                       </article>
                     ),
                 )}
               </>
             )}
-            {menu === 'Opções' && <Options r={r} exit={exit} />}{' '}
+            {menu === 'Opções' && (
+              <Options r={r} visit={visit} exit={exit} />
+            )}{' '}
           </section>
         </div>
       )}

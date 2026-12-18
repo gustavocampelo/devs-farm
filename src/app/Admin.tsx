@@ -31,7 +31,15 @@ const maximum = {
 };
 const format = (n: number) => n.toLocaleString('pt-BR');
 
-export function Options({ r, exit }: { r: Runtime; exit: () => void }) {
+export function Options({
+  r,
+  exit,
+  visit,
+}: {
+  r: Runtime;
+  exit: () => void;
+  visit: (id: string) => void;
+}) {
   const [allowed, allow] = useState(false);
   const [open, show] = useState(false);
   const user = r.state.userId;
@@ -79,7 +87,7 @@ export function Options({ r, exit }: { r: Runtime; exit: () => void }) {
     show(false);
   }, []);
   if (allowed && open)
-    return <Ledger r={r} back={() => show(false)} deny={deny} />;
+    return <Ledger r={r} visit={visit} back={() => show(false)} deny={deny} />;
   return (
     <>
       {allowed && (
@@ -188,12 +196,14 @@ function Status({ p }: { p: Player }) {
   );
 }
 function Ledger({
+  visit,
   r,
   back,
   deny,
 }: {
   r: Runtime;
   back: () => void;
+  visit: (id: string) => void;
   deny: () => void;
 }) {
   const [query, setQuery] = useState('');
@@ -475,6 +485,11 @@ function Ledger({
             <Art id="Casa" /> {player.name} · {player.farm}
             <Status p={player} />
             <small>{player.id}</small>
+            {player.ready && player.id !== r.state.userId && (
+              <button type="button" onClick={() => visit(player.id)}>
+                Visitar fazenda
+              </button>
+            )}
           </div>
           {!player.ready ? (
             <small>

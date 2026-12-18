@@ -83,6 +83,7 @@ export class Runtime {
     let local = await gameDB.worlds.get(userId);
     if (local) {
       local.state = stateSchema.parse(local.state);
+      local.state.inventory.plot ??= 3;
       local.confirmed = stateSchema.parse(local.confirmed);
       if (local.state.userId !== userId || local.confirmed.userId !== userId)
         throw new Error('Conta divergente no armazenamento local.');
@@ -231,6 +232,8 @@ export class Runtime {
       if (this.state.sequence !== state.sequence && navigator.onLine)
         await this.sync();
     }
+    if (!mock && this.writer && navigator.onLine && this.state.crew)
+      await this.sync();
     if (
       this.writer &&
       this.state.adminRevision === before.admin &&
@@ -238,7 +241,8 @@ export class Runtime {
       (previous ||
         state.tasks.length ||
         state.tiles.length ||
-        state.objects.length)
+        state.objects.length ||
+        state.crew)
     )
       this.summary = report(before, this.state, until);
     this.checkpoint();
@@ -436,12 +440,15 @@ export class Runtime {
   }
   async dispatch(input: Payload): Promise<void> {
     const premium =
+      input.type === 'staff' ||
+      input.type === 'heal' ||
+      input.type === 'eat' ||
       (input.type === 'manage' && input.action === 'premium') ||
       (input.type === 'buy' &&
         catalog.find((i) => i.id === input.id)?.currency === 'crystals');
     if (premium && !mock) {
       if (!navigator.onLine) {
-        this.notice = 'Compras com cristais precisam de conexão.';
+        this.notice = 'Esta ação precisa de conexão.';
         this.emit();
         throw new Error(this.notice);
       }
@@ -460,7 +467,7 @@ export class Runtime {
           throw Error('Sem sementes disponíveis. Compre mais na Loja.');
         payload = { ...payload, cropId: choice.id };
       }
-      const next = apply(this.state, payload, now);
+
       const command = this.envelope(this.state, payload, now, 0);
       if (premium && !mock) {
         if ((await this.pending()).length)
@@ -474,7 +481,7 @@ export class Runtime {
         });
         if (reply.conflict || !reply.accepted.includes(command.id))
           throw new Error(
-            'Compra não confirmada. Reabra a fazenda para conferir o saldo.',
+            'Ação não confirmada. Confira seu saldo e se o alvo ainda está disponível.',
           );
         this.state = reply.state;
         this.confirmed = reply.state;
@@ -482,6 +489,7 @@ export class Runtime {
         this.emit();
         return;
       }
+      const next = apply(this.state, payload, now);
       await gameDB.transaction(
         'rw',
         gameDB.worlds,
@@ -584,11 +592,20 @@ export class Runtime {
             let state = reply.state;
             for (const command of remaining) {
               try {
-                state = apply(
-                  state,
-                  command.payload,
-                  Math.max(command.at, state.lastClock),
-                );
+                const rebased = {
+                  ...command,
+                  at: Math.max(command.at, state.lastClock),
+                  sequence: state.sequence + 1,
+                  revision: state.revision,
+                };
+                const next = apply(state, command.payload, rebased.at);
+                if (
+                  command.at !== rebased.at ||
+                  command.sequence !== rebased.sequence ||
+                  command.revision !== rebased.revision
+                )
+                  await gameDB.commands.put(rebased);
+                state = next;
               } catch {
                 await gameDB.backups.add({
                   userId: state.userId,

@@ -32,7 +32,7 @@ test('dois navegadores alternam o controle da fazenda e preservam o tutorial', a
       await page.route('**/services/auth.ts*', (route) =>
         route.fulfill({
           contentType: 'text/javascript',
-          body: `export const mock=false,currentUser=async()=>'${user}',login=async()=>{},logout=async()=>{},supabase={auth:{getSession:async()=>({data:{session:{user:{id:'${user}'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async(name,args)=>({data:await fetch('/rpc/'+name,{method:'POST',body:JSON.stringify(args)}).then(r=>r.json())})}`,
+          body: `export const mock=false,currentUser=async()=>'${user}',login=async()=>{},logout=async()=>{},supabase={auth:{getSession:async()=>({data:{session:{user:{id:'${user}'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:(name,args)=>{const task=fetch('/rpc/'+name,{method:'POST',body:JSON.stringify(args)}).then(r=>r.json()).then(data=>({data}));task.abortSignal=()=>task;return task}}`,
         }),
       );
       await page.route('**/rpc/*', async (route) => {
@@ -40,6 +40,7 @@ test('dois navegadores alternam o controle da fazenda e preservam o tutorial', a
         const method = route.request().url().split('/').pop()!;
         const admin: Record<string, string[]> = {
           farm_presence: [],
+          farm_square: ['p_event', 'p_code', 'p_data'],
           farm_admin_directory: ['p_query', 'p_offset', 'p_online'],
           farm_admin_history: ['p_player', 'p_before'],
           farm_admin_allowed: [],
@@ -55,7 +56,9 @@ test('dois navegadores alternam o controle da fazenda e preservam o tutorial', a
         };
         const names = admin[method];
         if (names) {
-          const params = names.map((k) => args[k]);
+          const params = names.map((k) =>
+            k === 'p_data' ? JSON.stringify(args[k]) : args[k],
+          );
           const res = await db.query<{ reply: object }>(
             'select public.' +
               method +

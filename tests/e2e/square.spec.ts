@@ -1,0 +1,185 @@
+import { test, expect, type Page } from '@playwright/test';
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync, readdirSync } from 'node:fs';
+
+test('vizinhos com contas distintas, equipe, visita e revogação', async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(100000);
+  const db = new PGlite();
+  const errors: string[] = [];
+  const first = crypto.randomUUID(),
+    second = crypto.randomUUID();
+  const pc = await browser.newPage(),
+    phone = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+  try {
+    await db.exec(
+      `create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as $$ select current_setting('test.uid',true)::uuid $$;`,
+    );
+    await db.exec(readFileSync('scripts/test-auth.sql', 'utf8'));
+    for (const name of readdirSync('supabase/migrations').sort())
+      await db.exec(readFileSync('supabase/migrations/' + name, 'utf8'));
+    await db.query('insert into auth.users(id) values($1),($2)', [
+      first,
+      second,
+    ]);
+    // Only replace the identity adapter. Each call runs the production SQL as the matching role.
+    const join = async (page: Page, id: string) => {
+      page.on('pageerror', (err) => errors.push(err.message));
+      await page.exposeFunction(
+        'cloud',
+        async (method: string, args: Record<string, unknown>) => {
+          const params: Record<string, string[]> = {
+            farm_square: ['p_event', 'p_code', 'p_data'],
+            bootstrap: ['p_device', 'p_epoch'],
+            sync_commands: ['p_device', 'p_epoch', 'p_commands'],
+            farm_presence: [],
+          };
+          if (!Object.hasOwn(params, method)) throw Error('RPC inesperada');
+          const values = params[method]!.map((key) =>
+            typeof args[key] === 'object'
+              ? JSON.stringify(args[key])
+              : args[key],
+          );
+          return db.transaction(async (tx) => {
+            await tx.query("select set_config('test.uid',$1,true)", [id]);
+            await tx.exec('set local role authenticated');
+            return (
+              await tx.query<{ data: object }>(
+                'select public.' +
+                  method +
+                  '(' +
+                  values.map((_, i) => '$' + (i + 1)).join(',') +
+                  ') data',
+                values,
+              )
+            ).rows[0];
+          });
+        },
+      );
+      await page.route('**/services/auth.ts*', (route) =>
+        route.fulfill({
+          contentType: 'text/javascript',
+          body: `export const mock=false,currentUser=async()=>'${id}',login=async()=>{},logout=async()=>{},supabase={rpc:(name,args)=>{const result=window.cloud(name,args);result.abortSignal=()=>result;return result}}`,
+        }),
+      );
+      await page.goto(baseURL!);
+      await click(page, 'Pular tutorial');
+      await click(page, 'Vizinhança');
+      await expect(page.locator('.ownCode b')).toBeVisible();
+    };
+    const click = (p: Page, name: string) =>
+      p
+        .getByRole('button', { name, exact: true })
+        .last()
+        .click({ timeout: 12000 });
+    await join(pc, first);
+    const code = await pc.locator('.ownCode b').innerText();
+    await click(pc, 'Equipe');
+    await click(pc, 'Contratar · 250 moedas');
+    await click(pc, 'Confirmar · 250 moedas');
+    await expect(pc.getByText('Equipe atualizada.')).toBeVisible();
+    await pc.screenshot({
+      animations: 'disabled',
+      path: test.info().outputPath('equipe.png'),
+    });
+    await click(pc, 'Fechar');
+    await join(phone, second);
+    await phone.getByPlaceholder('Código de amizade').fill(code);
+    await click(phone, 'Buscar');
+    await click(phone, 'Enviar convite');
+    await expect(
+      phone.getByText('Convite enviado.', { exact: true }),
+    ).toBeVisible();
+    await click(pc, 'Vizinhança');
+    await click(pc, 'Aceitar');
+    await expect(
+      pc.getByRole('button', { name: 'Visitar', exact: true }),
+    ).toBeVisible();
+    await click(phone, 'Fechar');
+    await click(phone, 'Vizinhança');
+    await expect(
+      phone.getByRole('button', { name: 'Visitar', exact: true }),
+    ).toBeVisible();
+    await phone.screenshot({
+      animations: 'disabled',
+      path: test.info().outputPath('amizade.png'),
+    });
+    const now = Date.now();
+    const crop = {
+      state: 'planted',
+      watered: false,
+      cropId: 'radish',
+      x: 9,
+      y: 9,
+      id: 'fresh',
+      plantedAt: now,
+      readyAt: now + 300000,
+    };
+    await db.query(
+      "update farm.player_state set state=jsonb_set(state,'{tiles}',$1::jsonb) where user_id=$2",
+      [
+        JSON.stringify([
+          crop,
+          { ...crop, id: 'old', x: 10, plantedAt: 1, readyAt: 300001 },
+        ]),
+        first,
+      ],
+    );
+    await db.query(
+      "update farm.player_state set state=jsonb_set(state,'{inventory,medicine}','2') where user_id=$1",
+      [second],
+    );
+    await click(phone, 'Visitar');
+    await expect(phone.locator('.awayField canvas')).toHaveAttribute(
+      'data-landscape',
+      'ready',
+    );
+    await expect(phone.locator('.awayHead')).toContainText('Visitando');
+    const floor = phone.locator('.awayField canvas');
+    await expect(floor).toHaveAttribute('aria-busy', 'false');
+    await floor.tap({ position: { x: 183, y: 463 } });
+    await phone.screenshot({
+      animations: 'disabled',
+      path: test.info().outputPath('regar.png'),
+    });
+    await expect(phone.locator('.visitCrop')).toContainText('Precisa de água');
+    await phone
+      .locator('.visitCrop')
+      .getByRole('button', { name: 'Regar' })
+      .click();
+    await expect(phone.getByText('Rega concluída!')).toBeVisible();
+    await floor.tap({ position: { x: 223, y: 483 } });
+    await click(phone, 'Usar meu remédio · 2');
+    await expect(phone.getByText(/Planta recuperada/)).toBeVisible();
+    await floor.tap({ position: { x: 102, y: 523 } });
+    await expect
+      .poll(
+        async () =>
+          (
+            await db.query<{ position: { x: number; y: number } }>(
+              'select position from farm.door where player=$1',
+              [second],
+            )
+          ).rows[0]?.position,
+        { timeout: 8500 },
+      )
+      .toEqual({ x: 9, y: 12 });
+    await phone.screenshot({
+      animations: 'disabled',
+      path: test.info().outputPath('visita.png'),
+    });
+    await click(pc, 'Bloquear');
+    await expect(phone.locator('.awayField')).toHaveCount(0, { timeout: 9000 });
+    expect(errors).toEqual([]);
+  } finally {
+    await pc.close();
+    await phone.close();
+    await db.close();
+  }
+});

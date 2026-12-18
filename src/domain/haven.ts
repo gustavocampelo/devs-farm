@@ -151,7 +151,11 @@ export function inside(
   if (p.type === 'rest') {
     if (!layout(s, 'house').bed || now < (s.restUntil ?? 0) || s.tasks.length)
       throw Error('Coloque a cama e termine a fila antes de dormir.');
-    s.restUntil = now + 1800000;
+    s.restUntil =
+      now +
+      1800000 -
+      ((s.crew?.keep?.house ?? 0) > now ? 300000 : 0) -
+      ((s.crew?.keep?.barn ?? 0) > now ? 300000 : 0);
     s.energy = s.energyMax;
     s.energyUpdatedAt = now;
     for (const o of [...s.tiles, ...s.objects])

@@ -113,7 +113,7 @@ test('ferramentas e menus têm arte própria e a loja respeita movimento reduzid
     );
   }
   await page.getByRole('button', { name: 'Loja', exact: true }).click();
-  await expect(page.locator('.stock .filters [data-icon]')).toHaveCount(8);
+  await expect(page.locator('.stock .filters [data-icon]')).toHaveCount(9);
   await expect(page.locator('.slot [data-icon=lock]').first()).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Comprar 1 · 5 moedas' }),
