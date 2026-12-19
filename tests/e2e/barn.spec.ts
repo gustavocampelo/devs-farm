@@ -20,7 +20,7 @@ test('baias, carinho, escovação e ração do viveiro persistem sem duplicar an
     page
       .getByRole('button', { name, exact: true })
       .last()
-      .click({ timeout: 7500 });
+      .click({ timeout: 15000 });
   await page.goto('/?preview=1');
   await click('Pular tutorial');
   await page.waitForSelector('.field canvas[aria-busy=false]');

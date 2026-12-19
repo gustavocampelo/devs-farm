@@ -170,7 +170,8 @@ test('vizinhos com contas distintas, equipe, visita e revogação', async ({
               [second],
             )
           ).rows[0]?.position,
-        { timeout: 8500 },
+        // Allow a full walk and several 2.3 s presence updates on software renderers.
+        { timeout: 16000 },
       )
       .toEqual({ x: 9, y: 12 });
     await phone.screenshot({

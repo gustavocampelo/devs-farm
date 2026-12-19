@@ -293,6 +293,7 @@ export class Valley extends Phaser.Scene {
     if (!this.inside) return;
     const door = this.inside;
     this.inside = undefined;
+    this.scene.setVisible(true);
     this.cross(door, true);
   }
   private cross(door: Passage, out: boolean) {
@@ -360,6 +361,8 @@ export class Valley extends Phaser.Scene {
         this.face(out ? from.x - door.x : door.x - from.x, out ? 1 : -1);
         if (!out) {
           this.inside = door;
+          // CSS hides the canvas, but Phaser would keep rendering the outdoor scene.
+          this.scene.setVisible(false);
           this.controls.open(door.room);
         }
         cam.resetFX();

@@ -215,13 +215,13 @@ function Field({ r }: { r: Runtime }) {
     controls.current.place = undefined;
     open('');
     visitingRef.current = true;
-    scene.current?.scene.pause();
+    scene.current?.scene.setVisible(false).pause();
     travel(code);
   };
   const back = (why?: string) => {
     visitingRef.current = false;
     travel('');
-    scene.current?.scene.resume();
+    scene.current?.scene.setVisible(true).resume();
     r.notice = why ?? 'De volta à sua fazenda.';
     r.emit();
     void r.sync();
