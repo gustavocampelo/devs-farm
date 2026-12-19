@@ -160,7 +160,7 @@ function Field({ r }: { r: Runtime }) {
       if (e.key !== 'Tab') return;
       const buttons = [
         ...el.querySelectorAll<HTMLElement>(
-          'button:not([disabled]):not([hidden]),input:not([disabled]),select',
+          'button:not([disabled]):not([hidden]),input:not([disabled]),select,a[href]',
         ),
       ].filter((b) => b.offsetParent !== null);
       const first = buttons[0],
@@ -456,6 +456,16 @@ function Field({ r }: { r: Runtime }) {
             {d > 0 ? '+' : '−'}
           </button>
         ))}
+        {s.pet && !s.riding && !visiting && !c.place && (
+          <button
+            className="fieldFriend"
+            aria-label="Brincar com o pet"
+            title="Brincar de bola"
+            onClick={() => scene.current?.playPet()}
+          >
+            <Art id={s.pet} />
+          </button>
+        )}
         {s.pet === 'horse' && (
           <button
             aria-label={s.riding ? 'Desmontar' : 'Montar'}

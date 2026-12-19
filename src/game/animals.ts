@@ -20,12 +20,17 @@ export const species = (id: string) =>
       ? 'cattle'
       : id;
 export const frameSize = 144;
-export function animalSheet(id: string, tack = defaultTack, preview = false) {
+export function animalSheet(
+  id: string,
+  tack = defaultTack,
+  preview = false,
+  withRest = false,
+) {
   const kind = species(id),
     horse = kind === 'horse';
 
   const sheet = document.createElement('canvas');
-  const rows = horse ? horseRows : gestures;
+  const rows = withRest ? 8 : horse ? horseRows : gestures;
   sheet.width = frameSize * (preview ? 1 : cycle);
   sheet.height = frameSize * (preview ? 1 : rows);
   const c = sheet.getContext('2d')!;

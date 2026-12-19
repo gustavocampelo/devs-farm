@@ -128,7 +128,7 @@ function loginScreen() {
     ?.addEventListener('click', () =>
       modal(
         'Sobre',
-        '<p>Jogo independente e original. Não afiliado a nenhum outro jogo ou marca.</p><p>Devs Farm · em desenvolvimento.</p>',
+        '<p>Devs Farm é um projeto pessoal desenvolvido por Gustavo Campelo.</p><p>Devs Farm · em desenvolvimento.</p>',
       ),
     );
   root

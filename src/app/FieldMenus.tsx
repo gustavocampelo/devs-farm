@@ -1,3 +1,4 @@
+import { Privacy } from './Privacy';
 import { gardenIcon, sheets } from '../game/garden';
 import { habitatIds, shelterUrl, tileSize } from '../game/habitat';
 import { barnFilter } from '../game/door';
@@ -622,6 +623,7 @@ export function Settings({ r, exit }: { r: Runtime; exit: () => void }) {
           </p>
         </div>
       </article>
+      <Privacy owner={r.state.userId} />
       <article>
         <Art id="Visual" />
         <div>

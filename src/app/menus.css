@@ -1301,3 +1301,57 @@
   padding: 6px;
   border-radius: 7px;
 }
+
+.live .privacyCard a,
+.sunset a {
+  color: #245744;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.live .privacyCard .rights {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.privacyCard select {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  margin-top: 4px;
+  font: inherit;
+  color: #472e21;
+  background: #fff9d7;
+  border: 2px solid #73422d;
+  border-radius: 8px;
+  padding: 8px;
+}
+.live .settings .privacyCard:has(.rights) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.live .privacyCard:has(.rights) > div {
+  grid-column: 1/-1;
+}
+.live .privacyCard:has(.rights) > button {
+  grid-column: 2;
+  grid-row: 1;
+}
+.live .zoom .fieldFriend .pixel {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+.live .zoom .fieldFriend {
+  padding: 2px;
+  min-height: 40px;
+}
+@media (max-height: 520px) {
+  .live .zoom:has(.fieldFriend) {
+    display: grid;
+    grid-template-columns: repeat(2, 42px);
+    top: 25%;
+    gap: 3px;
+  }
+}

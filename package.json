@@ -2,6 +2,7 @@
   "name": "devs-farm",
   "version": "0.1.0",
   "private": true,
+  "author": "Gustavo Campelo",
   "type": "module",
   "engines": {
     "node": ">=24.11.0"

@@ -23,7 +23,9 @@ import {
   type Enclosure,
   type Greeting,
 } from './habitat';
-import { animalFrame } from './companion';
+import { FieldPet } from '../domain/fieldPet';
+import { fieldFrame, fieldEffects } from './petFieldArt';
+import { animalCall } from './barnSounds';
 import { actionMs, stepDistance, walkSpeed } from '../domain/background';
 import { barnArt, hinge, type Passage } from './door';
 import { restingHorse, horseScale, seatLift } from './horse';
@@ -309,7 +311,8 @@ export class Valley extends Phaser.Scene {
     this.plots.add(leaf);
     actor.setDepth(99990);
     this.plots.sort('depth');
-    this.trail = [];
+    this.pal.reset();
+    this.petArt.clear();
     this.pet.setVisible(false);
     const paint = (v: number) => {
       const t = out ? 1 - v : v,
@@ -390,7 +393,36 @@ export class Valley extends Phaser.Scene {
   last?: Point;
   seen = new Set<string>();
   moving = false;
-  trail: Point[] = [];
+  private pal = new FieldPet();
+  private petArt!: Phaser.GameObjects.Graphics;
+  private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  playPet(action: 'ball' | 'greet' = 'ball') {
+    const s = this.r.state;
+    if (
+      !s.pet ||
+      s.riding ||
+      this.controls.visiting ||
+      this.crossing ||
+      this.inside
+    )
+      return;
+    if (
+      this.route.length ||
+      this.trip ||
+      this.destination ||
+      s.tasks.length ||
+      this.controls.place
+    ) {
+      this.r.notice = 'Termine a atividade para brincar com seu pet.';
+      this.r.emit();
+      return;
+    }
+    if (this.pal.activity === 'ball' || this.pal.activity === 'greet') return;
+    if (action === 'ball' && this.scale.width < 500)
+      this.cameras.main.centerOn(this.actor.x, this.actor.y - 16);
+    this.pal.request(action);
+    animalCall(species(s.pet));
+  }
   constructor(r: Runtime, c: Controls) {
     super('Valley');
     this.r = r;
@@ -441,7 +473,10 @@ export class Valley extends Phaser.Scene {
       if (this.textures.exists(key)) this.textures.remove(key);
     }
     if (!this.textures.exists(key)) {
-      const tex = this.textures.addCanvas(key, animalSheet(id, colors));
+      const tex = this.textures.addCanvas(
+        key,
+        animalSheet(id, colors, false, id.startsWith('pet-') || id === 'horse'),
+      );
       if (tex)
         this.textures.addSpriteSheet(key, tex, {
           frameWidth: frameSize,
@@ -478,11 +513,13 @@ export class Valley extends Phaser.Scene {
       .sprite(0, 0, this.animalTexture('pet-0'))
       .setOrigin(0.5, 1)
       .setVisible(false);
+    this.petArt = this.add.graphics().setDepth(99970);
     this.events.on('postupdate', () => {
       if (
         this.r.state.riding &&
         this.r.state.pet === 'horse' &&
         !this.destination &&
+        !this.trip &&
         this.pet.visible
       ) {
         this.pet.setPosition(this.actor.x, this.actor.y);
@@ -507,6 +544,7 @@ export class Valley extends Phaser.Scene {
           : 1.25,
     );
     if (
+      (this.r.state.pet && this.scale.width < 500) ||
       Math.abs(this.actor.x - 10) > (cam.width / cam.zoom) * 0.42 ||
       Math.abs(this.actor.y - 255) > (cam.height / cam.zoom) * 0.36
     )
@@ -539,6 +577,17 @@ export class Valley extends Phaser.Scene {
         return;
       }
       if (first && this.controls.tool === 'walk' && !this.controls.place) {
+        if (
+          s.pet &&
+          !s.riding &&
+          this.pet.visible &&
+          pos.y < this.pet.y - 3 &&
+          Math.abs(pos.x - this.pet.x) < (s.pet === 'horse' ? 22 : 12) &&
+          this.pet.y - pos.y < (s.pet === 'horse' ? 46 : 25)
+        ) {
+          this.playPet('greet');
+          return;
+        }
         let target: (typeof this.animals)[number] | undefined;
         for (const animal of this.animals) {
           if (
@@ -753,32 +802,7 @@ export class Valley extends Phaser.Scene {
     depth: number;
   }[] = [];
   private bowls: { sprite: Phaser.GameObjects.Graphics; until: number }[] = [];
-  private companionSpot?: Point;
-  private besideFarmer(s: State) {
-    if (this.companionSpot) return this.companionSpot;
-    const occupiedCells = blocked(s);
-    const tile = worldToGrid(this.actor.x, this.actor.y);
-    for (const [dx, dy] of [
-      [0, 1],
-      [1, 0],
-      [-1, 0],
-      [0, -1],
-    ] as const) {
-      const x = Math.round(tile.x) + dx,
-        y = Math.round(tile.y) + dy;
-      if (
-        x >= 0 &&
-        x < s.size &&
-        y >= 0 &&
-        y < s.size &&
-        !occupiedCells.has(x + ',' + y)
-      ) {
-        this.companionSpot = iso(x, y);
-        return this.companionSpot;
-      }
-    }
-    return { x: this.actor.x - 12, y: this.actor.y + 5 };
-  }
+
   animals: {
     sprite: Phaser.GameObjects.Sprite;
     kind: string;
@@ -1232,7 +1256,7 @@ export class Valley extends Phaser.Scene {
     this.bowls = [];
     this.shelters = [];
     this.lanterns = [];
-    this.companionSpot = undefined;
+    this.pal.updateMap(s);
     const n = 8 + s.house,
       home = iso((n - 1) / 2, (n - 1) / 2);
     const porch = this.add.graphics().setDepth(0.01);
@@ -1340,6 +1364,53 @@ export class Valley extends Phaser.Scene {
     }
     this.shelters.sort((a, b) => b.depth - a.depth);
     this.plots.sort('depth');
+  }
+  private updatePet(
+    s: State,
+    mounted: boolean,
+    delta: number,
+    time: number,
+    busy: boolean,
+  ) {
+    this.pet.setVisible(!!s.pet);
+    const data = this.game.canvas.dataset;
+    if (mounted || !s.pet) {
+      if (this.pal.cell) this.pal.reset();
+      this.petArt.clear();
+      if (data.companion) delete data.companion;
+      return false;
+    }
+    const player = worldToGrid(this.actor.x, this.actor.y);
+    const reduced = this.reducedMotion.matches;
+    this.pal.tick(
+      species(s.pet),
+      { x: Math.round(player.x), y: Math.round(player.y) },
+      delta,
+      busy,
+      reduced,
+    );
+    const pet = this.pal,
+      cell = pet.position,
+      spot = iso(cell.x, cell.y);
+    const mode = pet.activity;
+    if (data.companion !== mode) data.companion = mode;
+    this.pet
+      .setTexture(
+        this.animalTexture(s.pet, s.tack),
+        reduced ? 0 : fieldFrame(pet, time),
+      )
+      .setScale(s.pet === 'horse' ? horseScale : 0.49)
+      .setOrigin(0.5, 0.92)
+      .setFlipX(pet.left)
+      .setPosition(spot.x, spot.y);
+    if (!reduced || mode === 'greet' || mode === 'ball')
+      fieldEffects(this.petArt, pet, this.actor, spot.x, spot.y, reduced);
+    else this.petArt.clear();
+    if (!busy && (mode === 'ball' || mode === 'greet')) {
+      this.face(spot.x - this.actor.x, spot.y - this.actor.y);
+      return !reduced;
+    }
+    return false;
   }
   update(time: number, delta: number) {
     if (!this.actor || document.hidden || this.r.resuming) return;
@@ -1459,7 +1530,7 @@ export class Valley extends Phaser.Scene {
       this.look = look;
       const tex = this.textures.addCanvas(
         'farmer',
-        farmer(s.appearance, false, false, mounted),
+        farmer(s.appearance, false, false, mounted, mounted ? 9 : 15),
       );
       if (tex)
         this.textures.addSpriteSheet('farmer', tex, {
@@ -1482,8 +1553,23 @@ export class Valley extends Phaser.Scene {
       }
     }
 
-    const row =
-      this.controls.gesture && this.controls.gesture.until > this.r.now()
+    const playing = this.updatePet(
+      s,
+      mounted,
+      delta,
+      time,
+      !!(
+        this.route.length ||
+        t ||
+        this.trip ||
+        this.destination ||
+        this.controls.place ||
+        this.controls.visiting
+      ),
+    );
+    const row = playing
+      ? 14
+      : this.controls.gesture && this.controls.gesture.until > this.r.now()
         ? this.controls.gesture.row
         : fishingFrame !== undefined
           ? 8
@@ -1514,47 +1600,27 @@ export class Valley extends Phaser.Scene {
             mounted && this.facing === 2 ? 1 : this.facing,
             row === 1
               ? Math.floor(this.stride / 5)
-              : row === 8
-                ? fishingFrame!
-                : row
-                  ? Math.floor(
-                      ((this.controls.visiting ? time : this.elapsed) * 24) /
-                        actionMs,
-                    )
-                  : mounted
-                    ? gait % 12
-                    : Math.floor(time / 160),
+              : playing
+                ? Math.floor(this.pal.age / 75)
+                : row === 8
+                  ? fishingFrame!
+                  : row
+                    ? Math.floor(
+                        ((this.controls.visiting ? time : this.elapsed) * 24) /
+                          actionMs,
+                      )
+                    : mounted
+                      ? gait % 12
+                      : Math.floor(time / 160),
           ),
         );
-    const wasVisible = this.pet.visible;
-    this.pet.setVisible(!!s.pet);
-    if (s.pet) {
-      const horse = s.pet === 'horse',
-        first =
-          !wasVisible || this.pet.texture.key !== 'animal-' + species(s.pet);
-      const target = mounted
-        ? this.actor
-        : (this.trail[0] ?? this.besideFarmer(s));
-      const dx = target.x - this.pet.x,
-        dy = target.y - this.pet.y;
-      const moving = mounted ? !!this.route.length : Math.hypot(dx, dy) > 1;
-      const ease = mounted || first ? 1 : 1 - Math.exp(-delta / 85);
-      if (horse && moving) this.horseRest = time;
-      const frame = mounted
-        ? gait
-        : horse
-          ? moving
-            ? 12 + (Math.floor(time / 68) % 12)
-            : restingHorse(time - this.horseRest, false)
-          : animalFrame(species(s.pet), time, moving);
+    if (mounted) {
       this.pet
-        .setTexture(this.animalTexture(s.pet, s.tack), frame)
-        .setScale(horse ? horseScale : 0.49)
+        .setTexture(this.animalTexture('horse', s.tack), gait)
+        .setScale(horseScale)
         .setOrigin(0.5, 0.92)
-        .setFlipX(
-          mounted ? this.mirror : Math.abs(dx) > 1 ? dx < 0 : this.pet.flipX,
-        )
-        .setPosition(this.pet.x + dx * ease, this.pet.y + dy * ease);
+        .setFlipX(this.mirror)
+        .setPosition(this.actor.x, this.actor.y);
     }
 
     if (
@@ -1593,18 +1659,7 @@ export class Valley extends Phaser.Scene {
         step = Math.min(60, delta) * walkSpeed(mounted);
       this.face(dx, dy);
       this.stride += Math.min(d, step);
-      if (mounted) {
-        this.trail = [];
-        this.companionSpot = undefined;
-      } else this.trail.push({ x: this.actor.x, y: this.actor.y });
-      while (
-        this.trail.length > 1 &&
-        Math.hypot(
-          this.actor.x - this.trail[0]!.x,
-          this.actor.y - this.trail[0]!.y,
-        ) > (s.pet === 'horse' ? 40 : 25)
-      )
-        this.trail.shift();
+
       if (d <= step) {
         this.actor.setPosition(p.x, p.y);
         this.route.shift();

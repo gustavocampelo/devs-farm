@@ -10,13 +10,13 @@ const birds = [
   [160, 15],
 ];
 const river = [
-  [649, 668],
-  [679, 674],
-  [671, 642],
-  [689, 702],
-  [660, 691],
-  [679, 609],
-  [737, 530],
+  [847, 662],
+  [809, 652],
+  [768, 639],
+  [747, 613],
+  [772, 597],
+  [833, 568],
+  [876, 544],
 ];
 const stars = [
   [98, 37],
@@ -77,7 +77,7 @@ function ValleySky() {
             key={i}
             className="chimney"
             fill="#ffdfce"
-            d="M1394 175v-8h7v-4h12v5h5v8h-7v4h-12v-5Z"
+            d="M1449 138v-8h7v-4h12v5h5v8h-7v4h-12v-5Z"
             style={{ animationDelay: -i * 2 + 's' }}
           />
         ))}
@@ -152,7 +152,18 @@ export function Sunset({
           {error ? (
             <p role="alert">{error}</p>
           ) : (
-            <p>Seu progresso fica salvo na sua conta.</p>
+            <p>
+              Ao entrar, você concorda com os{' '}
+              <a
+                style={{ color: 'inherit' }}
+                href={import.meta.env.BASE_URL + 'privacidade.html#termos'}
+                target="_blank"
+                rel="noreferrer"
+              >
+                termos de uso
+              </a>
+              .
+            </p>
           )}
         </div>
       </section>
@@ -205,7 +216,20 @@ export function Sunset({
           Quem tiver seu código de amizade pode ver seu personagem, nível e os
           nomes do fazendeiro e da fazenda. Seu e-mail fica fora da busca.
         </p>
-        <p>Devs Farm é um jogo independente com arte original.</p>
+        <p>
+          Desenvolvi o Devs Farm para explorar novas tecnologias e dar vida às
+          minhas ideias. Obrigado por visitar o Vale das Macieiras! — Gustavo
+          Campelo
+        </p>
+        <p>
+          <a
+            href={import.meta.env.BASE_URL + 'privacidade.html'}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Ler privacidade e termos de uso
+          </a>
+        </p>
         <form method="dialog">
           <button>Voltar</button>
         </form>
