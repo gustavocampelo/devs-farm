@@ -1,6 +1,7 @@
 import { interactionFor, type Gesture } from '../game/gestures';
 import {
   BarnScene,
+  BarnGames,
   StallButtons,
   Care,
   useBarn,
@@ -512,6 +513,7 @@ function Floor({
               </g>
             ),
           )}
+        {barn && !edit && <BarnGames yard={yard} />}
       </g>
     </svg>
   );
@@ -602,6 +604,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
     items,
     walk.here,
     !!draft,
+    walk.target,
   );
   function nudge(dx: number, dy: number, dr = 0) {
     if (!at) return;
@@ -709,7 +712,13 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
           lit={lit}
           watered={plants}
           appearance={s.appearance}
-          pose={pose}
+          pose={
+            yard.reaction?.guest.id === id && !draft
+              ? yard.reaction.action === 'play'
+                ? 'play'
+                : 'reach'
+              : pose
+          }
           items={items}
           barn={barn}
           yard={yard}
@@ -980,7 +989,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
                     ? 'A caminho…'
                     : barn
                       ? yard.pets.length
-                        ? 'Toque em um pet e escolha Acompanhar para sair com ele.'
+                        ? 'Toque em um pet para brincar, fazer carinho ou levar ao campo.'
                         : yard.pair.length
                           ? 'Escolha um animal para se aproximar ou toque no piso para andar.'
                           : 'Toque no pássaro da janela. Seus animais aparecerão nas baias.'

@@ -71,7 +71,15 @@ export function useRoomWalk(
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   });
-  return { cell, here, heading, path, go, walking: !!next };
+  return {
+    cell,
+    here,
+    heading,
+    path,
+    go,
+    walking: !!next,
+    target: next ? goal.current.id : undefined,
+  };
 }
 export type Walk = ReturnType<typeof useRoomWalk>;
 

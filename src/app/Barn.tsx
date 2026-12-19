@@ -3,7 +3,9 @@ import type { State } from '../domain/state';
 import type { Runtime } from '../sync/runtime';
 import { pens } from '../content/catalog';
 import { hour } from '../domain/landscape';
-import { barnPets, petSpots } from '../domain/barnPets';
+import { barnPets } from '../domain/barnPets';
+import { BarnLife, habit, type ResidentPet } from '../domain/barnLife';
+import { floorPoint } from './RoomWalk';
 import { approach } from '../domain/interior';
 import { Art } from './Art';
 import type { Position } from '../core/types';
@@ -19,6 +21,7 @@ type Guest = {
   name: string;
   pet?: string;
   spot?: Position;
+  life?: ResidentPet;
   pen?: State['objects'][number];
 };
 const names: Record<string, string> = {
@@ -62,7 +65,7 @@ function guests(s: State, now: number) {
   }
   return list;
 }
-type Gesture = 'brush' | 'feed' | 'pet' | 'whistle';
+type Gesture = 'play' | 'brush' | 'feed' | 'pet' | 'whistle';
 type Response = { guest: Guest; action: Gesture; time: number };
 type Approach = (x: number, y: number, key: string) => void;
 export function useBarn(
@@ -75,6 +78,7 @@ export function useBarn(
   items: Layout,
   here: Position,
   edit: boolean,
+  target?: string,
 ) {
   const [page, setPage] = useState(0);
   const [reaction, react] = useState<Response>();
@@ -95,20 +99,45 @@ export function useBarn(
   const pages = Math.max(1, Math.ceil(list.length / 2)),
     start = 2 * (page % pages);
   const pair = list.slice(start, start + 2);
-  const floor = pets.filter((a) => !pair.includes(a));
-  // Keep the same spots while the farmer crosses the room.
-  const [anchor, setAnchor] = useState(here);
+  // Keep the horse's stall as its call point. There is only one horse,
+  // on the floor, even while the player flips through the livestock.
+  const floor = pets;
+  const key = JSON.stringify([
+    edit ? [] : floor.map(({ id, kind }) => ({ id, kind })),
+    items,
+  ]);
+  const life = useMemo(() => {
+    const [roster, layout] = JSON.parse(key) as [
+      { id: string; kind: string }[],
+      Layout,
+    ];
+    return { room: new BarnLife(layout, here, roster), time: 0 };
+  }, [key]);
+  const [, refresh] = useState(0);
+  const following = r.state.pet;
+  const held = target ?? id;
   useEffect(() => {
-    if (edit) setAnchor(here);
-  }, [edit, here]);
-  const spots = useMemo(
-    () => petSpots(items, anchor, floor.length),
-    [items, anchor, floor.length],
-  );
+    if (!life.room.pets.length) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let last = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now();
+      const delta = Math.min(120, now - last);
+      last = now;
+      if (document.hidden || reduce.matches) return;
+      life.time += delta;
+      if (
+        life.room.tick(life.time, here, held, following, target !== undefined)
+      )
+        refresh((n) => n + 1);
+    }, 80);
+    return () => clearInterval(timer);
+  }, [life, here, held, following, target]);
   const positions: Layout = {};
   let overflow = 0;
   for (const [i, a] of floor.entries()) {
-    const cell = spots[i];
+    a.life = life.room.pets[i];
+    const cell = a.life?.spot;
     if (cell) {
       a.spot = cell;
       positions[a.id] = [cell.x, cell.y, 0];
@@ -120,7 +149,7 @@ export function useBarn(
     }
   }
   const selected = [...pair, ...floor, visitor].find((a) => a.id === id);
-  const following = r.state.pet;
+
   const lock = useRef(false);
   async function follow() {
     if (!selected?.pet || busy || lock.current) return;
@@ -145,9 +174,16 @@ export function useBarn(
   }
   useEffect(() => {
     if (!reaction) return;
-    const timer = setTimeout(() => react(undefined), 2000);
+    if (reaction.guest.id !== id) {
+      react(undefined);
+      return;
+    }
+    const timer = setTimeout(
+      () => react(undefined),
+      reaction.action === 'play' ? 3600 : 2000,
+    );
     return () => clearTimeout(timer);
-  }, [reaction]);
+  }, [reaction, id]);
   function visit(a: Guest) {
     if (floor.includes(a)) {
       const path = a.spot ? approach(items, here, a.spot) : [];
@@ -208,6 +244,7 @@ export function useBarn(
     interact,
     pages,
     page: start / 2 + 1,
+    here,
     colors: r.state.tack ?? defaultTack,
   };
 }
@@ -230,6 +267,9 @@ function Animal({
   const kind = guest.kind;
   const horse = kind === 'horse',
     bird = guest === visitor;
+  const life = guest.life;
+  const mood = life?.mood;
+  const since = life?.since;
   const frames = useRef(new Map<number, string>());
   useEffect(() => {
     frames.current.clear();
@@ -239,6 +279,7 @@ function Animal({
     canvas.width = canvas.height = frameSize;
     const c = canvas.getContext('2d')!;
     c.translate(frameSize / 2, Math.round(frameSize * 0.92));
+    const began = performance.now();
     function paint() {
       if (!ref.current || document.hidden) return;
       const now = performance.now(),
@@ -246,11 +287,17 @@ function Animal({
       const phase = reaction
         ? Math.min(11, Math.floor((now - reaction.time) / 140))
         : 0;
-      const frame = reaction
-        ? { feed: 24, pet: 36, brush: 48, whistle: 12 }[reaction.action] + phase
-        : horse
-          ? restingHorse(t, false)
-          : animalFrame(kind, t, false);
+      const frame =
+        reaction?.action === 'play'
+          ? playFrame(kind, now - reaction.time, false)
+          : reaction
+            ? { feed: 24, pet: 36, brush: 48, whistle: 12 }[reaction.action] +
+              phase
+            : life && mood !== 'idle'
+              ? petFrame(life, now - began)
+              : horse
+                ? restingHorse(t, false)
+                : animalFrame(kind, t, false);
       let image = frames.current.get(frame);
       if (!image) {
         c.clearRect(-72, -132, 144, 144);
@@ -261,13 +308,17 @@ function Animal({
         image = canvas.toDataURL();
         frames.current.set(frame, image);
       }
-      ref.current.setAttribute('href', image);
+      if (ref.current.getAttribute('href') !== image)
+        ref.current.setAttribute('href', image);
     }
     paint();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = setInterval(paint, 110);
+    const timer = setInterval(
+      paint,
+      mood === 'walk' ? 40 : mood === 'play' || reaction ? 65 : 110,
+    );
     return () => clearInterval(timer);
-  }, [kind, colors, horse, offset, reaction]);
+  }, [kind, colors, horse, offset, reaction, life, mood, since]);
   const large = ['ox', 'cattle', 'donkey', 'goat'].includes(kind);
   const size = bird ? 77 : horse ? 111 : large ? 114 : 124;
   const y = bird ? -70 : horse ? -86 : large ? -91 : -106;
@@ -344,20 +395,44 @@ function Stall({
       <clipPath id={clip}>
         <path d={outline} />
       </clipPath>
-      <g clipPath={'url(#' + clip + ')'}>
-        <g transform={bird ? '' : 'scale(-1 1)'}>
-          <Animal
-            guest={guest}
-            colors={yard.colors}
-            reaction={response}
-            offset={slot}
+      {guest.pet ? (
+        <g pointerEvents="none" transform="translate(0 -23)">
+          <path
+            fill="#965334"
+            stroke="#4d261a"
+            strokeWidth="2"
+            d="M-19 -15H19V13H-19Z"
+          />
+          <path fill="#d99551" d="M-17 -13H17V-9H-17Z" />
+          <path
+            fill="none"
+            stroke="#ffdb81"
+            strokeWidth="4"
+            d="M-8 -8V2L-4 7H4L8 2V-8"
+          />
+          <path
+            fill="none"
+            stroke="#fff2b3"
+            strokeWidth="3"
+            d="M-11 -8H-5M5 -8H11"
           />
         </g>
-      </g>
+      ) : (
+        <g clipPath={'url(#' + clip + ')'}>
+          <g transform={bird ? '' : 'scale(-1 1)'}>
+            <Animal
+              guest={guest}
+              colors={yard.colors}
+              reaction={response}
+              offset={slot}
+            />
+          </g>
+        </g>
+      )}
       <path className="stallHit" d={outline} fill="transparent" />
       {!bird && <path fill="transparent" d="M-32 -10L32 11V55L-32 32Z" />}
-      {guest.pet === yard.following && <Heart x={19} y={-62} />}
-      {active && (
+
+      {active && !guest.pet && (
         <path
           d={bird ? 'M-6 -44H6L0 -38Z' : 'M-6 -70H6L0 -64Z'}
           fill="#ffe276"
@@ -365,7 +440,7 @@ function Stall({
           strokeWidth="1.4"
         />
       )}
-      {response?.action === 'brush' && (
+      {!guest.pet && response?.action === 'brush' && (
         <g transform="translate(3 -26)" pointerEvents="none">
           <g
             className="groom"
@@ -400,7 +475,7 @@ function Stall({
           ))}
         </g>
       )}
-      {response && (
+      {!guest.pet && response && (
         <g
           transform={bird ? 'translate(12 -24)' : 'translate(12 -42)'}
           pointerEvents="none"
@@ -522,6 +597,11 @@ export function Care({
           {a.pet === yard.following ? 'Descansar no celeiro' : 'Acompanhar'}
         </button>
       )}
+      {a.spot && (
+        <button disabled={disabled} onClick={() => void yard.interact('play')}>
+          Brincar de bola
+        </button>
+      )}
       {pen && (
         <small>
           Viveiro ({pen.x + 1}, {pen.y + 1}) ·{' '}
@@ -597,7 +677,9 @@ export function FloorPet({
   const a = yard.floor[i]!;
   const selected = yard.selected === a;
   const reaction = yard.reaction?.guest.id === pet ? yard.reaction : undefined;
-  const left = (a.spot?.x ?? 2) > (a.spot?.y ?? 2);
+  const life = a.life;
+  const left = life?.left ?? false;
+  const [x, y] = pos.split(',');
   const scale =
     a.kind === 'horse'
       ? 0.66
@@ -607,12 +689,19 @@ export function FloorPet({
   return (
     <g
       className="floorPet"
-      transform={'translate(' + pos + ')'}
+      data-mood={reaction?.action ?? life?.mood ?? 'idle'}
+      data-cell={a.spot && a.spot.x + ',' + a.spot.y}
+      data-partner={life?.partner}
+      style={{
+        transform: 'translate(' + x + 'px,' + y + 'px)',
+        transitionDuration: habit(a.kind)[0] + 'ms',
+      }}
       role="button"
       tabIndex={0}
       aria-label={'Pet ' + a.name}
       aria-pressed={selected}
       data-pet={a.id}
+      onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
       onClick={() => yard.visit(a)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -671,7 +760,8 @@ export function FloorPet({
           />
         )}
         {yard.following === a.id && <Heart x={15} y={-37} />}
-        {reaction && (
+        {life?.mood === 'sleep' && !selected && <SleepMarks />}
+        {(reaction || life?.mood === 'greet') && (
           <g transform="translate(-9 -33)">
             <g className="affection">
               <Heart x={0} y={0} />
@@ -715,6 +805,11 @@ export function PetRow({ yard }: { yard: Yard }) {
           >
             <Art id={a.id} />
             <span>{a.name.split(' ').at(-1)}</span>
+            {a.life?.mood === 'sleep' && (
+              <b className="napBadge" aria-label="Dormindo">
+                Zz
+              </b>
+            )}
             {active && (
               <i>
                 <Art id="heart" />
@@ -724,5 +819,128 @@ export function PetRow({ yard }: { yard: Yard }) {
         );
       })}
     </div>
+  );
+}
+
+function playFrame(kind: string, elapsed: number, leader: boolean) {
+  // Contact alternates between the two animals on each bounce.
+  const phase = ((elapsed + (leader ? 450 : 0)) % 900) / 900;
+  const row = kind === 'horse' ? 3 : 4;
+  return row * 12 + Math.floor(phase * 12);
+}
+function petFrame(p: ResidentPet, elapsed: number) {
+  const [speed, , gesture] = habit(p.kind);
+  switch (p.mood) {
+    case 'walk':
+      return 12 + Math.min(11, Math.floor((elapsed / speed) * 12));
+    case 'sleep':
+      return elapsed < 950
+        ? 72 + Math.floor((elapsed / 950) * 12)
+        : 60 + (Math.floor((elapsed - 950) / 235) % 12);
+    case 'awake':
+      return 84 + Math.min(11, Math.floor(elapsed / 100));
+    case 'play':
+      return playFrame(p.kind, elapsed, !!p.leader);
+    case 'greet':
+      return (p.kind === 'horse' ? 48 : 36) + (Math.floor(elapsed / 90) % 12);
+    default:
+      return gesture * 12 + (Math.floor(elapsed / 125) % 12);
+  }
+}
+function SleepMarks() {
+  return (
+    <g
+      className="napMarks"
+      pointerEvents="none"
+      stroke="#49304a"
+      strokeWidth="2"
+      fill="#fff8cf"
+      paintOrder="stroke"
+    >
+      <path d="M-21 -34h7v2l-4 4h4v2h-7v-2l4-4h-4z" />
+      <path d="M-14 -46h9v2l-6 6h6v2h-9v-2l6-6h-6z" />
+    </g>
+  );
+}
+// Keep the ball in front of both players, regardless of draw order.
+export function BarnGames({ yard }: { yard: Yard }) {
+  return (
+    <g pointerEvents="none">
+      {yard.floor.map((pet) => {
+        const life = pet.life;
+        const playing =
+          yard.reaction?.guest.id === pet.id && yard.reaction.action === 'play';
+        const to = playing
+          ? yard.here
+          : life?.leader
+            ? yard.floor.find((b) => b.id === life.partner)?.spot
+            : undefined;
+        if (!to || !pet.spot) return null;
+        return (
+          <Ball
+            key={pet.id + ':' + (playing ? yard.reaction?.time : life?.since)}
+            from={pet.spot}
+            to={to}
+            player={playing}
+          />
+        );
+      })}
+    </g>
+  );
+}
+function Ball({
+  from,
+  to,
+  player,
+}: {
+  from: Position;
+  to: Position;
+  player: boolean;
+}) {
+  const ball = useRef<SVGGElement>(null);
+  const [x, y] = floorPoint(from.x, from.y, true);
+  const [u, v] = floorPoint(to.x, to.y, true);
+  const dx = u! - x!,
+    dy = v! - y!;
+  useEffect(() => {
+    if (!ball.current || matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
+    const frames = Array.from({ length: 17 }, (_, i) => {
+      const t = 1 - Math.abs(i - 8) / 8;
+      const side = 0.22 + t * 0.56;
+      const left = dx * side;
+      const top = dy * side - 8 - (player ? 15 * t : 0) - 78 * t * (1 - t);
+      return {
+        transform:
+          'translate(' + left + 'px,' + top + 'px) rotate(' + t * 270 + 'deg)',
+      };
+    });
+    const arc = ball.current.animate(frames, {
+      duration: 900,
+      iterations: 4,
+      easing: 'linear',
+      fill: 'forwards',
+    });
+    return () => arc.cancel();
+  }, [dx, dy, player]);
+  return (
+    <g transform={'translate(' + x + ',' + y + ')'}>
+      <g
+        ref={ball}
+        className="petBall"
+        data-player={player}
+        shapeRendering="crispEdges"
+      >
+        <path
+          d="M-3 -5H3V-3H5V3H3V5H-3V3H-5V-3H-3Z"
+          fill="#ed583a"
+          stroke="#663024"
+          strokeWidth="1.25"
+        />
+        <path d="M-4 -2H4V1H-4Z" fill="#ffdc75" />
+        <path d="M-2 -4H1V-2H-2Z" fill="#fff7dc" />
+        <path d="M-3 2H3V4H-3Z" fill="#b2333b" />
+      </g>
+    </g>
   );
 }

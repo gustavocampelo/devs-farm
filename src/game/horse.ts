@@ -56,7 +56,9 @@ export function drawHorse(
   const row = Math.floor(frame / 12),
     walking = row === 1;
   const gesture = Math.sin((phase * Math.PI) / 11) ** 2;
-  const graze = row === 2 ? gesture : 0,
+  const rest =
+    row === 5 ? 1 : row === 6 ? phase / 11 : row === 7 ? 1 - phase / 11 : 0;
+  const graze = row === 2 ? gesture : rest * 0.38,
     paw = row === 3 ? gesture : 0,
     nod = row === 4 ? gesture : 0;
   const lift = seatLift(frame);
@@ -617,7 +619,7 @@ export function drawHorse(
   head.line('#673623', 101, 51, 102, 53, 102, 54);
   head.line(ink, 102, 51, 102, 52);
   head.line('#bc8568', 106, 52, 106, 53);
-  const blink = frame === 9 || frame === 53 || frame === 29;
+  const blink = rest > 0.55 || frame === 9 || frame === 53 || frame === 29;
   if (!blink) {
     head.outline('#48231a', 89, 40, 91, 39, 93, 40, 93, 42, 90, 42);
     head.line(ink, 90, 41, 92, 42);
