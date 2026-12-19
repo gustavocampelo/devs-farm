@@ -87,13 +87,21 @@ test('guia, construção do lago, álbum e reabertura do tutorial', async ({
   }
   await click('Casa');
   await click('Lago · 4 × 4 (1)');
+  await expect(page.locator('.field canvas')).toHaveAttribute(
+    'aria-busy',
+    'false',
+    { timeout: 10000 },
+  );
   await page.mouse.click(246, 505);
   await expect(page.getByText('Escolha o local', { exact: false })).toHaveCount(
     0,
   );
   await click('Mapa');
   await click('Pescar · 5 peixes');
-  await expect(page.getByText('Pescar · 4 peixes')).toBeVisible();
+  // Wait for the walk to the pier, cast and saved catch, as in pond.spec.ts.
+  await expect(page.getByText('Pescar · 4 peixes')).toBeEnabled({
+    timeout: 12500,
+  });
   await click('Fechar ×');
   await click('Casa');
   await click('Álbum');

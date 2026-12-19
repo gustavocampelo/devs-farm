@@ -1522,7 +1522,9 @@ export class Valley extends Phaser.Scene {
       !!s.riding &&
       !this.destination &&
       fishingFrame === undefined;
-    const look = JSON.stringify([s.appearance, mounted]);
+    // Only a farmer with an active companion needs the extra play gesture.
+    const withPet = !!s.pet && !mounted && !this.controls.visiting;
+    const look = JSON.stringify([s.appearance, mounted, withPet]);
     if (look !== this.look) {
       this.actor.removeAll(true);
 
@@ -1530,7 +1532,7 @@ export class Valley extends Phaser.Scene {
       this.look = look;
       const tex = this.textures.addCanvas(
         'farmer',
-        farmer(s.appearance, false, false, mounted, mounted ? 9 : 15),
+        farmer(s.appearance, false, false, mounted, withPet ? 15 : 9),
       );
       if (tex)
         this.textures.addSpriteSheet('farmer', tex, {

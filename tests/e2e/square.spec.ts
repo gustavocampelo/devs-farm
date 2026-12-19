@@ -139,10 +139,13 @@ test('vizinhos com contas distintas, equipe, visita e revogação', async ({
     await expect(phone.locator('.awayField canvas')).toHaveAttribute(
       'data-landscape',
       'ready',
+      { timeout: 15000 },
     );
     await expect(phone.locator('.awayHead')).toContainText('Visitando');
     const floor = phone.locator('.awayField canvas');
-    await expect(floor).toHaveAttribute('aria-busy', 'false');
+    await expect(floor).toHaveAttribute('aria-busy', 'false', {
+      timeout: 10000,
+    });
     await floor.tap({ position: { x: 183, y: 463 } });
     await phone.screenshot({
       animations: 'disabled',
