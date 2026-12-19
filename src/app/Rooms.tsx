@@ -1,12 +1,19 @@
 import { interactionFor, type Gesture } from '../game/gestures';
-import { BarnScene, StallButtons, Care, useBarn } from './Barn';
+import {
+  BarnScene,
+  StallButtons,
+  Care,
+  useBarn,
+  PetRow,
+  FloorPet,
+} from './Barn';
 import { Piece, SpritePiece } from './Piece';
 import { design } from '../content/furnishings';
 import { floorPoint, Resident, useRoomWalk, type Walk } from './RoomWalk';
 import { walkable } from '../domain/interior';
 import type { Appearance } from '../core/types';
 import { chime } from '../game/barnSounds';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import type { Runtime } from '../sync/runtime';
 import { energy } from '../domain/engine';
 import {
@@ -376,6 +383,7 @@ function Floor({
         )}
         {Object.entries({
           ...items,
+          ...(!edit && yard.positions),
           actor: sitting
             ? items[selected]!
             : ([walk.here.x, walk.here.y, 0] as [number, number, number]),
@@ -392,6 +400,14 @@ function Floor({
                 seat={sitting ? items[selected] : undefined}
                 pose={pose}
                 selected={selected}
+              />
+            ) : yard.positions[id] && !edit ? (
+              <FloorPet
+                key={id}
+                yard={yard}
+                pet={id}
+                pos={pos(x, y)}
+                sharing={x === walk.here.x && y === walk.here.y}
               />
             ) : (
               <g
@@ -508,7 +524,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
   const [id, pick] = useState('');
   const [msg, note] = useState('');
   const [busy, wait] = useState(false);
-  const items = draft ?? layout(s, room);
+  const items = useMemo(() => draft ?? layout(s, room), [draft, s, room]);
   const label = (key: string) => roomLabel(key, barn);
   const walk = useRoomWalk(items, !!draft, pick, note);
   const [lit, light] = useState(true);
@@ -576,7 +592,17 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
       return note('O fazendeiro está neste quadrado.');
     set({ ...items, [id]: [x, y, at?.[2] ?? 0] });
   }
-  const yard = useBarn(r, barn, id, choose, pick, note);
+  const yard = useBarn(
+    r,
+    barn,
+    id,
+    choose,
+    pick,
+    note,
+    items,
+    walk.here,
+    !!draft,
+  );
   function nudge(dx: number, dy: number, dr = 0) {
     if (!at) return;
     const x = at[0] + dx,
@@ -769,6 +795,7 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
           </>
         ) : (
           <>
+            {barn && <PetRow yard={yard} />}
             <div className="pieces">
               {barn && <StallButtons yard={yard} walking={walk.walking} />}
               {Object.keys(items).map((k) => (
@@ -952,9 +979,11 @@ export function Interior({ r, open, room }: Props & { room: Room }) {
                   {walk.walking
                     ? 'A caminho…'
                     : barn
-                      ? yard.pair.length
-                        ? 'Escolha um animal para se aproximar ou toque no piso para andar.'
-                        : 'Toque no pássaro da janela. Seus animais aparecerão nas baias.'
+                      ? yard.pets.length
+                        ? 'Toque em um pet e escolha Acompanhar para sair com ele.'
+                        : yard.pair.length
+                          ? 'Escolha um animal para se aproximar ou toque no piso para andar.'
+                          : 'Toque no pássaro da janela. Seus animais aparecerão nas baias.'
                       : 'Toque no piso para andar ou escolha um móvel para interagir.'}
                 </small>
               )}

@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import type { State } from '../domain/state';
 import type { Runtime } from '../sync/runtime';
 import { pens } from '../content/catalog';
 import { hour } from '../domain/landscape';
-import { defaultTack } from '../domain/haven';
+import { barnPets, petSpots } from '../domain/barnPets';
+import { approach } from '../domain/interior';
+import { Art } from './Art';
+import type { Position } from '../core/types';
+import { defaultTack, type Layout } from '../domain/haven';
 import { species, frameSize } from '../game/animals';
 import { animalFrame, drawAnimal } from '../game/companion';
 import { drawHorse, restingHorse } from '../game/horse';
@@ -13,6 +17,8 @@ type Guest = {
   id: string;
   kind: string;
   name: string;
+  pet?: string;
+  spot?: Position;
   pen?: State['objects'][number];
 };
 const names: Record<string, string> = {
@@ -39,12 +45,6 @@ const visitor: Guest = {
 };
 function guests(s: State, now: number) {
   const list: Guest[] = [];
-  if (s.inventory.horse || s.pet === 'horse')
-    list.push({ id: 'mount', kind: 'horse', name: 'Cavalo' });
-  if (s.pet.startsWith('pet-')) {
-    const kind = species(s.pet);
-    list.push({ id: 'companion', kind, name: s.petName || names[kind]! });
-  }
   // Each stall represents one species in one enclosure. Feeding applies to the whole enclosure.
   for (const pen of s.objects) {
     if (!pens.includes(pen.itemId) || (pen.fed && now >= pen.fed + 72 * hour))
@@ -72,24 +72,88 @@ export function useBarn(
   choose: Approach,
   pick: (key: string) => void,
   note: (message: string) => void,
+  items: Layout,
+  here: Position,
+  edit: boolean,
 ) {
   const [page, setPage] = useState(0);
   const [reaction, react] = useState<Response>();
   const [busy, wait] = useState(false);
   const now = r.now(),
     stock = r.state.inventory.feed ?? 0;
+  const pets: Guest[] = barn
+    ? barnPets(r.state).map(({ id, name }) => ({
+        id,
+        pet: id,
+        kind: species(id),
+        name: id === 'horse' ? 'Cavalo' : name,
+      }))
+    : [];
+  const mount = pets.find((a) => a.kind === 'horse');
   const list = barn ? guests(r.state, now) : [];
+  if (mount) list.unshift(mount);
   const pages = Math.max(1, Math.ceil(list.length / 2)),
     start = 2 * (page % pages);
   const pair = list.slice(start, start + 2);
-  const selected = [...pair, visitor].find((a) => a.id === id);
+  const floor = pets.filter((a) => !pair.includes(a));
+  // Keep the same spots while the farmer crosses the room.
+  const [anchor, setAnchor] = useState(here);
+  useEffect(() => {
+    if (edit) setAnchor(here);
+  }, [edit, here]);
+  const spots = useMemo(
+    () => petSpots(items, anchor, floor.length),
+    [items, anchor, floor.length],
+  );
+  const positions: Layout = {};
+  let overflow = 0;
+  for (const [i, a] of floor.entries()) {
+    const cell = spots[i];
+    if (cell) {
+      a.spot = cell;
+      positions[a.id] = [cell.x, cell.y, 0];
+    } else {
+      // A furnished room can have less free floor than pets. Use the front porch.
+      positions[a.id] =
+        overflow < 5 ? [overflow + 0.4, 4.96, 0] : [5.94, 9 - overflow, 0];
+      overflow++;
+    }
+  }
+  const selected = [...pair, ...floor, visitor].find((a) => a.id === id);
+  const following = r.state.pet;
+  const lock = useRef(false);
+  async function follow() {
+    if (!selected?.pet || busy || lock.current) return;
+    const next = selected.pet === following ? '' : selected.pet;
+    lock.current = true;
+    wait(true);
+    try {
+      await r.dispatch({ type: 'pet', id: next, name: r.state.petName });
+      animalCall(selected.kind);
+      react({ guest: selected, action: 'pet', time: performance.now() });
+      note(
+        next
+          ? selected.name + ' vai acompanhar você no campo!'
+          : selected.name + ' ficou no celeiro.',
+      );
+    } catch (e) {
+      note(e instanceof Error ? e.message : r.notice);
+    } finally {
+      lock.current = false;
+      wait(false);
+    }
+  }
   useEffect(() => {
     if (!reaction) return;
     const timer = setTimeout(() => react(undefined), 2000);
     return () => clearTimeout(timer);
   }, [reaction]);
   function visit(a: Guest) {
-    if (a === visitor) choose(0, 2, a.id);
+    if (floor.includes(a)) {
+      const path = a.spot ? approach(items, here, a.spot) : [];
+      const dest = path.at(-2) ?? here;
+      choose(dest.x, dest.y, a.id);
+    } else if (a === visitor) choose(0, 2, a.id);
     else choose(pair[0] === a ? 2 : 4, 0, a.id);
   }
   function next() {
@@ -121,8 +185,14 @@ export function useBarn(
     react({ guest: selected, action, time: performance.now() });
   }
   return {
-    facing:
-      selected === visitor
+    pets,
+    floor,
+    positions,
+    following,
+    follow,
+    facing: selected?.spot
+      ? { x: selected.spot.x - here.x, y: selected.spot.y - here.y }
+      : selected === visitor
         ? { x: -1, y: 0 }
         : selected
           ? { x: 0, y: -1 }
@@ -148,11 +218,13 @@ function Animal({
   colors,
   reaction,
   offset,
+  onFloor = false,
 }: {
   guest: Guest;
   colors: number[];
   reaction?: Response;
   offset: number;
+  onFloor?: boolean;
 }) {
   const ref = useRef<SVGImageElement>(null);
   const kind = guest.kind;
@@ -202,8 +274,13 @@ function Animal({
   return (
     <image
       ref={ref}
-      x={-size / 2 - (bird ? 0 : horse ? 15 : large ? 10 : 5)}
-      y={y}
+      pointerEvents="none"
+      x={
+        onFloor
+          ? -size / 2
+          : -size / 2 - (bird ? 0 : horse ? 15 : large ? 10 : 5)
+      }
+      y={onFloor ? -size * 0.92 : y}
       width={size}
       height={size}
       style={{ imageRendering: 'pixelated' }}
@@ -279,6 +356,7 @@ function Stall({
       </g>
       <path className="stallHit" d={outline} fill="transparent" />
       {!bird && <path fill="transparent" d="M-32 -10L32 11V55L-32 32Z" />}
+      {guest.pet === yard.following && <Heart x={19} y={-62} />}
       {active && (
         <path
           d={bird ? 'M-6 -44H6L0 -38Z' : 'M-6 -70H6L0 -64Z'}
@@ -434,6 +512,16 @@ export function Care({
   return (
     <>
       <strong>{a.name}</strong>
+      {a.pet && (
+        <button
+          className="followPet"
+          disabled={yard.busy}
+          onClick={() => void yard.follow()}
+        >
+          <Art id="heart" />{' '}
+          {a.pet === yard.following ? 'Descansar no celeiro' : 'Acompanhar'}
+        </button>
+      )}
       {pen && (
         <small>
           Viveiro ({pen.x + 1}, {pen.y + 1}) ·{' '}
@@ -478,5 +566,163 @@ export function Care({
           <button onClick={() => open('Loja')}>Comprar ração</button>
         ))}
     </>
+  );
+}
+
+function Heart({ x, y }: { x: number; y: number }) {
+  return (
+    <path
+      pointerEvents="none"
+      transform={'translate(' + x + ' ' + y + ')'}
+      d="M-7 -4H-5V-6H-2L0 -4L2 -6H5V-4H7V0L0 7L-7 0Z"
+      stroke="#63342a"
+      strokeWidth="1.5"
+      fill="#ff6660"
+    />
+  );
+}
+
+export function FloorPet({
+  yard,
+  pet,
+  pos,
+  sharing,
+}: {
+  yard: Yard;
+  pet: string;
+  pos: string;
+  sharing: boolean;
+}) {
+  const i = yard.floor.findIndex((a) => a.id === pet);
+  const a = yard.floor[i]!;
+  const selected = yard.selected === a;
+  const reaction = yard.reaction?.guest.id === pet ? yard.reaction : undefined;
+  const left = (a.spot?.x ?? 2) > (a.spot?.y ?? 2);
+  const scale =
+    a.kind === 'horse'
+      ? 0.66
+      : ['chick', 'frog'].includes(a.kind)
+        ? 0.82
+        : 0.63;
+  return (
+    <g
+      className="floorPet"
+      transform={'translate(' + pos + ')'}
+      role="button"
+      tabIndex={0}
+      aria-label={'Pet ' + a.name}
+      aria-pressed={selected}
+      data-pet={a.id}
+      onClick={() => yard.visit(a)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          yard.visit(a);
+        }
+      }}
+    >
+      {!a.spot && (
+        <path
+          d="M-31 0L0 -17L31 0V6L0 23L-31 6Z M-31 0L0 17L31 0"
+          fill="#b57540"
+          stroke="#562c1b"
+          strokeWidth="2"
+        />
+      )}
+      <g
+        className="petPose"
+        style={{
+          transform: sharing
+            ? 'translate(' + (left ? 22 : -22) + 'px, 9px)'
+            : 'none',
+        }}
+      >
+        <ellipse
+          rx="20"
+          ry="8"
+          fill={selected ? '#ffe99688' : '#53361a37'}
+          stroke={selected ? '#fff9b2' : 'none'}
+          strokeWidth="1.6"
+        />
+        <g transform={'scale(' + (left ? -scale : scale) + ' ' + scale + ')'}>
+          <Animal
+            guest={a}
+            offset={i + 3}
+            colors={yard.colors}
+            onFloor
+            reaction={reaction}
+          />
+        </g>
+        <rect
+          className="stallHit"
+          x="-21"
+          y="-33"
+          width="42"
+          height="42"
+          rx="10"
+          fill="transparent"
+        />
+        {selected && (
+          <path
+            d="M-6 -46H6L0 -39Z"
+            fill="#ffd556"
+            stroke="#65331e"
+            strokeWidth="1.5"
+          />
+        )}
+        {yard.following === a.id && <Heart x={15} y={-37} />}
+        {reaction && (
+          <g transform="translate(-9 -33)">
+            <g className="affection">
+              <Heart x={0} y={0} />
+            </g>
+          </g>
+        )}
+      </g>
+    </g>
+  );
+}
+
+export function PetRow({ yard }: { yard: Yard }) {
+  const row = useRef<HTMLDivElement>(null);
+  const focus = yard.selected?.pet ?? yard.following;
+  useEffect(() => {
+    const shelf = row.current;
+    const item = Array.from(shelf?.querySelectorAll('button') ?? []).find(
+      (b) => b.dataset.id === focus,
+    );
+    if (shelf && item) {
+      const shift =
+        item.getBoundingClientRect().left - shelf.getBoundingClientRect().left;
+      if (shift < 0 || shift + item.offsetWidth > shelf.clientWidth)
+        shelf.scrollLeft += shift + (item.offsetWidth - shelf.clientWidth) / 2;
+    }
+  }, [focus]);
+  if (!yard.pets.length) return null;
+  return (
+    <div ref={row} className="petRow" role="group" aria-label="Meus pets">
+      {yard.pets.map((a) => {
+        const active = yard.following === a.id;
+        return (
+          <button
+            key={a.id}
+            aria-label={a.name + (active ? ' · Acompanhando' : '')}
+            title={a.name}
+            aria-pressed={yard.selected === a}
+            onClick={() => yard.visit(a)}
+            data-id={a.id}
+            data-following={active}
+          >
+            <Art id={a.id} />
+            <span>{a.name.split(' ').at(-1)}</span>
+            {active && (
+              <i>
+                <Art id="heart" />
+              </i>
+            )}
+          </button>
+        );
+      })}
+    </div>
   );
 }

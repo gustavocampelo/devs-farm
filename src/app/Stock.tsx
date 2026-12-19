@@ -167,7 +167,7 @@ function info(id: string, s: State) {
                     : group === 'supply'
                       ? 'Uma porção alimenta todos os animais de um viveiro.'
                       : group === 'pet'
-                        ? 'Seu companheiro vai seguir você pela fazenda.'
+                        ? 'Você pode escolher este pet no celeiro ou na mochila para acompanhar você.'
                         : group === 'cosmetic'
                           ? 'Veja como fica antes de vestir.'
                           : id === 'pen'

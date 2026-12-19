@@ -1,3 +1,4 @@
+import { Sunset } from './Sunset';
 import { useEffect, useRef, useState } from 'react';
 import { currentUser, login, mock } from '../services/auth';
 import { Live } from './Live';
@@ -60,50 +61,5 @@ export function App() {
       setPending(false);
     }
   }
-  return (
-    <main className="login-screen">
-      <section className="login-card">
-        <span className="eyebrow">SEU CANTINHO, SEU TEMPO</span>
-        <h1>
-          Devs <em>Farm</em>
-        </h1>
-        <img
-          className="mascot"
-          src={`${import.meta.env.BASE_URL}valley/hearth.webp`}
-          alt="Casa do Vale das Macieiras"
-        />
-        <p>
-          Pequenas sementes.
-          <br />
-          Grandes histórias para cultivar.
-        </p>
-        <button
-          className="google"
-          disabled={pending}
-          onClick={() => void signIn()}
-        >
-          <span aria-hidden="true">G</span>
-          {pending ? 'Entrando…' : 'Entrar com o Google'}
-        </button>
-        <small>Use sua conta Google para entrar e sincronizar a fazenda.</small>
-        {error && (
-          <p role="alert" className="text-red-800">
-            {error}
-          </p>
-        )}
-        <details>
-          <summary>Privacidade e informações</summary>
-          <p>
-            Login por Google e Supabase. O progresso local pertence à conta
-            reconhecida neste dispositivo. As ações são sincronizadas quando há
-            internet. Sem telemetria.
-          </p>
-          <p>
-            Jogo independente e original. Não afiliado a nenhum outro jogo ou
-            marca.
-          </p>
-        </details>
-      </section>
-    </main>
-  );
+  return <Sunset pending={pending} error={error} signIn={signIn} />;
 }

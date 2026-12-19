@@ -97,6 +97,17 @@ try {
   );
   const ride = { type: 'ride', mounted: true, colors: [1, 2, 3, 4] };
   await assert.rejects(simulate(ride));
+  const followDog = { type: 'pet', id: 'pet-0', name: '' };
+  await assert.rejects(simulate(followDog));
+  const collection = { horse: 1, 'pet-0': 1, 'pet-1': 1 };
+  const withDog = await simulate(followDog, {
+    inventory: collection,
+    pet: 'horse',
+    riding: true,
+  });
+  assert.equal(withDog.riding, false);
+  assert.equal(withDog.pet, 'pet-0');
+  assert.deepEqual(withDog.inventory, collection);
   assert.equal(
     (await simulate(ride, { inventory: { horse: 1 } })).riding,
     true,
