@@ -257,12 +257,14 @@ export function Wardrobe({
   );
 }
 export function Atlas({
+  snowy,
   s,
   selected,
   inspect,
   go,
 }: {
   s: State;
+  snowy: boolean;
   selected?: string;
   inspect: (id: string) => void;
   go: (x: number, y: number) => void;
@@ -358,7 +360,7 @@ export function Atlas({
           width={100}
           height={100}
           rx={3}
-          fill="#abd36a"
+          fill={snowy ? '#e6f4ff' : '#abd36a'}
           stroke="#895136"
           strokeWidth="2"
         />
@@ -373,20 +375,20 @@ export function Atlas({
               <path
                 d="M0 0H2V2"
                 fill="none"
-                stroke="#719c444d"
+                stroke={snowy ? '#5784a34d' : '#719c444d'}
                 strokeWidth=".09"
               />
               <path
                 d="M.7 1l.2 .25.22-.4"
                 fill="none"
-                stroke="#65933f77"
+                stroke={snowy ? '#abc9dc' : '#65933f77'}
                 strokeWidth=".13"
               />
             </pattern>
           </defs>
           {units <= 100 && <rect width={n} height={n} fill="url(#meadow)" />}
           <g transform={'scale(' + (8 + s.house) / 40 + ')'}>
-            <rect width={40} height={40} fill="#93b952" />
+            <rect width={40} height={40} fill={snowy ? '#c4dced' : '#93b952'} />
             <path
               d="M5 16h30v20H5z"
               fill="#ffe1a0"

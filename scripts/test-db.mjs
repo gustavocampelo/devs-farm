@@ -1,3 +1,4 @@
+import { christmas } from '../src/content/christmas.ts';
 import { cases } from './village-cases.mjs';
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -84,6 +85,26 @@ try {
       "farm.apply(farm.content()->'initial'||$1::jsonb,$2::jsonb,1000000,farm.content())",
       [JSON.stringify(extra), JSON.stringify(payload)],
     );
+  for (const { id, price, width, height } of christmas) {
+    const entry = await sql("farm.content()->'catalog'->$1::text", [id]);
+    assert.equal(entry.width, width);
+    assert.equal(entry.height, height);
+    const purchase = await simulate(
+      { type: 'buy', id, quantity: 1 },
+      { coins: price },
+    );
+    assert.equal(purchase.coins, 0);
+    assert.equal(purchase.inventory[id], 1);
+    const placed = await simulate(
+      { type: 'place', id: 'festive', itemId: id, x: 12, y: 12, rotation: 1 },
+      purchase,
+    );
+    assert.equal(placed.objects.find((o) => o.id === 'festive').itemId, id);
+    assert.equal(
+      (await simulate({ type: 'store', id: 'festive' }, placed)).inventory[id],
+      1,
+    );
+  }
   for (const [i, size] of [50, 80, 120].entries()) {
     const expanded = await simulate(
       { type: 'expand' },

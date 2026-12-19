@@ -1,9 +1,11 @@
+import { ornaments } from '../content/christmas';
 import { trees } from '../content/catalog';
 import { cultures } from '../content/cultures';
 import { hour } from '../domain/landscape';
 
 // Columns, rows and square cell size, shared by Phaser, the shop and the atlas.
 export const sheets = {
+  christmas: [4, 3, 216],
   grounds: [8, 7, 216],
   finishes: [10, 10, 144],
   land: [4, 4, 256],
@@ -27,6 +29,8 @@ export function orchardStage(due: number | undefined, now: number) {
   return remaining <= 0 ? 2 : remaining <= hour * 0.48 ? 1 : 0;
 }
 export function gardenIcon(id: string): Picture | undefined {
+  const ornament = ornaments.get(id);
+  if (ornament) return { sheet: 'christmas', slot: ornament.slot };
   const key = id.split(':')[1] ?? id;
   if (indexByCrop.has(key)) return cropPicture(key);
   const tree = trees.indexOf(id);
@@ -61,13 +65,15 @@ export function scenery(id: string) {
         : -1;
   const rare = kind >= 32 ? (kind - 32) % 6 : -1;
   const path = id === 'trail' || kind === 1;
-  const width = path
-    ? 66
-    : id === 'lake'
-      ? 235
-      : id === 'apiary'
-        ? 83
-        : (sizes[kind] ?? (rare === 4 ? 83 : 103));
+  const width =
+    ornaments.get(id)?.size ??
+    (path
+      ? 66
+      : id === 'lake'
+        ? 235
+        : id === 'apiary'
+          ? 83
+          : (sizes[kind] ?? (rare === 4 ? 83 : 103)));
   const height = path ? 51 : id === 'lake' ? 175 : kind === 21 ? 50 : width;
   return {
     ...icon,

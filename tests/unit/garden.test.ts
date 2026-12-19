@@ -1,3 +1,4 @@
+import { snowSeason, christmas } from '../../src/content/christmas';
 import { expect, test } from 'vitest';
 import { catalog, trees, pens } from '../../src/content/catalog';
 import { cultures } from '../../src/content/cultures';
@@ -31,7 +32,7 @@ test('cada peça de terreno tem quadro, abrigo ou fachada próprios', () => {
     expect(seen.has(JSON.stringify(pic))).toBe(false);
     seen.add(JSON.stringify(pic));
   }
-  expect(ids.length).toBe(164);
+  expect(ids.length).toBe(176);
 });
 test('as culturas percorrem quatro estágios até a colheita e mantêm a arte na mochila', () => {
   for (const [i, c] of cultures.entries()) {
@@ -108,5 +109,38 @@ test('as cinco fachadas ocupam 64 espaços e a porta acompanha o giro', () => {
         ),
       ).toThrow(/ocupado/);
     }
+  }
+});
+
+test('a neve vai até o final do primeiro de janeiro no fuso de Brasília', () => {
+  expect(snowSeason(Date.parse('2026-11-30T23:59:59-03:00'))).toBe(false);
+  expect(snowSeason(Date.parse('2026-12-19T10:00:00-03:00'))).toBe(true);
+  expect(snowSeason(Date.parse('2027-01-01T23:59:59.999-03:00'))).toBe(true);
+  expect(snowSeason(Date.parse('2027-01-02T00:00:00-03:00'))).toBe(false);
+});
+test('peças de Natal giram, voltam à mochila e continuam disponíveis após a festa', () => {
+  for (const { id, price, width, height } of christmas) {
+    const t = Date.UTC(2026, 11, 23),
+      after = Date.UTC(2027, 0, 3);
+    const st = fresh('test', t);
+    const paid = apply(st, { type: 'buy', id, quantity: 1 }, t);
+    expect(paid.coins).toBe(st.coins - price);
+    expect(footprint(id, 0, 1)).toEqual([height, width]);
+    const placed = apply(
+      paid,
+      { type: 'place', id: 'gift', itemId: id, x: 11, y: 11, rotation: 1 },
+      t,
+    );
+    expect(placed.inventory[id] ?? 0).toBe(0);
+    expect(() =>
+      apply(
+        placed,
+        { type: 'place', id: 'copy', itemId: id, x: 13, y: 13, rotation: 0 },
+        t,
+      ),
+    ).toThrow();
+    expect(
+      apply(placed, { type: 'store', id: 'gift' }, after).inventory[id],
+    ).toBe(1);
   }
 });

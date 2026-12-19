@@ -1,3 +1,4 @@
+import { snowSeason } from '../content/christmas';
 import { Village, VillageLink, useVillage } from './Village';
 import { VisitField } from './Visit';
 import { defaultAppearance } from '../core/game';
@@ -526,7 +527,11 @@ function Field({ r }: { r: Runtime }) {
           ) : tool === 'plant' && !seedChoice(s, c.seed) ? (
             'Sem sementes disponíveis. Compre mais na Loja.'
           ) : s.rain > now ? (
-            'Chuva · crescimento acelerado'
+            snowSeason(now) ? (
+              'Neve forte · crescimento acelerado'
+            ) : (
+              'Chuva · crescimento acelerado'
+            )
           ) : s.tasks.length ? (
             <button onClick={() => open('Fila')}>
               {s.paused ? 'Pausada' : labels[s.tasks[0]!.action]} ·{' '}
@@ -879,6 +884,7 @@ function Field({ r }: { r: Runtime }) {
             {menu === 'Mapa' && (
               <>
                 <Atlas
+                  snowy={snowSeason(now)}
                   selected={activeId}
                   inspect={inspect}
                   s={s}

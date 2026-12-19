@@ -1,3 +1,4 @@
+import { snowSeason } from '../content/christmas';
 import { Visitors, type Walker } from './Visitors';
 import {
   bankPath,
@@ -450,7 +451,7 @@ export class Valley extends Phaser.Scene {
   }
   preload() {
     const base = import.meta.env.BASE_URL + 'assets/';
-    for (const id of ['meadow', 'rail'])
+    for (const id of ['meadow', 'snow', 'rail'])
       this.load.image(id, import.meta.env.BASE_URL + 'valley/' + id + '.png');
     this.load.image('lagoon', waterUrl);
     this.load.image('shoal', fishUrl);
@@ -488,6 +489,7 @@ export class Valley extends Phaser.Scene {
   create() {
     const complete = [
       'meadow',
+      'snow',
       'rail',
       'cottage',
       'stable',
@@ -829,6 +831,13 @@ export class Valley extends Phaser.Scene {
   surroundings(s: State, time: number) {
     const cam = this.cameras.main,
       z = cam.zoom;
+    const now = this.r.now(),
+      snowy = snowSeason(now);
+    const ground = snowy ? 'snow' : 'meadow';
+    if (this.floor.name !== ground) {
+      this.floor.setTexture(ground).setName(ground);
+      this.game.canvas.dataset.ground = ground;
+    }
     const mid = cam.midPoint;
     const w = Math.ceil(cam.width / z) + 128,
       h = Math.ceil(cam.height / z) + 128;
@@ -923,7 +932,13 @@ export class Valley extends Phaser.Scene {
           { x: p.x + 28, y: p.y },
           { x: p.x, y: p.y + 14 },
         ];
-        const color = end ? 0xffe588 : 0xffffde;
+        const color = snowy
+          ? end
+            ? 0xe57a27
+            : 0x35789b
+          : end
+            ? 0xffe588
+            : 0xffffde;
         this.marker
           .fillStyle(color, end ? 0.35 : 0.18)
           .fillPoints(pts, true)
@@ -977,7 +992,9 @@ export class Valley extends Phaser.Scene {
             { x: p.x + 32, y: p.y },
             { x: p.x, y: p.y + 16 },
           ];
-          this.grid.lineStyle(1, 0xffffff, 0.45).strokePoints(pts, true);
+          this.grid
+            .lineStyle(1, snowy ? 0x5586a2 : 0xffffff, 0.45)
+            .strokePoints(pts, true);
           if (
             x >= this.pointerCell.x &&
             x < this.pointerCell.x + a &&
@@ -1047,7 +1064,8 @@ export class Valley extends Phaser.Scene {
       top = mid.y - h / 2;
     this.seasons.render(s, time, this.actor.x, this.actor.y);
     this.weatherLayer.clear();
-    const raining = s.rain > this.r.now();
+    const raining = !snowy && s.rain > now;
+    if (snowy) this.seasons.snow(this.weatherLayer, time, s.rain > now);
     if (!raining && this.drops.length)
       for (const d of this.drops) d.setVisible(false);
     if (raining) {
@@ -1259,21 +1277,6 @@ export class Valley extends Phaser.Scene {
     this.pal.updateMap(s);
     const n = 8 + s.house,
       home = iso((n - 1) / 2, (n - 1) / 2);
-    const porch = this.add.graphics().setDepth(0.01);
-    const top = home.y + 30 + 213 * 0.04 * n;
-    for (let row = 0; row < 6; row++) {
-      const a = row / 6,
-        cy = top + (16 * (2 * n - 1) - top) * a;
-      for (let j = -1; j <= 1; j++) {
-        const x = -51 + 19 * a + j * 12 + (row % 2) * 3;
-        porch.fillStyle(0x57392b, 0.36).fillEllipse(x, cy + 2, 13, 8);
-        porch
-          .fillStyle([0xcb9f73, 0xd6b385, 0xd6a473][(row + j + 1) % 3]!)
-          .fillEllipse(x, cy, 13, 7);
-        porch.fillStyle(0xffe3af).fillEllipse(x - 1, cy - 1, 8, 2);
-      }
-    }
-    this.plots.add(porch);
     this.plots.add(
       this.add
         .image(home.x, home.y + 30, 'cottage')

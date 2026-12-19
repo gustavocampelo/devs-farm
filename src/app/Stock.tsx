@@ -1,3 +1,4 @@
+import { ornaments } from '../content/christmas';
 import { growth } from '../domain/engine';
 import { recipes } from '../domain/haven';
 import { animalSheet, frameSize, species } from '../game/animals';
@@ -75,6 +76,7 @@ const categories: Record<string, string> = {
   garden: 'Horta',
   meal: 'Cozinha',
   product: 'Colheita',
+  christmas: 'Natal',
   decor: 'Terreno',
   furniture: 'Decoração',
   production: 'Criação',
@@ -88,6 +90,7 @@ const sections: Record<string, IconName> = {
   garden: 'water',
   meal: 'harvest',
   product: 'harvest',
+  christmas: 'decor',
   decor: 'decor',
   furniture: 'furniture',
   production: 'production',
@@ -111,7 +114,12 @@ function info(id: string, s: State) {
   const meal = id.startsWith('meal:')
     ? recipes.find((d) => d.crop === key)
     : undefined;
-  const group = meal ? 'meal' : (item?.category ?? 'product');
+  const ornament = ornaments.get(id);
+  const group = ornament
+    ? 'christmas'
+    : meal
+      ? 'meal'
+      : (item?.category ?? 'product');
   const name =
     (meal?.name ?? item?.name ?? crop?.name ?? product?.name ?? id) +
     (watered ? ' · regado' : '');
@@ -125,7 +133,8 @@ function info(id: string, s: State) {
     level = item?.level ?? 1;
   const tree = trees.indexOf(id);
   const size =
-    item && (id === 'plot' || ['decor', 'production'].includes(group))
+    item &&
+    (id === 'plot' || ['christmas', 'decor', 'production'].includes(group))
       ? footprint(id, s.stored.find((o) => o.itemId === id)?.tier).join(' × ')
       : '';
   const [part, variant] = key.split('-');
@@ -178,7 +187,8 @@ function info(id: string, s: State) {
                                 ' em ' +
                                 item.duration! / 3600000 +
                                 ' h.'
-                              : 'Escolha um espaço livre no campo para colocar este item.';
+                              : (ornament?.description ??
+                                'Escolha um espaço livre no campo para colocar este item.');
   return {
     id,
     name,
@@ -207,7 +217,9 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
   const s = r.state;
   const [cat, setCat] = useState(
       requested
-        ? (catalog.find((i) => i.id === requested)?.category ?? 'cosmetic')
+        ? ornaments.has(requested)
+          ? 'christmas'
+          : (catalog.find((i) => i.id === requested)?.category ?? 'cosmetic')
         : shop
           ? 'seed'
           : 'all',
@@ -233,7 +245,9 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
   );
   const list = entries.filter(
     (i) =>
-      (cat === 'all' || cat === i.group) &&
+      (cat === 'all' ||
+        cat === i.group ||
+        (cat === 'decor' && i.group === 'christmas')) &&
       fold(i.name).includes(fold(query)) &&
       (order !== 'available' ||
         (i.level <= s.level &&
@@ -598,7 +612,12 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
               aria-pressed={cat === key}
               onClick={() => change(key)}
             >
-              <Icon name={sections[key]!} /> {name}
+              {key === 'christmas' ? (
+                <Art id="winter-pine" />
+              ) : (
+                <Icon name={sections[key]!} />
+              )}{' '}
+              {name}
             </button>
           ))}
       </div>

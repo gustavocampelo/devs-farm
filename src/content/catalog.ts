@@ -1,3 +1,4 @@
+import { christmas } from './christmas.ts';
 import { furnishings } from './furnishings.ts';
 import { cultures } from './cultures.ts';
 import { clothing } from '../data/cosmetics.ts';
@@ -104,6 +105,19 @@ export const pens = [
 ];
 export const catalog: Product[] = [
   ...furnishings,
+  ...christmas.map(({ id, name, price, width, height }) => ({
+    id,
+    name,
+    price,
+    width,
+    height,
+    category: 'decor',
+    level: 1,
+    currency: 'coins' as const,
+    sprite: id,
+    solid: true,
+    unique: false,
+  })),
   ...[
     { id: 'plot', name: 'Canteiro', price: 2 },
     { id: 'medicine', name: 'Remédio para plantas', price: 5 },

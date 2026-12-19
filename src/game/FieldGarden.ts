@@ -6,6 +6,38 @@ import type { State } from '../domain/state';
 import { cropPicture, orchardStage, scenery } from './garden';
 import { gridToWorld as iso } from './rendering/isometric';
 
+// Coordinates on 216 px tiles, from the upper left corner.
+const lights: Record<string, Array<[number, number]>> = {
+  'winter-pine': [
+    [105, 26],
+    [120, 87],
+    [76, 114],
+    [140, 142],
+    [92, 165],
+    [164, 165],
+  ],
+  'winter-lamp': [[107, 72]],
+  'winter-deer': [[48, 68]],
+  'winter-ginger': [
+    [57, 147],
+    [149, 143],
+    [75, 85],
+  ],
+  'winter-gifts': [
+    [115, 39],
+    [62, 109],
+  ],
+  'winter-globe': [
+    [77, 57],
+    [136, 72],
+    [117, 121],
+  ],
+  'winter-arch': [
+    [112, 64],
+    [48, 130],
+    [181, 124],
+  ],
+};
 type Point = { x: number; y: number };
 type Item = State['objects'][number];
 type Tick = (ms: number, now: number) => void;
@@ -292,6 +324,7 @@ export class FieldGarden {
     const art = scenery(o.itemId);
     if (!art) return;
     const { kind, rare, origin, width, height, path, water, light, sway } = art;
+    const festive = art.sheet === 'christmas';
     const rotor = kind === 20;
     const img = this.image(
       p,
@@ -314,7 +347,14 @@ export class FieldGarden {
       .setFlipX(!!o.rotation);
     if (!path && kind !== 21 && o.itemId !== 'lake')
       this.shadow(p, width * 0.66);
-    if (sway || rare >= 0 || kind === 8 || kind === 20 || kind === 24)
+    if (
+      festive ||
+      sway ||
+      rare >= 0 ||
+      kind === 8 ||
+      kind === 20 ||
+      kind === 24
+    )
       this.canopies.push(img);
     const sign = o.rotation ? -1 : 1;
     if (rotor) {
@@ -331,6 +371,45 @@ export class FieldGarden {
         point: p,
         tick: (ms) => blade.setAngle(sign * (ms * 0.025 + p.y)),
       });
+      return;
+    }
+    if (festive) {
+      const bulbs = lights[o.itemId];
+      if (!bulbs) return;
+      const glow = this.flecks(p);
+      const tick: Tick = (ms) => {
+        glow.clear();
+        const t = ms * 0.0026 + p.x * 0.1;
+        bulbs.forEach(([u, v], i) => {
+          const x = sign * width * (u / 216 - 0.5),
+            y = height * (v / 216 - origin),
+            phase = t + i * 2;
+          const color =
+            o.itemId === 'winter-deer'
+              ? 0xff5135
+              : o.itemId === 'winter-globe'
+                ? 0xedffff
+                : 0xffdc68;
+          const intensity = 0.68 + 0.3 * Math.sin(phase);
+          for (const r of o.itemId === 'winter-deer' ? [5, 3] : [10, 6, 3])
+            glow.fillStyle(color, (intensity / r) * 1.55).fillCircle(x, y, r);
+          this.sparkle(glow, x, y, phase, 0xfffce2);
+        });
+        if (o.itemId === 'winter-globe')
+          for (let i = 0; i < 13; i++) {
+            const f = (ms * 0.0004 + i * 0.453) % 1;
+            glow
+              .fillStyle(0xffffff, 0.9 * Math.sin(Math.PI * f))
+              .fillRect(
+                Math.sin(i * 3.7 + f * 2) * width * 0.23,
+                height * (0.16 + 0.46 * f - origin),
+                1.4,
+                1.4,
+              );
+          }
+      };
+      tick(0, now);
+      this.motions.push({ point: p, tick });
       return;
     }
     if (!water && !light && !sway && rare < 0) return;

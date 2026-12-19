@@ -18,6 +18,53 @@ export class Seasons {
   flock: Phaser.GameObjects.Text[] = [];
   breeze: Phaser.GameObjects.Text[] = [];
   smoke: Phaser.GameObjects.Text[] = [];
+  private quiet = window.matchMedia('(prefers-reduced-motion: reduce)');
+  snow(g: Phaser.GameObjects.Graphics, time: number, heavy: boolean) {
+    if (this.quiet.matches) return;
+    const cam = this.scene.cameras.main;
+    const w = cam.width + 20,
+      h = cam.height + 20,
+      z = cam.zoom;
+    const count = Math.min(320, Math.ceil((w * h) / (heavy ? 3900 : 6900)));
+    const wind = 24 * Math.sin(time * 0.00053) + time * 0.009;
+    for (let i = 0; i < count; i++) {
+      const layer = i % 4;
+      const speed =
+        (heavy ? 1.25 : 1) * (0.022 + layer * 0.013 + (i % 13) * 0.0009);
+      const u =
+        (i * 493.18 +
+          wind * (0.6 + layer * 0.2) +
+          12 * Math.sin(i + time * 0.0011) +
+          w) %
+        w;
+      const v = (i * 213.73 + speed * time) % h;
+      const x = cam.midPoint.x + Math.round(u - w / 2) / z,
+        y = cam.midPoint.y + Math.round(v - h / 2) / z;
+      const r = (2 + layer * 0.9) / z;
+      const a = 0.52 + layer * 0.11 + 0.13 * Math.sin(i + time * 0.003);
+      g.fillStyle(0x649ac7, a * 0.62).fillRect(
+        x - 1 / z,
+        y + 1 / z,
+        r + 2 / z,
+        r + 1 / z,
+      );
+      if (i % 11 === 3)
+        g.fillRect(x - r * 0.65, y + r * 0.4, r * 2.3, r * 0.65).fillRect(
+          x + r * 0.2,
+          y - r * 0.35,
+          r * 0.66,
+          r * 2.2,
+        );
+      g.fillStyle(0xffffff, a).fillRect(x, y, r, r);
+      if (i % 11 === 3)
+        g.fillRect(x - r * 0.6, y + r * 0.27, r * 2.2, r * 0.5).fillRect(
+          x + r * 0.27,
+          y - r * 0.6,
+          r * 0.5,
+          r * 2.2,
+        );
+    }
+  }
   start = 1800;
   level = 0;
   constructor(private scene: Phaser.Scene) {

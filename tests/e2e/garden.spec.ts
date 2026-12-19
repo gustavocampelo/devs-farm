@@ -27,13 +27,13 @@ test('toque na copa, frutas da safra e acabamentos do terreno', async ({
   ).toBeVisible();
   await button('Loja').click();
   await button('Terreno').click();
-  await expect(page.locator('.slot')).toHaveCount(164);
+  await expect(page.locator('.slot')).toHaveCount(176);
   const atlases = await page
     .locator('.slot .pixel')
     .evaluateAll((icons) =>
       icons.map((el) => getComputedStyle(el).backgroundImage),
     );
-  for (const sheet of ['grove', 'finishes', 'land', 'grounds'])
+  for (const sheet of ['grove', 'finishes', 'land', 'grounds', 'christmas'])
     expect(atlases.some((bg) => bg.includes(sheet + '.webp'))).toBe(true);
   expect(errors).toEqual([]);
 });
