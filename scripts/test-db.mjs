@@ -1,3 +1,4 @@
+import { friendship } from './friendship.mjs';
 import { visits } from './visits.mjs';
 import { christmas } from '../src/content/christmas.ts';
 import { cases } from './village-cases.mjs';
@@ -78,6 +79,7 @@ try {
   }
   await db.exec('begin');
   await visits(db);
+  await friendship(db);
   await db.query('rollback');
   await db.query('begin');
   await cases(db);

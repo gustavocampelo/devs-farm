@@ -1,4 +1,14 @@
-import { Encounter, type Interaction } from './Encounter';
+import { Encounter } from './Encounter';
+import {
+  voice,
+  ranks,
+  thresholds,
+  speech,
+  readyGift,
+  friendshipLevel,
+  type Interaction,
+} from '../content/friendship';
+import { catalog } from '../content/catalog';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import type { Runtime } from '../sync/runtime';
 import {
@@ -103,7 +113,9 @@ export function useVillage(
         problem('');
         controls.people = [
           ...p.people,
-          ...residents(p.guests, r.state.crew, r.now()),
+          ...residents(p.guests, r.state.crew, r.now()).map((person) =>
+            withProgress(person, p),
+          ),
         ];
       } catch (e) {
         if (!ended) {
@@ -134,12 +146,25 @@ export function useVillage(
   }, [active, r, refresh, controls, scene]);
   return { pulse, error, refresh: () => invalidate((i) => i + 1) };
 }
-const greeting = (id: number) =>
-  [
-    'Posso conhecer sua horta?',
-    'Vim passear um pouco. Posso entrar?',
-    'Que lugar bonito! Posso visitar?',
-  ][id % 3];
+const greeting = (id: number) => voice('npc-' + id).invite;
+function withProgress(person: Walker, data: Pulse): Walker {
+  const key = localId(person);
+  return {
+    ...person,
+    affection: data.hearts?.[key],
+    parcels: data.parcels?.[key],
+  };
+}
+function BondLine({ id, data }: { id: string; data: Pulse }) {
+  const points = data.hearts?.[id] ?? 0,
+    opened = data.parcels?.[id] ?? 0;
+  return (
+    <small className="bondLine">
+      {voice(id).trait} · ♥ {points}
+      {readyGift(points, opened) ? <b> · Presente à espera</b> : null}
+    </small>
+  );
+}
 export function VillageLink({ p, open }: { p?: Pulse; open: () => void }) {
   const guest = p?.invite != null ? neighbor(p.invite) : undefined;
   return (
@@ -442,12 +467,15 @@ export function Village({ r, visit, refresh, initial, book, meet }: Actions) {
                     <Face person={npc} />
                     <div>
                       <strong>{npc.name}</strong>
+                      <BondLine data={data} id={npc.code} />
                       {left > 0
                         ? 'Passeando · ' + Math.ceil(left / 60000) + ' min'
                         : 'Na vila'}
                     </div>
                     {left > 0 && (
-                      <button onClick={() => meet(npc)}>Conversar</button>
+                      <button onClick={() => meet(withProgress(npc, data))}>
+                        Conversar
+                      </button>
                     )}
                     {left <= 0 &&
                       data.invite !== id &&
@@ -467,23 +495,32 @@ export function Village({ r, visit, refresh, initial, book, meet }: Actions) {
                 <Face person={giovanni} />
                 <div>
                   <strong>Giovanni</strong>
+                  <BondLine data={data} id="giovanni" />
                   {data.guarded
                     ? 'Já impedi um roubo hoje. Volto à meia-noite!'
                     : 'De guarda até a primeira tentativa de roubo.'}
                 </div>
-                <button onClick={() => meet(giovanni)}>Conversar</button>
+                <button onClick={() => meet(withProgress(giovanni, data))}>
+                  Conversar
+                </button>
               </div>
               {roles.map((job, i) => (
                 <Worker
                   key={job}
                   meet={() =>
-                    meet({
-                      ...neighbor(27 + i, job),
-                      code: r.state.crew?.[job]?.id ?? job,
-                    })
+                    meet(
+                      withProgress(
+                        {
+                          ...neighbor(27 + i, job),
+                          code: r.state.crew?.[job]?.id ?? job,
+                        },
+                        data,
+                      ),
+                    )
                   }
                   job={job}
                   index={i}
+                  data={data}
                   rates={data.rates}
                   r={r}
                   busy={busy}
@@ -500,6 +537,7 @@ export function Village({ r, visit, refresh, initial, book, meet }: Actions) {
   );
 }
 function Worker({
+  data,
   meet,
   job,
   index,
@@ -512,6 +550,7 @@ function Worker({
   job: Job;
   index: number;
   r: Runtime;
+  data: Pulse;
   rates: Record<string, number>;
   busy: boolean;
   send: (p: StaffCommand) => void;
@@ -542,7 +581,8 @@ function Worker({
       <div>
         <strong>
           {role.name} · {role.title}
-        </strong>
+        </strong>{' '}
+        <BondLine data={data} id={job} />
         {h ? (
           <small>
             Nível {h.level} · {h.status}{' '}
@@ -560,6 +600,12 @@ function Worker({
       {h?.active && <button onClick={meet}>Conversar</button>}
       <div className="contract">
         <p>{role.base}</p>
+        {!!h?.bond && (
+          <p className="shortShift">
+            ♥ Amizade · intervalo entre tarefas {5 * h.bond}% menor que o tempo
+            base.
+          </p>
+        )}
         {h && (
           <>
             <p>
@@ -723,6 +769,38 @@ function Journal({ data }: { data: Registry }) {
     </section>
   );
 }
+
+function Parcel() {
+  return (
+    <svg
+      className="parcelIcon"
+      viewBox="0 0 24 24"
+      aria-hidden
+      shapeRendering="crispEdges"
+    >
+      <path fill="#492337" d="M4 3h2V1h5v2h2V1h5v2h2v5h3v7h-2v8H3v-8H1V8h3z" />
+      <path
+        fill="#ee573b"
+        d="M6 3h4v2h1v3H6zM14 3h4v5h-5V5h1zM3 10h18v3H3zM5 15h14v6H5z"
+      />
+      <path
+        fill="#9e2540"
+        d="M8 5h2v2H8zM14 5h2v2h-2zM5 15h14v2H5zM17 17h2v4h-2z"
+      />
+      <path fill="#ffce4e" d="M10 10h4v11h-4zM10 6h4v3h-4z" />
+      <path
+        fill="#fff7bf"
+        d="M4 10h4v1H4zM10 10h2v3h-2zM10 15h2v5h-2zM6 3h3v1H6zM14 3h3v1h-3z"
+      />
+    </svg>
+  );
+}
+type Receipt = { item: string; amount: number; stage: number };
+function giftName(id: string) {
+  return id.startsWith('meal:')
+    ? recipes.find((r) => r.crop === id.slice(5))?.name
+    : catalog.find((p) => p.id === id)?.name;
+}
 export function Chat({
   person,
   r,
@@ -734,42 +812,93 @@ export function Chat({
   pulse?: Pulse;
   reply: (line: string, play: boolean) => void;
 }) {
-  const key = localId(person);
-  const [love, update] = useState(pulse?.hearts?.[key] ?? 0);
-  const [line, say] = useState('Como você está hoje?');
+  const key = localId(person),
+    actor = voice(key),
+    guard = key === 'giovanni',
+    worker = !!person.job && !guard;
+  const [points, update] = useState(person.affection ?? 0),
+    [stage, open] = useState(person.parcels ?? 0);
+  const love = Math.max(points, pulse?.hearts?.[key] ?? 0),
+    opened = Math.max(stage, pulse?.parcels?.[key] ?? 0);
+  const [used, drink] = useState<number>(),
+    [present, receive] = useState<Receipt>();
+  const today = Math.floor((r.now() - 10800000) / 86400000);
+  const rested = used === today || (guard ? pulse?.patrol : pulse?.tea);
+  const [line, say] = useState('');
   const [motion, animate] = useState<{ type: Interaction; at: number }>({
     type: 'talk',
     at: 0,
   });
-  const [busy, wait] = useState(false);
-  const act = async (action: Interaction) => {
-    if (busy) return;
+  const [busy, wait] = useState(false),
+    lock = useRef(false);
+  const turns = useRef({
+    talk: love === 0 ? 0 : (love + Math.floor(r.now() / 60000)) % 4,
+    hug: Math.floor(r.now() / 60000) % 3,
+    play: Math.floor(r.now() / 60000) % 3,
+  });
+  const rank = friendshipLevel(love),
+    gift = rank > opened;
+  const perk = (n: number) =>
+    worker
+      ? 'Intervalo entre tarefas ' + n * 5 + '% menor'
+      : 'Até +' + n * 5 + ' de energia por dia';
+  const act = async (action: Interaction | 'parcel' | 'tea') => {
+    if (lock.current) return;
+    lock.current = true;
     wait(true);
     try {
-      const { hearts } = await square<{ hearts: number }>(r, 'memory', '', {
-        person: key,
-        action,
-      });
-      update(hearts);
-      animate({ type: action, at: performance.now() });
-      const words =
-        action === 'play'
-          ? ['Mais uma rodada?', 'Pegou! Sua vez!', 'Que divertido!']
-          : action === 'hug'
-            ? ['Que abraço bom!', 'Também gosto de você!', 'Ganhei meu dia!']
-            : key === 'giovanni'
-              ? ['De olho na porteira!', 'Que bela safra!', 'Como vai a horta?']
-              : [
-                  'Como vai seu dia?',
-                  'Sua fazenda é linda!',
-                  'Adoro estar aqui!',
-                ];
-      const message = words[Math.floor(Math.random() * words.length)]!;
+      let message = '';
+      if (action === 'tea' || action === 'parcel') {
+        await r.sync();
+        if ((await r.pending()).length)
+          throw Error('Aguarde a sincronização e tente novamente.');
+        if (action === 'parcel') {
+          const result = await square<Receipt>(r, 'parcel', '', {
+            person: key,
+            stage: opened + 1,
+          });
+          receive(result);
+          open(result.stage);
+          message = actor.gift;
+        } else {
+          const result = await square<{ energy: number }>(r, 'tea', '', {
+            person: key,
+          });
+          drink(today);
+          receive(undefined);
+          message =
+            (guard ? 'Chá da ronda!' : 'Que boa companhia!') +
+            ' +' +
+            result.energy +
+            ' de energia.';
+        }
+        await r.sync();
+      } else {
+        const response = await square<{
+          hearts: number;
+          parcels: Record<string, number>;
+        }>(r, 'memory', '', { person: key, action });
+        const hearts = response.hearts;
+        update(hearts);
+        open(response.parcels?.[key] ?? 0);
+        receive(undefined);
+        animate({ type: action, at: performance.now() });
+        if (friendshipLevel(hearts) > rank) {
+          message = actor.story[friendshipLevel(hearts)]!;
+          turns.current.talk = 1;
+        } else {
+          let next = speech(key, action, hearts, turns.current[action]++);
+          if (next === line)
+            next = speech(key, action, hearts, turns.current[action]++);
+          message = next;
+        }
+      }
       say(message);
       reply(message, action === 'play');
     } catch (error) {
       say(error instanceof Error ? error.message : 'Tente novamente.');
     } finally {
+      lock.current = false;
       wait(false);
     }
   };
@@ -783,25 +912,42 @@ export function Chat({
           } as React.CSSProperties
         }
       >
-        <p role="status">{line}</p>
+        <p role="status">
+          {line ||
+            (gift
+              ? 'Guardei uma coisa pra você!'
+              : speech(key, 'hello', love, Math.floor(r.now() / 60000)))}
+        </p>
         <Encounter person={person} owner={r.state.appearance} action={motion} />
       </div>
       <h2>{person.name}</h2>
       <p>
-        {key === 'giovanni'
+        {guard
           ? 'Segurança da fazenda'
-          : person.job
-            ? jobs[person.job as Job].title
-            : 'Visitante da vila'}
+          : worker
+            ? jobs[key as Job].title
+            : 'Visitante da vila'}{' '}
+        · {actor.trait}
       </p>
-      <label>
-        <span>
-          <Icon name="heart" /> Carinho · {love} / 100
-        </span>{' '}
-        <meter min={0} max={100} value={love} />
-      </label>
+      <div className="friendTrack">
+        <strong>
+          <Icon name="heart" /> {ranks[rank]} · {love} / 100
+        </strong>
+        <meter aria-label="Carinho" min={0} max={100} value={love} />
+        <div>
+          {thresholds.map((min, i) => (
+            <span
+              key={min}
+              className={i < opened ? 'opened' : i < rank ? 'earned' : ''}
+            >
+              {i < opened ? '✓ ' : ''}
+              {min} ♥
+            </span>
+          ))}
+        </div>
+      </div>
       <div className="postActions">
-        {(['talk', 'play', 'hug'] as const).map((action) => (
+        {(['talk', 'play', 'hug'] as const).map((action, i) => (
           <button key={action} disabled={busy} onClick={() => void act(action)}>
             <Icon
               name={
@@ -813,8 +959,58 @@ export function Chat({
               }
             />
             {{ talk: 'Conversar', play: 'Brincar', hug: 'Abraçar' }[action]}
+            {love < 100 && (
+              <small aria-hidden> +{Math.min(100 - love, i + 1)}</small>
+            )}
           </button>
         ))}
+      </div>
+      <div className="bondRewards">
+        {present && (
+          <div className="receipt" role="status" key={present.stage}>
+            <Art id={present.item} /> {present.amount} ×{' '}
+            {giftName(present.item)} na mochila
+          </div>
+        )}
+        {gift ? (
+          <button
+            className="unwrap"
+            disabled={busy}
+            onClick={() => void act('parcel')}
+          >
+            <Parcel /> Abrir presente · {thresholds[opened]} ♥
+          </button>
+        ) : (
+          opened < 4 && (
+            <p>
+              <Parcel /> Próximo presente com {thresholds[opened]} de carinho
+            </p>
+          )
+        )}
+        {opened > 0 && <strong>{perk(opened)}</strong>}
+        {opened < 4 && (
+          <small>
+            {gift ? 'Ao abrir' : 'Próximo benefício'} · {perk(opened + 1)}
+          </small>
+        )}
+        {!worker && opened > 0 && (
+          <>
+            <button
+              className="teaBreak"
+              disabled={busy || rested}
+              onClick={() => void act('tea')}
+            >
+              <Icon name="energy" />
+              {rested ? 'Pausa feita hoje' : 'Fazer uma pausa'}
+            </button>
+            <small>
+              {guard
+                ? 'Uma pausa por dia com Giovanni.'
+                : 'Uma pausa por dia com um visitante à sua escolha.'}{' '}
+              Renova à meia-noite de Brasília.
+            </small>
+          </>
+        )}
       </div>
     </section>
   );

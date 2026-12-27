@@ -17,6 +17,9 @@ export type Entry = {
 };
 export type Pulse = {
   history?: Entry[];
+  parcels?: Record<string, number>;
+  tea?: boolean;
+  patrol?: boolean;
   hearts?: Record<string, number>;
   lastRead?: number;
   guarded?: boolean;

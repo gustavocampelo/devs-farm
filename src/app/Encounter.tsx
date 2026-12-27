@@ -2,7 +2,7 @@ import { useRef, useEffect } from 'react';
 import { farmer, poses } from '../game/farmer';
 import type { Walker } from '../game/Visitors';
 import type { State } from '../domain/state';
-export type Interaction = 'talk' | 'play' | 'hug';
+import type { Interaction } from '../content/friendship';
 export function Encounter({
   owner,
   person,

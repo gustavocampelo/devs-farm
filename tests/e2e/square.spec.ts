@@ -95,9 +95,49 @@ test('vizinhos com contas distintas, equipe, visita e revogação', async ({
       .click();
     await click(pc, 'Abraçar');
     await expect(pc.locator('.talking')).toContainText('3 / 100');
+    await pc.waitForTimeout(1600);
+    await click(pc, 'Brincar');
+    await expect(pc.locator('.talking')).toContainText('5 / 100');
     await pc.screenshot({ path: test.info().outputPath('giovanni.png') });
+    await click(pc, 'Abrir presente · 5 ♥');
+    await expect(pc.locator('.receipt')).toContainText(
+      '1 × Remédio para plantas na mochila',
+    );
+    await expect(pc.locator('.unwrap')).toHaveCount(0);
+    await pc.screenshot({ path: test.info().outputPath('presente.png') });
+    await click(pc, 'Fazer uma pausa');
+    await expect(pc.locator('.talkPortrait')).toContainText('Energia cheia');
+    await db.query(
+      'update farm.neighbors set hearts=hearts||\'{"keep":55}\' where player=$1',
+      [first],
+    );
+    await click(pc, 'Fechar');
+    await click(pc, 'Vizinhança');
+    await click(pc, 'Equipe');
+    await pc
+      .locator('.callingCard')
+      .filter({ hasText: 'Bento' })
+      .getByRole('button', { name: 'Conversar' })
+      .click();
+    await click(pc, 'Abrir presente · 5 ♥');
+    await expect(pc.locator('.receipt')).toContainText('Rabanete assado');
+    await expect(pc.locator('.talking')).toContainText(
+      'Intervalo entre tarefas 5% menor',
+    );
+    await pc.screenshot({ path: test.info().outputPath('bento.png') });
     await click(pc, 'Fechar');
     await join(phone, second);
+    await click(phone, 'Equipe');
+    await phone
+      .locator('.callingCard')
+      .filter({ hasText: 'Giovanni' })
+      .getByRole('button', { name: 'Conversar' })
+      .click();
+    await click(phone, 'Conversar');
+    await expect(phone.locator('.talking')).toContainText('poncho');
+    await phone.screenshot({ path: test.info().outputPath('carinho.png') });
+    await click(phone, 'Fechar');
+    await click(phone, 'Vizinhança');
     await phone.getByPlaceholder('Código de amizade').fill(code);
     await click(phone, 'Buscar');
     await expect(

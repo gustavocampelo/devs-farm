@@ -101,6 +101,7 @@ export const stateSchema = z
           active: z.boolean(),
           since: int,
           next: int,
+          bond: int.max(4).optional(),
           upgraded: int.optional(),
           point: pointSchema.optional(),
           seed: z.string(),

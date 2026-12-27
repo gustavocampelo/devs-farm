@@ -1,3 +1,4 @@
+import { speech, readyGift } from '../content/friendship';
 import type Phaser from 'phaser';
 import type { State } from '../domain/state';
 import { blocked, trails } from '../domain/engine';
@@ -16,6 +17,8 @@ export type Walker = {
   owner?: boolean;
   until?: number;
   job?: string;
+  affection?: number;
+  parcels?: number;
 };
 export const jobs = {
   grow: {
@@ -152,6 +155,7 @@ type Actor = {
   arrived: number;
   texture: string;
   row: number;
+  hello: number;
 };
 const action: Record<string, number> = {
   plow: 2,
@@ -329,6 +333,7 @@ export class Visitors {
           arrived: 0,
           texture,
           row: 0,
+          hello: 0,
         };
         this.actors.set(person.code, a);
         sort = true;
@@ -363,12 +368,14 @@ export class Visitors {
         } else if (distance <= 3)
           this.speak(
             person.code,
-            [
-              'Como você está?',
-              'Que capricho na horta!',
-              'Bom te ver por aqui!',
-              'Adorei sua fazenda!',
-            ][Math.floor(Math.random() * 4)]!,
+            readyGift(person.affection ?? 0, person.parcels ?? 0)
+              ? 'Trouxe algo pra você!'
+              : speech(
+                  localId(person),
+                  'hello',
+                  person.affection ?? 0,
+                  a.hello++,
+                ),
           );
       }
       if (this.message && time >= this.message.until) this.message = undefined;
