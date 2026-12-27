@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { mock, supabase } from '../services/auth';
+import type { RescueInfo } from '../services/square';
 import type { Runtime } from '../sync/runtime';
 import { levels } from '../content/levels';
 import { Settings } from './FieldMenus';
@@ -113,7 +114,7 @@ type Edit = {
   revision: number;
   recorded_at: string;
   previous: Record<Key, number>;
-  updated: Record<Key, number>;
+  updated: Record<Key, number> & { respawn?: RescueInfo };
 };
 function History({ id, deny }: { id: string; deny: () => void }) {
   const [entries, setEntries] = useState<Edit[]>([]);
@@ -157,6 +158,26 @@ function History({ id, deny }: { id: string; deny: () => void }) {
       {entries.map((e) => (
         <div key={e.revision} className="editItem">
           <time dateTime={e.recorded_at}>{dateTime(e.recorded_at)}</time>
+          {e.updated.respawn && (
+            <p>
+              <b>
+                Respawn ·{' '}
+                {e.updated.respawn.cleared
+                  ? 'Canteiros reiniciados'
+                  : 'Plantação preservada'}
+              </b>
+              <br />
+              Tarefas canceladas · {e.updated.respawn.tasks}
+              {e.updated.respawn.cleared && (
+                <>
+                  {' '}
+                  · Canteiros · {e.updated.respawn.plots} · Sementes devolvidas
+                  · {e.updated.respawn.seeds}
+                </>
+              )}
+              {e.updated.respawn.pausedGrow && <> · Flora de folga</>}
+            </p>
+          )}
           {keys
             .filter((k) => e.previous[k] !== e.updated[k])
             .map((k) => (

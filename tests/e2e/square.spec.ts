@@ -197,6 +197,7 @@ test('vizinhos com contas distintas, equipe, visita e revogação', async ({
       { timeout: 15000 },
     );
     await expect(phone.locator('.awayHead')).toContainText('Visitando');
+    await expect(phone.locator('.rescueButton')).toHaveCount(0);
     const floor = phone.locator('.awayField canvas');
     await expect(floor).toHaveAttribute('aria-busy', 'false', {
       timeout: 10000,
@@ -233,6 +234,43 @@ test('vizinhos com contas distintas, equipe, visita e revogação', async ({
       animations: 'disabled',
       path: test.info().outputPath('visita.png'),
     });
+    // Local identity adapter only. Exercise the same permission check and visit as production.
+    await db.query(
+      'update auth.users set email_confirmed_at=now() where id=$1',
+      [second],
+    );
+    await db.query(
+      "insert into auth.identities values($1,'google',$1::uuid::text)",
+      [second],
+    );
+    await db.query('insert into auth.sessions values(gen_random_uuid(),$1)', [
+      second,
+    ]);
+    await db.query(
+      'insert into farm.owner_account(user_id,google_subject) values($1,$1::uuid::text)',
+      [second],
+    );
+    await db.query(
+      "select set_config('test.claims',jsonb_build_object('session_id',id,'app_metadata',jsonb_build_object('provider','google'),'amr',jsonb_build_array(jsonb_build_object('method','oauth')))::text,false) from auth.sessions where user_id=$1",
+      [second],
+    );
+    await click(phone, 'Respawn');
+    await expect(phone.locator('.rescue')).toContainText('2 de 2 plantados');
+    await click(phone, 'Cancelar');
+    await click(phone, 'Respawn');
+    await phone.getByText('Zerar os canteiros', { exact: true }).click();
+    await phone.screenshot({ path: test.info().outputPath('respawn.png') });
+    await click(phone, 'Confirmar e zerar canteiros');
+    await expect(phone.locator('.awayTools')).toContainText(
+      'Sementes devolvidas · 2',
+      { timeout: 8000 },
+    );
+    await expect(
+      pc
+        .getByText('Respawn da administração concluído. A fila foi liberada.')
+        .last(),
+    ).toBeVisible({ timeout: 20000 });
+    await db.query('delete from farm.owner_account where user_id=$1', [second]);
     await click(pc, 'Bloquear');
     await expect(phone.locator('.awayField')).toHaveCount(0, { timeout: 9000 });
     await pc.reload();

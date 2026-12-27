@@ -116,6 +116,7 @@ export const stateSchema = z
       .optional(),
     revision: int,
     adminRevision: int,
+    respawnRevision: int.optional(),
     deviceEpoch: int,
     sequence: int,
   })

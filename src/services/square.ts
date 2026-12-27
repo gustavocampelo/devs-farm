@@ -37,7 +37,16 @@ export type Registry = Pulse & {
   known: number[];
   rates: Record<string, number>;
 };
+export type RescueInfo = {
+  tasks: number;
+  plots: number;
+  seeds: number;
+  cleared: boolean;
+  pausedGrow: boolean;
+};
 export type Visit = Pulse & {
+  rescue?: { tasks: number; plots: number; planted: number; auto: boolean };
+  respawn?: RescueInfo;
   position: State['position'];
   medicine: number;
   canHelp: boolean;
@@ -56,6 +65,7 @@ export type Visit = Pulse & {
     | 'revision'
     | 'shared'
     | 'workTime'
+    | 'respawnRevision'
   > & { code: string; name: string; staff?: State['crew'] };
 };
 export async function square<T>(

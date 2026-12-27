@@ -138,6 +138,14 @@ export function interactionPath(s: State, t: Task, position = s.position) {
       .sort((a, b) => a.length - b.length)[0] ?? []
   );
 }
+export function orphanWater(s: State, task: Task, now: number) {
+  return (
+    task.action === 'water' &&
+    (!s.tiles.some((t) => t.id === task.target && t.state === 'planted') ||
+      (task.status === 'executing' &&
+        (task.startedAt === undefined || task.startedAt > now + 5000)))
+  );
+}
 function project(s: State, id: string, now: number) {
   const original = s.tiles.find((t) => t.id === id);
   if (!original) return undefined;
@@ -277,14 +285,17 @@ export function apply(previous: State, input: Payload, now: number): State {
   }
   const current = s.tasks[0];
   if (
-    (p.type === 'begin' || p.type === 'complete') &&
+    (p.type === 'begin' || p.type === 'complete' || p.type === 'cancel') &&
     current?.id === p.id &&
-    ['harvest', 'water'].includes(current.action) &&
-    s.tiles.some(
-      (t) =>
-        t.id === current.target &&
-        (growth(t, now).rotten || (current.action === 'water' && t.watered)),
-    )
+    (orphanWater(s, current, now) ||
+      (p.type !== 'cancel' &&
+        ['harvest', 'water'].includes(current.action) &&
+        s.tiles.some(
+          (t) =>
+            t.id === current.target &&
+            (growth(t, now).rotten ||
+              (current.action === 'water' && t.watered)),
+        )))
   ) {
     s.tasks = s.tasks.filter(
       (t) => t.id !== p.id && !t.dependencies.includes(p.id),

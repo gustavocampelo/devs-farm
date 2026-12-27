@@ -1,3 +1,4 @@
+import { actionMs } from '../domain/background';
 import { Encounter } from './Encounter';
 import {
   voice,
@@ -93,7 +94,10 @@ export function useVillage(
           position: { x: Math.round(pos.x), y: Math.round(pos.y) },
           pose: scene.current?.trip
             ? 'fish'
-            : action?.status === 'executing'
+            : !r.state.paused &&
+                action?.status === 'executing' &&
+                action.startedAt !== undefined &&
+                r.now() - action.startedAt < actionMs
               ? action.action
               : undefined,
         });

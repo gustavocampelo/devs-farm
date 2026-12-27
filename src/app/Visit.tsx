@@ -10,6 +10,7 @@ import { worldToGrid, gridToWorld } from '../game/rendering/isometric';
 import { Art } from './Art';
 import { Icon } from './ToolArt';
 
+import { Respawn } from './Respawn';
 // Isolated in-memory view: no IndexedDB, owner queue or command transport.
 class GuestScene extends Runtime {
   override async dispatch(p: Payload) {
@@ -18,6 +19,7 @@ class GuestScene extends Runtime {
     this.state.position = p.position;
   }
 }
+type Reset = { version: string; clearBeds: boolean };
 export function VisitField({
   r,
   code,
@@ -29,11 +31,12 @@ export function VisitField({
 }) {
   const el = useRef<HTMLDivElement>(null),
     scene = useRef<Valley | null>(null),
-    ask = useRef<(name: string, id: string) => void>(() => {});
+    ask = useRef<(name: string, id: string, reset?: Reset) => void>(() => {});
   const [visit, show] = useState<Visit>(),
     [id, select] = useState(''),
     [note, say] = useState(''),
     [busy, setBusy] = useState(false);
+  const [review, inspect] = useState<Visit>();
   const [sent, mark] = useState(false);
   const [confirm, question] = useState(false);
   const [reply, feedback] = useState('');
@@ -70,12 +73,13 @@ export function VisitField({
       c: Controls | undefined,
       timer: number | undefined,
       last: Visit | undefined,
+      deferred: Reset | undefined,
       host = code;
-    async function fetchView(action = 'visit', target = '') {
+    async function fetchView(action = 'visit', target = '', reset?: Reset) {
       if (stopped || busy || document.hidden) return;
       window.clearTimeout(timer);
       busy = true;
-      if (target) setBusy(true);
+      if (target || reset) setBusy(true);
       try {
         if (!world) {
           await r.sync();
@@ -88,7 +92,8 @@ export function VisitField({
           ? worldToGrid(actor.x, actor.y)
           : world?.state.position;
         const next = await square<Visit>(r, action, host, {
-          version: last?.version,
+          version: reset?.version ?? last?.version,
+          ...(reset ? { clearBeds: reset.clearBeds, confirmed: true } : {}),
           position: cell && { x: Math.round(cell.x), y: Math.round(cell.y) },
           id: target,
           readyAt: tile?.readyAt,
@@ -168,6 +173,22 @@ export function VisitField({
           ...residents(next.guests ?? {}, next.farm.staff, next.serverTime),
         ];
         show(next);
+        if (next.respawn) {
+          const result = next.respawn;
+          say(
+            'Respawn concluído. ' +
+              'Fila cancelada · ' +
+              result.tasks +
+              ' ações. ' +
+              (result.cleared
+                ? 'Sementes devolvidas · ' + result.seeds + '.'
+                : 'Plantação preservada.') +
+              (result.pausedGrow
+                ? ' Flora de folga até o dono retomar o turno.'
+                : ''),
+          );
+          select('');
+        }
         if (target) {
           say(
             action === 'steal'
@@ -194,19 +215,35 @@ export function VisitField({
           exit.current(why);
           return;
         }
-        say(why);
+        say(
+          reset
+            ? 'Respawn sem confirmação. Confira a fazenda e o histórico. ' + why
+            : why,
+        );
       } finally {
         busy = false;
-        setBusy(false);
-        if (!stopped) timer = window.setTimeout(() => void fetchView(), 2300);
+        if (reset) inspect(undefined);
+        const pending = deferred;
+        deferred = undefined;
+        if (pending && !stopped && !document.hidden)
+          void fetchView('respawn', '', pending);
+        else {
+          setBusy(false);
+          if (!stopped) timer = window.setTimeout(() => void fetchView(), 2300);
+        }
       }
     }
-    ask.current = (name, id) => {
+    ask.current = (name, id, reset) => {
       if (busy) {
+        if (reset) {
+          deferred = reset;
+          setBusy(true);
+          return;
+        }
         say('Atualizando a visita. Tente em um instante.');
         return;
       }
-      void fetchView(name, id);
+      void fetchView(name, id, reset);
     };
     const visibility = () => {
       if (!document.hidden) void fetchView();
@@ -247,9 +284,33 @@ export function VisitField({
                 : 'Adicionar fazendeiro'}
             </button>
           )}
+        {visit?.rescue && (
+          <button
+            className="rescueButton"
+            disabled={busy}
+            onClick={() => {
+              select('');
+              say('');
+              inspect(visit);
+            }}
+          >
+            <Icon name="Casa" /> Respawn
+          </button>
+        )}
         {reply && <b role="status">{reply}</b>}
         <button onClick={() => back()}>Voltar à minha fazenda</button>
       </div>
+      {review?.rescue && visit?.rescue && (
+        <Respawn
+          view={review}
+          busy={busy}
+          changed={review.version !== visit.version}
+          close={() => inspect(undefined)}
+          confirm={(clearBeds) =>
+            ask.current('respawn', '', { clearBeds, version: review.version })
+          }
+        />
+      )}
       <div className="zoom">
         {[1, -1].map((d) => (
           <button
@@ -320,7 +381,9 @@ export function VisitField({
                   ? visit.canSteal
                     ? 'Arraste para explorar ou toque numa planta madura.'
                     : 'Você já colheu aqui hoje.'
-                  : 'Visita administrativa · somente leitura'}
+                  : visit.rescue
+                    ? 'Visita administrativa · Respawn disponível'
+                    : 'Visita somente para leitura'}
             </div>
           )
         )}

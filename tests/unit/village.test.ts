@@ -1,6 +1,11 @@
 import { expect, test } from 'vitest';
 import { fresh, apply, growth, rotWindow } from '../../src/domain/engine';
-import { giovanni, neighbor, residents } from '../../src/game/Visitors';
+import {
+  assignment,
+  giovanni,
+  neighbor,
+  residents,
+} from '../../src/game/Visitors';
 import { stateSchema } from '../../src/domain/state';
 
 test('um canteiro comprado não some em tentativa inválida nem se duplica ao mover', () => {
@@ -67,4 +72,57 @@ test('visitas mantêm o visual e desaparecem ao vencer o prazo', () => {
   expect(residents({ '14': { until: 300 } }, undefined, 300)).toEqual([
     giovanni,
   ]);
+});
+
+test('a cultivadora encerra a rega e só volta quando houver outro turno', () => {
+  const point = { x: 10, y: 12 },
+    flora = { ...neighbor(27, 'grow'), position: point, shift: 400000 };
+  const actor = { path: [], last: '', arrived: 1000 };
+  actor.last = assignment(flora, actor, 1000).signature;
+  expect(assignment(flora, actor, 3999).goal).toEqual(point);
+  expect(assignment(flora, actor, 4000).goal).toBeUndefined();
+  actor.last = '';
+  actor.arrived = 6000;
+  expect(assignment(flora, actor, 12000).goal).toBeUndefined();
+  expect(assignment({ ...flora, shift: 700000 }, actor, 12000).goal).toEqual(
+    point,
+  );
+});
+test('rega órfã sai sem custo e o mesmo lote aceita novo plantio e rega', () => {
+  let state = fresh('d', 0);
+  state.tiles = [{ id: 'a', x: 8, y: 8, watered: false, state: 'virgin' }];
+  state.tasks = [
+    {
+      id: 'loop',
+      sequence: 1,
+      action: 'water',
+      status: 'executing',
+      queuedAt: 0,
+      startedAt: 1,
+      cost: 1,
+      reserved: true,
+      dependencies: [],
+      target: 'a',
+    },
+  ];
+  const before = state.energy;
+  state = apply(state, { type: 'cancel', id: 'loop' }, 10000);
+  expect(state.tasks).toEqual([]);
+  expect(state.energy).toBe(before);
+  for (const [i, action] of (['plow', 'plant', 'water'] as const).entries()) {
+    const at = 11000 + 4000 * i;
+    state = apply(
+      state,
+      { type: 'enqueue', id: action, target: 'a', action, cropId: 'radish' },
+      at,
+    );
+    state = apply(
+      state,
+      { type: 'begin', id: action, position: { x: 7, y: 8 } },
+      at + 1,
+    );
+    state = apply(state, { type: 'complete', id: action }, at + 3001);
+  }
+  expect(state.tasks).toEqual([]);
+  expect(state.tiles[0]).toMatchObject({ state: 'planted', watered: true });
 });

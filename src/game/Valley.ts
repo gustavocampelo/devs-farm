@@ -47,6 +47,7 @@ import {
   available,
   blocked,
   interactionPath,
+  orphanWater,
   targetPoint,
   trails,
 } from '../domain/engine';
@@ -84,6 +85,8 @@ export class Valley extends Phaser.Scene {
   route: Point[] = [];
   active = '';
   elapsed = 0;
+  private resetAt = 0;
+  private retryAfter = 0;
   busy = false;
   dirty = '';
   private garden!: FieldGarden;
@@ -513,6 +516,7 @@ export class Valley extends Phaser.Scene {
     this.fx = new AsciiFx(this);
 
     this.plots = this.add.container();
+    this.resetAt = this.r.state.respawnRevision ?? 0;
     this.visitors = new Visitors(this, this.plots);
     this.marker = this.add.graphics();
     this.actor = this.add.container();
@@ -1703,6 +1707,27 @@ export class Valley extends Phaser.Scene {
       }
     }
     if (this.crossing || this.inside) return;
+    const reset = this.r.state.respawnRevision ?? 0;
+    if (reset !== this.resetAt) {
+      this.resetAt = reset;
+      this.pending = this.destination = undefined;
+      this.stopFishing();
+      this.route = [];
+      this.active = '';
+      this.moving = false;
+      this.elapsed = this.retryAfter = 0;
+      this.dirty = '';
+      this.controls.gesture = undefined;
+      if (!this.controls.visiting) {
+        const at = this.r.state.position;
+        const p = iso(at.x, at.y);
+        this.actor.setPosition(p.x, p.y);
+        this.cameras.main.centerOn(p.x, p.y - 16);
+        this.r.notice =
+          'Respawn da administração concluído. A fila foi liberada.';
+        this.r.emit();
+      }
+    }
     if (this.pending && !this.settling) {
       const { room, id } = this.pending;
       this.pending = undefined;
@@ -1829,7 +1854,10 @@ export class Valley extends Phaser.Scene {
           ? 8
           : this.route.length && !mounted
             ? 1
-            : t?.status === 'executing'
+            : !s.paused &&
+                time >= this.retryAfter &&
+                t?.status === 'executing' &&
+                this.elapsed < actionMs
               ? 2 +
                 [
                   'plow',
@@ -1912,9 +1940,26 @@ export class Valley extends Phaser.Scene {
       this.busy ||
       this.settling ||
       (s.paused && !this.moving) ||
+      time < this.retryAfter ||
       !this.r.writer
     )
       return;
+    if (t && !this.moving && orphanWater(s, t, this.r.now())) {
+      this.busy = true;
+      void this.r
+        .dispatch({ type: 'cancel', id: t.id })
+        .then(() => {
+          this.r.notice = 'A rega inválida foi retirada da fila.';
+          this.r.emit();
+        })
+        .catch(() => {
+          this.retryAfter = this.time.now + 3000;
+        })
+        .finally(() => {
+          this.busy = false;
+        });
+      return;
+    }
     if (!this.moving && (t?.id ?? '') !== this.active) {
       if (this.route.length) {
         const back = iso(s.position.x, s.position.y);
@@ -1922,7 +1967,8 @@ export class Valley extends Phaser.Scene {
       }
       this.active = t?.id ?? '';
       this.elapsed = 0;
-      this.route = t ? interactionPath(s, t).slice(1) : [];
+      this.route =
+        t && t.status !== 'executing' ? interactionPath(s, t).slice(1) : [];
       this.moving = false;
     }
     const goal = this.route[0];
@@ -1977,8 +2023,10 @@ export class Valley extends Phaser.Scene {
       this.elapsed += Math.min(delta, 60);
       if (this.elapsed < actionMs) return;
     }
-    const pos = interactionPath(s, t).at(-1);
+    const pos =
+      t.status === 'executing' ? s.position : interactionPath(s, t).at(-1);
     if (!pos) {
+      this.retryAfter = time + 1500;
       void this.r.dispatch({ type: 'cancel', id: t.id }).catch(() => {});
       return;
     }
@@ -2050,6 +2098,7 @@ export class Valley extends Phaser.Scene {
         }
       })
       .catch(() => {
+        this.retryAfter = this.time.now + 1000;
         if (!done && !this.r.state.paused)
           void this.r.dispatch({ type: 'cancel', id: t.id }).catch(() => {});
       })

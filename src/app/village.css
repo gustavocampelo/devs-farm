@@ -651,3 +651,112 @@
     gap: 3px;
   }
 }
+
+.live .rescueButton,
+.live .rescue footer button:last-child {
+  color: #fffad5;
+  background: linear-gradient(#ae5531, #873926);
+  border-color: #682b1c;
+}
+.live .rescue {
+  box-sizing: border-box;
+  margin: auto;
+  position: fixed;
+  width: min(450px, 95vw);
+  max-height: calc(
+    94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fff1c8;
+  color: #57341f;
+  border: 3px solid #593724;
+  padding: 19px;
+  border-radius: 15px;
+  box-shadow:
+    inset 0 0 0 4px #d58f4e,
+    inset 0 0 0 6px #ffcf78,
+    0 7px 0 #442b23;
+  font-size: 14px;
+  line-height: 1.36;
+  overflow-wrap: anywhere;
+}
+.live .rescue::backdrop {
+  background: #1433339c;
+  backdrop-filter: blur(3px);
+}
+.live .rescue h2 {
+  font-size: 20px;
+  color: #235741;
+  margin: 0 0 5px;
+}
+.live .rescue .pixel,
+.live .rescueButton .pixel {
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+}
+.live .rescue p {
+  margin: 10px 0;
+}
+.live .rescueCounts,
+.live .rescue footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+.live .rescueCounts span {
+  background: #f6d897;
+  padding: 5px 9px;
+  border-radius: 6px;
+}
+.live .rescue fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.live .rescue legend {
+  font-weight: bold;
+}
+.live .rescue label {
+  display: flex;
+  gap: 9px;
+  border: 2px solid #bf8547;
+  background: #fff8de;
+  border-radius: 9px;
+  padding: 8px;
+  margin: 6px 0;
+  align-items: center;
+  cursor: pointer;
+  font-size: 13px;
+}
+.live .rescue b {
+  display: block;
+  font-size: 15px;
+}
+.live .rescue label:has(:checked) {
+  background: #e3edbb;
+  border-color: #317157;
+}
+.live .rescue input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  padding: 0;
+  box-shadow: none;
+  accent-color: #317157;
+  flex: none;
+}
+.live .rescue .warning,
+.live .rescue [role='alert'] {
+  color: #8b3525;
+}
+.live .rescue footer {
+  margin-top: 11px;
+}
+.live .rescue footer button {
+  font-size: 14px;
+  flex: auto;
+}

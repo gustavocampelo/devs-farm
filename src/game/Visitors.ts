@@ -1,4 +1,5 @@
 import { speech, readyGift } from '../content/friendship';
+import { actionMs } from '../domain/background';
 import type Phaser from 'phaser';
 import type { State } from '../domain/state';
 import { blocked, trails } from '../domain/engine';
@@ -17,6 +18,7 @@ export type Walker = {
   owner?: boolean;
   until?: number;
   job?: string;
+  shift?: number;
   affection?: number;
   parcels?: number;
 };
@@ -136,6 +138,7 @@ export function residents(
       ...neighbor(27 + i, k),
       code: w.id,
       position: w.point,
+      shift: w.next,
       pose: w.point
         ? { fish: 'fish', grow: 'water', feed: 'produce', keep: 'collect' }[k]
         : undefined,
@@ -151,6 +154,7 @@ type Actor = {
   path: Point[];
   wait: number;
   last: string;
+  finished?: string;
   dir: number;
   arrived: number;
   texture: string;
@@ -167,9 +171,31 @@ const action: Record<string, number> = {
   collect: 7,
   fish: 8,
 };
+// A work point is retained for the whole shift, even after the animation finishes.
+export function assignment(
+  person: Walker,
+  a: Pick<Actor, 'last' | 'arrived' | 'finished' | 'path'>,
+  time: number,
+) {
+  const point = person.position;
+  const signature = point ? [point.x, point.y, person.shift].join(',') : '';
+  if (
+    person.job &&
+    signature &&
+    a.last === signature &&
+    !a.path.length &&
+    time - a.arrived >= actionMs
+  )
+    a.finished = signature;
+  return {
+    signature,
+    goal: person.job && a.finished === signature ? undefined : point,
+  };
+}
 export class Visitors {
   private actors = new Map<string, Actor>();
   private revision = -1;
+  private resetAt = 0;
   private version = '';
   private walls = new Set<string>();
   private roads = new Set<string>();
@@ -233,6 +259,15 @@ export class Visitors {
     clock: number,
   ) {
     if (!group.length && !this.actors.size) return;
+    if ((s.respawnRevision ?? 0) !== this.resetAt) {
+      this.resetAt = s.respawnRevision ?? 0;
+      this.message = undefined;
+      for (const a of this.actors.values()) {
+        a.sprite.destroy();
+        a.label.destroy();
+      }
+      this.actors.clear();
+    }
     if (this.revision !== s.revision) {
       this.revision = s.revision;
       const version = [
@@ -393,14 +428,10 @@ export class Visitors {
           )
           .setColor(speaking ? '#58321f' : '#fff5d4')
           .setPadding(4, 2);
-      const goal = person.position,
-        signature = goal ? goal.x + ',' + goal.y : '';
+      const { goal, signature } = assignment(person, a, time);
       if (!speaking && i === this.cursor && !a.path.length && time > a.wait) {
         let dest = goal;
-        if (
-          !goal ||
-          (person.job && a.last === signature && time - a.arrived > 5500)
-        ) {
+        if (!goal) {
           dest = {
             x: a.cell.x + Math.floor(Math.random() * 11) - 5,
             y: a.cell.y + Math.floor(Math.random() * 11) - 5,

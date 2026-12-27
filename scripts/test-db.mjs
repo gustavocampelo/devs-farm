@@ -1,3 +1,4 @@
+import { rescueCases } from './respawn.mjs';
 import { friendship } from './friendship.mjs';
 import { visits } from './visits.mjs';
 import { christmas } from '../src/content/christmas.ts';
@@ -78,6 +79,9 @@ try {
     } else await db.exec(migration);
   }
   await db.exec('begin');
+  await rescueCases(db, user);
+  await db.query('rollback');
+  await db.query('begin');
   await visits(db);
   await friendship(db);
   await db.query('rollback');
