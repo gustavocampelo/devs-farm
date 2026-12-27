@@ -142,7 +142,7 @@ export function Hud({
               />
             </span>
             <b className="barText">
-              {free}/{s.energyMax}
+              {free} / {s.energyMax}
             </b>
           </button>
           <button
