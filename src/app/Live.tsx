@@ -480,7 +480,16 @@ function Field({ r }: { r: Runtime }) {
         </button>
       )}
       <div className="belt" inert={!!menu || !!visiting}>
-        <div className="hint">
+        <div
+          className="hint"
+          data-idle={
+            !r.notice &&
+            !c.place &&
+            tool === 'walk' &&
+            !s.tasks.length &&
+            !(s.rain > now)
+          }
+        >
           {r.notice && !c.place ? (
             <button
               onClick={() => {
@@ -541,6 +550,8 @@ function Field({ r }: { r: Runtime }) {
               (k) => (
                 <button
                   key={k}
+                  aria-label={labels[k]}
+                  data-tip={labels[k]}
                   aria-pressed={tool === k}
                   onClick={() => {
                     c.place = undefined;
@@ -557,7 +568,15 @@ function Field({ r }: { r: Runtime }) {
           </div>
           <nav aria-label="Menus da fazenda">
             {menus.map((m) => (
-              <button key={m} onClick={() => open(m)}>
+              <button
+                key={m}
+                data-tip={m}
+                aria-label={m === 'Fila' ? m + ' ' + s.tasks.length : m}
+                data-count={
+                  m === 'Fila' && s.tasks.length ? s.tasks.length : undefined
+                }
+                onClick={() => open(m)}
+              >
                 <Art id={m} />
                 {m}
                 {m === 'Fila' ? ' ' + s.tasks.length : ''}

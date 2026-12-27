@@ -119,7 +119,7 @@ export function Hud({
           title={s.name + ' · Personalizar visual'}
         >
           <Miniature look={s.appearance} />
-          <b>Nv. {s.level}</b>
+          <b>{s.level}</b>
         </button>
         <div className="gaugeStack">
           <strong title={s.farmName}>{s.farmName}</strong>
@@ -140,10 +140,10 @@ export function Hud({
                 className="fillBar"
                 style={{ width: (100 * free) / s.energyMax + '%' }}
               />
-              <b className="barText">
-                {free} / {s.energyMax}
-              </b>
             </span>
+            <b className="barText">
+              {free}/{s.energyMax}
+            </b>
           </button>
           <button
             type="button"
@@ -177,10 +177,8 @@ export function Hud({
                 className="fillBar"
                 style={{ width: (100 * current) / (step.next || 1) + '%' }}
               />
-              <b className="barText">
-                {max ? 'XP MÁX.' : current + ' / ' + step.next + ' XP'}
-              </b>
             </span>
+            <b className="barText">{max ? 'MÁX.' : current + ' XP'}</b>
           </button>
         </div>
       </div>
@@ -191,11 +189,12 @@ export function Hud({
       <button
         type="button"
         className="signOut"
+        aria-label="Sair"
+        title="Sair"
         aria-haspopup="dialog"
         onClick={exit}
       >
         <Icon name="Sair" />
-        Sair
       </button>
     </header>
   );
