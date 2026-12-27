@@ -1,5 +1,6 @@
+import type { Walker } from '../game/Visitors';
 import { snowSeason } from '../content/christmas';
-import { Village, VillageLink, useVillage } from './Village';
+import { Chat, Village, VillageLink, useVillage } from './Village';
 import { VisitField } from './Visit';
 import { defaultAppearance } from '../core/game';
 import { ReturnReport, DailyHeader } from './Return';
@@ -38,7 +39,6 @@ import './menus.css';
 import './kit.css';
 const labels = {
   walk: 'Andar',
-  pan: 'Mover mapa',
   plow: 'Arar',
   plant: 'Plantar',
   water: 'Regar',
@@ -201,6 +201,18 @@ function Field({ r }: { r: Runtime }) {
   const [visiting, travel] = useState('');
   const visitingRef = useRef(false);
   const village = useVillage(r, controls.current, scene, !!visiting);
+  const [person, talk] = useState<Walker>();
+  const meet = (other: Walker) => {
+    talk(other);
+    open('Conversa');
+  };
+  controls.current.meet = meet;
+  const checked = useRef(false);
+  useEffect(() => {
+    if (checked.current || !village.pulse || menu || visiting) return;
+    checked.current = true;
+    if (village.pulse.history?.length) setMenu('Livro de visitas');
+  }, [menu, visiting, village.pulse]);
   const visit = (code: string) => {
     if (
       r.state.tasks.length ||
@@ -542,10 +554,8 @@ function Field({ r }: { r: Runtime }) {
             ' · ' +
             (seedChoice(s, c.seed)?.count ?? 0) +
             ' sementes'
-          ) : tool === 'pan' ? (
-            'Arraste para explorar'
           ) : tool === 'walk' ? (
-            'Toque no destino'
+            'Toque no destino · Arraste o mapa'
           ) : s.tiles.length ? (
             'Toque ou arraste sobre os canteiros'
           ) : (
@@ -553,23 +563,21 @@ function Field({ r }: { r: Runtime }) {
           )}
         </div>
         <div className="tools">
-          {(['walk', 'plow', 'plant', 'water', 'harvest', 'pan'] as const).map(
-            (k) => (
-              <button
-                key={k}
-                aria-pressed={tool === k}
-                onClick={() => {
-                  c.place = undefined;
-                  r.notice = '';
-                  c.tool = k;
-                  select(k);
-                }}
-              >
-                <ToolArt action={k} />
-                {labels[k]}
-              </button>
-            ),
-          )}
+          {(['walk', 'plow', 'plant', 'water', 'harvest'] as const).map((k) => (
+            <button
+              key={k}
+              aria-pressed={tool === k}
+              onClick={() => {
+                c.place = undefined;
+                r.notice = '';
+                c.tool = k;
+                select(k);
+              }}
+            >
+              <ToolArt action={k} />
+              {labels[k]}
+            </button>
+          ))}
         </div>
         <nav>
           {menus.map((m) => (
@@ -613,9 +621,13 @@ function Field({ r }: { r: Runtime }) {
                 id={
                   menu === 'Propriedade'
                     ? (property?.itemId ?? (plot ? 'plot' : 'Casa'))
-                    : menu === recap
-                      ? 'Fila'
-                      : menu
+                    : menu === 'Conversa'
+                      ? 'Vizinhança'
+                      : menu === 'Livro de visitas'
+                        ? 'Álbum'
+                        : menu === recap
+                          ? 'Fila'
+                          : menu
                 }
               />
               <b>{menu === 'Propriedade' ? selectedName : menu}</b>
@@ -678,7 +690,9 @@ function Field({ r }: { r: Runtime }) {
               )}
             {menu === 'Tutorial' && (
               <Guide
-                finish={() => {
+                first={!r.state.tutorial}
+                farm={r.state.farmName}
+                finish={(farmName) => {
                   if (r.state.tutorial) {
                     open('');
                     return;
@@ -696,14 +710,17 @@ function Field({ r }: { r: Runtime }) {
                       ([key, n]) =>
                         r.state.appearance[key as keyof typeof initial] === n,
                     );
-                  const ready = fresh
-                    ? r.dispatch({
-                        type: 'avatar',
-                        appearance: { ...defaultAppearance },
-                        name: r.state.name,
-                        farmName: r.state.farmName,
-                      })
-                    : Promise.resolve();
+                  const ready =
+                    fresh || farmName !== r.state.farmName
+                      ? r.dispatch({
+                          type: 'avatar',
+                          appearance: fresh
+                            ? { ...defaultAppearance }
+                            : r.state.appearance,
+                          name: r.state.name,
+                          farmName,
+                        })
+                      : Promise.resolve();
                   void ready
                     .then(() => r.dispatch({ type: 'tutorial', step: 10 }))
                     .then(() => {
@@ -714,8 +731,21 @@ function Field({ r }: { r: Runtime }) {
                 }}
               />
             )}
-            {menu === 'Vizinhança' && (
+            {menu === 'Conversa' && person && (
+              <Chat
+                person={person}
+                r={r}
+                pulse={village.pulse}
+                reply={(words, play) => {
+                  scene.current?.reply(person, words, play);
+                  village.refresh();
+                }}
+              />
+            )}
+            {(menu === 'Vizinhança' || menu === 'Livro de visitas') && (
               <Village
+                book={menu === 'Livro de visitas'}
+                meet={meet}
                 r={r}
                 initial={village.pulse}
                 visit={visit}

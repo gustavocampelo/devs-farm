@@ -6,7 +6,7 @@ test('vizinhos com contas distintas, equipe, visita e revogação', async ({
   browser,
   baseURL,
 }) => {
-  test.setTimeout(100000);
+  test.setTimeout(150000);
   const db = new PGlite();
   const errors: string[] = [];
   const first = crypto.randomUUID(),
@@ -88,14 +88,29 @@ test('vizinhos com contas distintas, equipe, visita e revogação', async ({
       animations: 'disabled',
       path: test.info().outputPath('equipe.png'),
     });
+    await pc
+      .locator('.callingCard')
+      .filter({ hasText: 'Giovanni' })
+      .getByRole('button', { name: 'Conversar' })
+      .click();
+    await click(pc, 'Abraçar');
+    await expect(pc.locator('.talking')).toContainText('3 / 100');
+    await pc.screenshot({ path: test.info().outputPath('giovanni.png') });
     await click(pc, 'Fechar');
     await join(phone, second);
     await phone.getByPlaceholder('Código de amizade').fill(code);
     await click(phone, 'Buscar');
-    await click(phone, 'Enviar convite');
     await expect(
-      phone.getByText('Convite enviado.', { exact: true }),
+      phone.getByRole('button', { name: 'Enviar convite' }),
     ).toBeVisible();
+    await click(phone, 'Visitar fazenda aleatória');
+    await expect(phone.locator('.awayHead')).toContainText('Visitando', {
+      timeout: 18000,
+    });
+    await click(phone, 'Adicionar fazendeiro');
+    await expect(phone.locator('.awayHead')).toContainText('Convite enviado!');
+    await click(phone, 'Voltar à minha fazenda');
+    await click(phone, 'Vizinhança');
     await click(pc, 'Vizinhança');
     await click(pc, 'Aceitar');
     await expect(
@@ -180,6 +195,11 @@ test('vizinhos com contas distintas, equipe, visita e revogação', async ({
     });
     await click(pc, 'Bloquear');
     await expect(phone.locator('.awayField')).toHaveCount(0, { timeout: 9000 });
+    await pc.reload();
+    await expect(pc.locator('.logPages')).toContainText('regou', {
+      timeout: 20000,
+    });
+    await expect(pc.locator('.logPages')).toContainText('recuperou');
     expect(errors).toEqual([]);
   } finally {
     await pc.close();

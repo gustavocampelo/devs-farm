@@ -89,21 +89,14 @@ test('ferramentas e menus têm arte própria e a loja respeita movimento reduzid
   await page.goto('/?preview=1');
   await page.getByText('Pular tutorial').click();
   const belt = page.locator('.belt .tools button, .belt nav button');
-  await expect(belt).toHaveCount(14);
+  await expect(belt).toHaveCount(13);
   const atlas = await belt
     .locator('.kitIcon')
     .evaluateAll((icons) =>
       icons.map((icon) => getComputedStyle(icon).backgroundPosition),
     );
-  expect(new Set(atlas).size).toBe(14);
-  for (const name of [
-    'Arar',
-    'Plantar',
-    'Regar',
-    'Colher',
-    'Mover mapa',
-    'Andar',
-  ]) {
+  expect(new Set(atlas).size).toBe(13);
+  for (const name of ['Arar', 'Plantar', 'Regar', 'Colher', 'Andar']) {
     const button = page.getByRole('button', { name, exact: true });
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');

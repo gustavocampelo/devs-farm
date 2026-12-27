@@ -6,7 +6,7 @@ export const poseIndex = (row: number, dir: number, frame: number) =>
   row * 4 * poses + dir * poses + (frame % poses);
 /** One 64 × 96 cell per pose. Draw only the equipped costume. */
 export function farmer(
-  a: Appearance,
+  a: Appearance & { poncho?: boolean },
   idleOnly = false,
   thumbnail = false,
   riding = false,
@@ -21,7 +21,9 @@ export function farmer(
   const ctx = canvas.getContext('2d')!;
   const ink = '#372637',
     skin = ramps[a.skin + 12]!,
-    hair = ramps[a.hairColor]!,
+    hair = a.poncho
+      ? (['#120f1b', '#1c1821', '#302833', '#4b4151'] as const)
+      : ramps[a.hairColor]!,
     shirt = ramps[a.primary]!,
     trim = ramps[a.secondary]!,
     boots = ramps[2]!;
@@ -311,6 +313,30 @@ export function farmer(
                 2,
                 '#ffcf4a',
               );
+        }
+        if (a.poncho) {
+          // Woven shoulders, stepped bands and tassels, drawn on the moving torso.
+          for (let x = -17; x <= 17; x++) {
+            const d = Math.abs(x),
+              lo = 66 - Math.floor(d * 0.35),
+              hi = 45 + Math.floor(d * 0.55);
+            rect(32 + x, hi, 1, lo - hi + 2, '#451931');
+            rect(
+              32 + x,
+              hi + 1,
+              1,
+              lo - hi,
+              d > 13 ? '#ad2436' : x < 0 ? '#e6433a' : '#cb2b35',
+            );
+            rect(32 + x, lo - 8, 1, 6, '#173665');
+            rect(32 + x, lo - 7, 1, 3, '#2f6eae');
+            rect(32 + x, lo - 5 - Math.abs((d % 6) - 3), 1, 2, '#ffcd68');
+            if (!(d % 3)) rect(32 + x, lo + 1, 1, 3, '#efb858');
+          }
+          for (const sign of [-1, 1]) {
+            stroke(32, 54, 32 + sign * 10, 45, 3, '#18345a');
+            stroke(32, 55, 32 + sign * 10, 46, 1, '#ffdb88');
+          }
         }
         if (a.dress) {
           rect(21, 58, 22, 3, shirt[1]);

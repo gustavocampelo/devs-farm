@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 test('nove abrigos e interações com o rebanho em tela estreita', async ({
   page,
 }) => {
-  test.setTimeout(90000);
+  test.setTimeout(140000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 390, height: 844 });
@@ -71,7 +71,9 @@ test('nove abrigos e interações com o rebanho em tela estreita', async ({
     await click('Chamar grupo');
     await expect(page.locator('.penCare')).toContainText('O grupo ouviu');
     await click('Fazer carinho');
-    await expect(page.locator('.penCare')).toContainText('Carinho recebido');
+    await expect(page.locator('.penCare')).toContainText('Carinho recebido', {
+      timeout: 15000,
+    });
     await click('Alimentar · 1 ração (' + (10 - i) + ')');
     await expect(
       page.getByRole('button', { name: 'Comendo…', exact: true }),

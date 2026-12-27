@@ -9,7 +9,7 @@ import { gridToWorld as iso } from './rendering/isometric';
 type Point = State['position'];
 export type Walker = {
   code: string;
-  appearance: State['appearance'];
+  appearance: State['appearance'] & { poncho?: boolean };
   name: string;
   position?: Point;
   pose?: string;
@@ -101,6 +101,23 @@ export function neighbor(id: number, job?: Job): Walker {
     job,
   };
 }
+export const giovanni: Walker = {
+  name: 'Giovanni',
+  code: 'giovanni',
+  job: 'giovanni',
+  appearance: {
+    ...defaultAppearance,
+    skin: 0,
+    hair: 0,
+    hairColor: 0,
+    hat: 0,
+    accessory: 0,
+    top: 1,
+    dress: 0,
+    poncho: true,
+  },
+};
+export const localId = (person: Walker) => person.job ?? person.code;
 export function residents(
   guests: Record<string, { until: number }>,
   crew: State['crew'],
@@ -121,6 +138,7 @@ export function residents(
         : undefined,
     });
   }
+  group.push(giovanni);
   return group;
 }
 type Actor = {
@@ -152,6 +170,31 @@ export class Visitors {
   private walls = new Set<string>();
   private roads = new Set<string>();
   private cursor = 0;
+  private nextHello = 11000;
+  private message?: {
+    code: string;
+    text: string;
+    until: number;
+    play: boolean;
+  };
+  hit(p: Point, people: Walker[]) {
+    return people.find((person) => {
+      if (!person.job && !person.code.startsWith('npc-')) return false;
+      const a = this.actors.get(person.code);
+      if (!a) return false;
+      return (
+        (Math.abs(p.x - a.sprite.x) < 16 &&
+          p.y < a.sprite.y &&
+          p.y > a.sprite.y - 51) ||
+        a.label.getBounds().contains(p.x, p.y)
+      );
+    });
+  }
+  speak(code: string, text: string, play = false) {
+    this.message = { code, text, until: this.scene.time.now + 4200, play };
+    this.nextHello = this.scene.time.now + 38000;
+  }
+
   constructor(
     private scene: Phaser.Scene,
     private layer: Phaser.GameObjects.Container,
@@ -290,9 +333,62 @@ export class Visitors {
         this.actors.set(person.code, a);
         sort = true;
       }
+      const friend = person.job || person.code.startsWith('npc-');
+      if (
+        friend &&
+        !this.message &&
+        time > this.nextHello &&
+        this.scene.cameras.main.worldView.contains(a.sprite.x, a.sprite.y)
+      ) {
+        const distance =
+          Math.abs(a.cell.x - s.position.x) + Math.abs(a.cell.y - s.position.y);
+        if (distance > 3 && distance < 12 && !a.path.length) {
+          const spot = [
+            { x: s.position.x + 1, y: s.position.y },
+            { x: s.position.x - 1, y: s.position.y },
+            { x: s.position.x, y: s.position.y + 1 },
+            { x: s.position.x, y: s.position.y - 1 },
+          ].find(valid);
+          if (spot && i === this.cursor) {
+            a.path = findPath(
+              a.cell,
+              spot,
+              s.size,
+              s.size,
+              this.walls,
+              this.roads,
+            ).slice(1);
+            this.nextHello = time + 4200;
+          }
+        } else if (distance <= 3)
+          this.speak(
+            person.code,
+            [
+              'Como você está?',
+              'Que capricho na horta!',
+              'Bom te ver por aqui!',
+              'Adorei sua fazenda!',
+            ][Math.floor(Math.random() * 4)]!,
+          );
+      }
+      if (this.message && time >= this.message.until) this.message = undefined;
+      const speaking =
+        this.message?.code === person.code ? this.message : undefined;
+      const line = speaking
+        ? person.name + ' ♥\n' + speaking.text
+        : person.name;
+      if (a.label.text !== line)
+        a.label
+          .setText(line)
+          .setAlign('center')
+          .setBackgroundColor(
+            speaking ? '#fff0c8' : person.job ? '#884823' : '#285345',
+          )
+          .setColor(speaking ? '#58321f' : '#fff5d4')
+          .setPadding(4, 2);
       const goal = person.position,
         signature = goal ? goal.x + ',' + goal.y : '';
-      if (i === this.cursor && !a.path.length && time > a.wait) {
+      if (!speaking && i === this.cursor && !a.path.length && time > a.wait) {
         let dest = goal;
         if (
           !goal ||
@@ -358,8 +454,14 @@ export class Visitors {
       const frame =
         a.dir * poses + (Math.floor(time / (row ? 87 : 165)) % poses);
       if (actor.frame.name !== String(frame)) actor.setFrame(frame);
+      actor.setAngle(speaking?.play ? 7 * Math.sin(time * 0.018) : 0);
       actor.setDepth(actor.y + 0.04);
-      a.label.setPosition(actor.x, actor.y - 62).setDepth(actor.y + 0.05);
+      a.label
+        .setPosition(
+          actor.x,
+          actor.y - (speaking ? 70 + Math.sin(time * 0.006) * 2 : 62),
+        )
+        .setDepth(speaking ? 100000 : actor.y + 0.05);
     }
     if (sort) this.layer.sort('depth');
   }

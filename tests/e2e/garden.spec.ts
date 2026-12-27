@@ -20,7 +20,7 @@ test('toque na copa, frutas da safra e acabamentos do terreno', async ({
   const field = page.locator('.field canvas');
   await expect(field).toHaveAttribute('aria-busy', 'false', { timeout: 10000 });
   // Crown, well above the 2 × 2 trunk footprint.
-  await field.click({ position: { x: 448, y: 372 } });
+  await field.dblclick({ position: { x: 448, y: 372 } });
   await button(/Chacoalhar/).click({ timeout: 4500 });
   await expect(
     page.getByText(/Frutas colhidas.*60 moedas/).first(),

@@ -303,3 +303,139 @@
     }
   }
 }
+
+.live .townOptions,
+.live .talking,
+.live .welcomeFarm {
+  display: grid;
+  gap: 10px;
+  background: #fff3cd;
+  border: 2px solid #a56b3d;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 -4px #eac28a,
+    inset 0 2px #fffde6;
+  padding: 12px;
+  margin: 10px 0;
+  color: #543022;
+}
+.live .welcomeFarm {
+  font-size: 15px;
+  gap: 5px;
+  padding: 8px 12px 12px;
+}
+.live .welcomeFarm input {
+  min-width: 0;
+  width: 100%;
+  height: 36px;
+  border: 2px solid #a66b3c;
+  background: #fffbec;
+  color: #502f21;
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+.live .townOptions input {
+  width: 19px;
+  height: 19px;
+  vertical-align: middle;
+  accent-color: #326043;
+}
+.live .townOptions small,
+.live .visitCrop small {
+  line-height: 1.4;
+  max-width: 34em;
+}
+.live .townOptions .pixel,
+.live .talking .pixel,
+.live .awayHead .pixel {
+  width: 23px;
+  height: 23px;
+  vertical-align: middle;
+}
+.live .logPages .callingCard > .pixel {
+  width: 42px;
+  height: 42px;
+}
+.live .logPages .callingCard small {
+  font-size: 11px;
+}
+.live .logPages .callingCard {
+  margin: 6px 0;
+}
+.live .talking {
+  text-align: center;
+  max-width: 530px;
+  margin: 12px auto;
+}
+.live .talking h2,
+.live .talking p {
+  margin: 0;
+}
+.live .talking .postActions,
+.live .talkPortrait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.live .talkPortrait {
+  flex-direction: column;
+  gap: 0;
+  padding: 12px 0 5px;
+  background:
+    linear-gradient(#b6e2ecaa, #e6f4efbb 65%, #dfedfa00 65%),
+    var(--land) bottom / 310px;
+  border: 2px solid #75442c;
+  border-radius: 9px;
+  min-height: 140px;
+}
+.live .talking label span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+.live .talkPortrait canvas {
+  width: min(100%, 310px);
+  height: auto;
+  image-rendering: pixelated;
+}
+.live .talkPortrait p {
+  padding: 10px;
+  border-radius: 10px 10px 10px 0;
+  border: 2px solid #684126;
+  background: #fffcdf;
+  max-width: 90%;
+  font-size: 14px;
+}
+.live .talking meter {
+  display: block;
+  width: 75%;
+  height: 20px;
+  margin: 4px auto;
+  accent-color: #be4f45;
+}
+.live .talking .postActions button {
+  flex: 1;
+}
+.live .awayHead b {
+  max-width: 94%;
+  font-size: 14px;
+}
+.live .awayTools .visitCrop {
+  max-width: min(510px, 96vw);
+}
+@media (max-width: 480px) {
+  .live .postTabs button {
+    font-size: 11px;
+  }
+  .live .talking .postActions button {
+    font-size: 13px;
+    padding: 6px;
+  }
+  .live .townOptions,
+  .live .welcomeFarm {
+    font-size: 13px;
+  }
+}

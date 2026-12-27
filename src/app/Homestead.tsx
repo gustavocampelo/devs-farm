@@ -24,7 +24,7 @@ export const lessons = [
   ],
   [
     'Um passo de cada vez',
-    'Escolha Andar e toque no chão. Mover mapa arrasta a vista. Use + e − para aproximar e a casinha para voltar.',
+    'Toque para andar, arraste para explorar. Dois toques no objeto abrem suas opções. Use + e − para ajustar a vista.',
   ],
   [
     'Seu primeiro canteiro',
@@ -59,7 +59,17 @@ export const lessons = [
     'Use Visual para mudar a aparência e Opções para exportar a fazenda. A cerca externa cresce nos níveis 30, 60 e 90. Reabra este guia em Casa a qualquer hora.',
   ],
 ];
-export function Guide({ finish }: { finish: () => void }) {
+export function Guide({
+  finish,
+  first,
+  farm,
+}: {
+  finish: (name: string) => void;
+  first: boolean;
+  farm: string;
+}) {
+  const [title, setTitle] = useState('');
+  const done = () => finish(title.trim() || farm);
   const [i, set] = useState(0);
   return (
     <div className="lesson">
@@ -72,6 +82,18 @@ export function Guide({ finish }: { finish: () => void }) {
         ))}
       </div>
       <h2>{lessons[i]![0]}</h2>
+      {first && i === 0 && (
+        <label className="welcomeFarm">
+          Como se chama a sua fazenda?
+          <input
+            maxLength={40}
+            aria-label="Nome da fazenda"
+            placeholder={farm}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </label>
+      )}
       <img
         alt={lessons[i]![0]}
         src={import.meta.env.BASE_URL + 'valley/guide' + i + '.gif'}
@@ -81,12 +103,12 @@ export function Guide({ finish }: { finish: () => void }) {
         {i > 0 && <button onClick={() => set(i - 1)}>Voltar</button>}
         <button
           aria-pressed
-          onClick={() => (i === lessons.length - 1 ? finish() : set(i + 1))}
+          onClick={() => (i === lessons.length - 1 ? done() : set(i + 1))}
         >
           {i === lessons.length - 1 ? 'Começar' : 'Próximo'}
         </button>
       </div>
-      <button onClick={finish}>Pular tutorial</button>
+      <button onClick={done}>Pular tutorial</button>
     </div>
   );
 }
@@ -390,6 +412,7 @@ export function Actions({
       )}
       {pen && (
         <PenCare
+          appearance={s.appearance}
           start={animalIndex}
           o={o}
           now={now}

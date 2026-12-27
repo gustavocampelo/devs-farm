@@ -7,7 +7,20 @@ export type Contact = Walker & {
   level: number;
   relation: 'friend' | 'sent' | 'received' | 'blocked' | 'new';
 };
+export type Entry = {
+  id: number;
+  at: number;
+  name: string;
+  code?: string;
+  crop?: string;
+  event: 'visit' | 'steal' | 'caught' | 'heal' | 'water';
+};
 export type Pulse = {
+  history?: Entry[];
+  hearts?: Record<string, number>;
+  lastRead?: number;
+  guarded?: boolean;
+  discoverable?: boolean;
   code: string;
   serverTime: number;
   people: Walker[];
@@ -25,6 +38,9 @@ export type Visit = Pulse & {
   position: State['position'];
   medicine: number;
   canHelp: boolean;
+  canSteal: boolean;
+  outing: boolean;
+  relation: Contact['relation'];
   version: string;
   farm: Pick<
     State,

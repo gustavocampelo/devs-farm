@@ -33,8 +33,31 @@ export function VisitField({
   const [visit, show] = useState<Visit>(),
     [id, select] = useState(''),
     [note, say] = useState(''),
-    [pan, move] = useState(false),
     [busy, setBusy] = useState(false);
+  const [sent, mark] = useState(false);
+  const [confirm, question] = useState(false);
+  const [reply, feedback] = useState('');
+  const befriend = async () => {
+    if (!visit || busy || sent) return;
+    setBusy(true);
+    try {
+      await square(
+        r,
+        visit.relation === 'received' ? 'accept' : 'send',
+        visit.farm.code,
+      );
+      mark(true);
+      feedback(
+        visit.relation === 'received'
+          ? 'Amizade confirmada!'
+          : 'Convite enviado!',
+      );
+    } catch (e) {
+      feedback(e instanceof Error ? e.message : 'Tente de novo.');
+    } finally {
+      setBusy(false);
+    }
+  };
   const exit = useRef(back);
   useEffect(() => {
     exit.current = back;
@@ -101,7 +124,8 @@ export function VisitField({
             open: () => {},
             placed: () => {},
             focus: (id) => {
-              if (!last?.canHelp) return;
+              if (!last?.canHelp && !last?.canSteal) return;
+              question(false);
               select(id);
               say('');
             },
@@ -146,17 +170,19 @@ export function VisitField({
         show(next);
         if (target) {
           say(
-            action === 'heal'
-              ? 'Planta recuperada · 1 remédio usado'
-              : 'Rega concluída!',
+            action === 'steal'
+              ? 'Colheita guardada na sua mochila.'
+              : action === 'heal'
+                ? 'Planta recuperada · 1 remédio usado'
+                : 'Rega concluída!',
           );
           select('');
           if (c)
             c.gesture = {
-              row: action === 'heal' ? 3 : 4,
+              row: action === 'steal' ? 5 : action === 'heal' ? 3 : 4,
               until: r.now() + 1500,
             };
-          if (action === 'heal') void r.sync();
+          if (action === 'heal' || action === 'steal') void r.sync();
         }
       } catch (e) {
         const why = e instanceof Error ? e.message : 'Visita encerrada.';
@@ -199,7 +225,8 @@ export function VisitField({
   const tile = visit?.farm.tiles.find(
       (t) => t.id === id && t.state === 'planted',
     ),
-    rot = tile && growth(tile, r.now()).rotten;
+    rot = tile && growth(tile, r.now()).rotten,
+    ripe = tile && growth(tile, r.now()).ready;
   return (
     <div className="awayField" role="dialog" aria-label="Visita à fazenda">
       <div className="field" ref={el} />
@@ -210,6 +237,17 @@ export function VisitField({
             ? 'Visitando ' + visit.farm.farmName + ' · ' + visit.farm.name
             : 'A caminho…'}
         </b>
+        {visit?.outing &&
+          !sent &&
+          ['new', 'received'].includes(visit.relation) && (
+            <button disabled={busy} onClick={() => void befriend()}>
+              <Icon name="heart" />
+              {visit.relation === 'received'
+                ? 'Aceitar amizade'
+                : 'Adicionar fazendeiro'}
+            </button>
+          )}
+        {reply && <b role="status">{reply}</b>}
         <button onClick={() => back()}>Voltar à minha fazenda</button>
       </div>
       <div className="zoom">
@@ -231,24 +269,46 @@ export function VisitField({
             {note}
           </div>
         )}
-        {tile && visit?.canHelp ? (
+        {tile && visit && (visit.canHelp || visit.canSteal) ? (
           <div className="visitCrop">
             <Art id={tile.cropId ? 'seed:' + tile.cropId : 'plot'} />
             <strong>
-              {rot
-                ? 'Apodrecida'
-                : tile.watered
-                  ? 'Já regada'
-                  : 'Precisa de água'}
+              {ripe
+                ? 'Pronta para colher'
+                : rot
+                  ? 'Apodrecida'
+                  : tile.watered
+                    ? 'Já regada'
+                    : 'Precisa de água'}
             </strong>
-            <button
-              disabled={
-                busy || (!rot && tile.watered) || (!!rot && !visit?.medicine)
-              }
-              onClick={() => ask.current(rot ? 'heal' : 'water', id)}
-            >
-              {rot ? 'Usar meu remédio · ' + visit?.medicine : 'Regar'}
-            </button>
+            {visit.canHelp && (
+              <button
+                disabled={
+                  busy || (!rot && tile.watered) || (!!rot && !visit?.medicine)
+                }
+                onClick={() => ask.current(rot ? 'heal' : 'water', id)}
+              >
+                {rot ? 'Usar meu remédio · ' + visit?.medicine : 'Regar'}
+              </button>
+            )}
+            {ripe && visit.canSteal && (
+              <>
+                {confirm && (
+                  <small>
+                    Se Giovanni estiver de guarda, você será expulso até amanhã.
+                    A tentativa fica no histórico.
+                  </small>
+                )}
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    confirm ? ask.current('steal', id) : question(true)
+                  }
+                >
+                  {confirm ? 'Confirmar roubo' : 'Roubar colheita'}
+                </button>
+              </>
+            )}
             <button onClick={() => select('')}>Fechar</button>
           </div>
         ) : (
@@ -256,20 +316,14 @@ export function VisitField({
             <div className="hint">
               {visit.canHelp
                 ? 'Toque no chão para andar ou numa planta para ajudar.'
-                : 'Visita administrativa · somente leitura'}
+                : visit.outing
+                  ? visit.canSteal
+                    ? 'Arraste para explorar ou toque numa planta madura.'
+                    : 'Você já colheu aqui hoje.'
+                  : 'Visita administrativa · somente leitura'}
             </div>
           )
         )}
-        <button
-          aria-pressed={pan}
-          onClick={() => {
-            if (scene.current)
-              scene.current.controls.tool = pan ? 'walk' : 'pan';
-            move(!pan);
-          }}
-        >
-          <Icon name={pan ? 'walk' : 'pan'} /> {pan ? 'Andar' : 'Mover mapa'}
-        </button>
       </div>
     </div>
   );

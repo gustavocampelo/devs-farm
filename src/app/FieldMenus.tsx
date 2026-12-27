@@ -72,14 +72,13 @@ export function Wardrobe({
   const [motion, preview] = useState(0);
   const [onlyOwned, filter] = useState(false);
   const [before, beforeChange] = useState(s.appearance);
-  const [name, rename] = useState(s.name),
-    [farm, renameFarm] = useState(s.farmName);
+  const [farm, renameFarm] = useState(s.farmName);
   const save = (patch: Partial<State['appearance']>) => {
     if (Object.keys(patch).length) beforeChange(s.appearance);
     send({
       type: 'avatar',
       appearance: { ...s.appearance, ...patch },
-      name: name.trim() || s.name,
+      name: s.name,
       farmName: farm.trim() || s.farmName,
     });
   };
@@ -92,13 +91,9 @@ export function Wardrobe({
             Fazendeiro
             <input
               aria-label="Nome"
-              value={name}
-              onChange={(e) => rename(e.target.value)}
-              maxLength={30}
-              onBlur={() => {
-                if (!name.trim()) rename(s.name);
-                else if (name !== s.name) save({});
-              }}
+              value={s.name}
+              readOnly
+              title="Nome da conta Google"
             />
           </label>
           <label>

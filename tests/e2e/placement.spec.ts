@@ -19,13 +19,13 @@ test('montagem em série, painel e mapa mantêm a orientação e o estoque', asy
   await cell(8, 9);
   await expect(page.locator('.hint')).toContainText('× 8');
   await click('Concluir');
-  await cell(8, 8);
+  await page.mouse.dblclick(530, 427);
   await click('Girar · A');
   await expect(page.getByText('Girar · B')).toBeVisible();
   await click('Mover');
   await cell(9, 9);
   await expect(page.locator('.hint')).toContainText('Toque no destino');
-  await cell(9, 9);
+  await page.mouse.dblclick(530, 491);
   await click('Remover e guardar');
   await click('Mapa');
   await expect(page.locator('.registry option')).toHaveCount(1);

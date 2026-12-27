@@ -4,6 +4,30 @@ import { species } from './animals';
 import { animalFrame } from './companion';
 
 export type Enclosure = State['objects'][number];
+// Local coordinates are shared by the field and the detailed pen view.
+export function handlerPose(
+  g: Greeting,
+  t: number,
+  animal: { x: number; y: number },
+) {
+  if (!g.gate || g.call || g.failed) return;
+  const age = t - g.at;
+  if (age < -850 || age > 2650) return;
+  const side = animal.x > 0 ? 1 : -1;
+  const x = animal.x - side * 17,
+    y = animal.y + 3;
+  const progress = Math.min(1, (age + 850) / 850, (2650 - age) / 850);
+  const returning = age > 1800,
+    walking = progress < 1;
+  return {
+    x: g.gate.x + (x - g.gate.x) * progress,
+    y: g.gate.y + (y - g.gate.y) * progress,
+    walk: walking,
+    flip: walking ? (returning ? g.gate.x < x : g.gate.x > x) : side < 0,
+    dir: walking && (returning ? g.gate.y < y : g.gate.y > y) ? 0 : 1,
+    frame: Math.floor((age + 850) / 90) % 12,
+  };
+}
 export const habitatIds = [
   'pen',
   'coop',
@@ -25,7 +49,14 @@ export const residentKind = (o: Enclosure, i: number) =>
       ? 'rooster'
       : species(o.itemId);
 export const normalized = { width: 204, height: 166, cx: 102, cy: 112 };
-export type Greeting = { id: string; index: number; at: number; call: boolean };
+export type Greeting = {
+  gate?: { x: number; y: number; front: boolean; span: string };
+  failed?: string;
+  id: string;
+  index: number;
+  at: number;
+  call: boolean;
+};
 const flowers = [
   '#fff5de',
   '#ffac20',

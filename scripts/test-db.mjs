@@ -1,3 +1,4 @@
+import { visits } from './visits.mjs';
 import { christmas } from '../src/content/christmas.ts';
 import { cases } from './village-cases.mjs';
 import { PGlite } from '@electric-sql/pglite';
@@ -76,6 +77,9 @@ try {
     } else await db.exec(migration);
   }
   await db.exec('begin');
+  await visits(db);
+  await db.query('rollback');
+  await db.query('begin');
   await cases(db);
   await db.exec('rollback');
   const sql = async (query, values = []) =>

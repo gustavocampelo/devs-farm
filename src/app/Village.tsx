@@ -1,3 +1,4 @@
+import { Encounter, type Interaction } from './Encounter';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import type { Runtime } from '../sync/runtime';
 import {
@@ -7,6 +8,8 @@ import {
   type Pulse,
 } from '../services/square';
 import {
+  localId,
+  giovanni,
   neighbor,
   roles,
   jobs,
@@ -158,7 +161,7 @@ export function VillageLink({ p, open }: { p?: Pulse; open: () => void }) {
         <>
           <Icon name="heart" />
           <small>Vila</small>
-          {!!p?.requests && <b>{p.requests}</b>}
+          {!!(p?.requests || p?.history?.length) && <b>{p.requests || '!'}</b>}
         </>
       )}
     </button>
@@ -169,6 +172,8 @@ type Actions = {
   r: Runtime;
   refresh: () => void;
   initial?: Pulse;
+  book: boolean;
+  meet: (p: Walker) => void;
 };
 const labels: Record<Contact['relation'], string> = {
   new: 'Fazendeiro',
@@ -177,9 +182,18 @@ const labels: Record<Contact['relation'], string> = {
   sent: 'Convite enviado',
   received: 'Quer sua amizade',
 };
-export function Village({ r, visit, refresh, initial }: Actions) {
-  const [tab, choose] = useState(initial?.invite != null ? 1 : 0);
+export function Village({ r, visit, refresh, initial, book, meet }: Actions) {
+  const [tab, choose] = useState(book ? 3 : initial?.invite != null ? 1 : 0);
   const [data, set] = useState<Registry>();
+  const reload = useRef(refresh);
+  reload.current = refresh;
+  const newest = data?.history?.[0]?.id;
+  useEffect(() => {
+    if (tab === 3 && newest)
+      void square(r, 'read', '', { last: newest })
+        .then(() => reload.current())
+        .catch((e) => say(e.message));
+  }, [tab, newest, r]);
   const [query, search] = useState(''),
     [match, found] = useState<Contact>();
   const [note, say] = useState(''),
@@ -280,7 +294,7 @@ export function Village({ r, visit, refresh, initial }: Actions) {
   return (
     <div className="village">
       <div className="postTabs">
-        {['Amigos', 'Visitantes', 'Equipe'].map((name, i) => (
+        {['Amigos', 'Visitantes', 'Equipe', 'Histórico'].map((name, i) => (
           <button
             key={name}
             aria-pressed={tab === i}
@@ -289,7 +303,7 @@ export function Village({ r, visit, refresh, initial }: Actions) {
               say('');
             }}
           >
-            <Icon name={(['heart', 'walk', 'edit'] as const)[i]!} />
+            <Icon name={(['heart', 'walk', 'edit', 'Álbum'] as const)[i]!} />
             {name}
           </button>
         ))}
@@ -299,6 +313,7 @@ export function Village({ r, visit, refresh, initial }: Actions) {
         !note && <p>Consultando a vila…</p>
       ) : (
         <>
+          {tab === 3 && <Journal data={data} />}
           {tab === 0 && (
             <>
               <div className="callingCard ownCode">
@@ -318,6 +333,43 @@ export function Village({ r, visit, refresh, initial }: Actions) {
                 >
                   Copiar
                 </button>
+              </div>
+              <div className="townOptions">
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() =>
+                    void perform(async () => {
+                      const draw = await square<{ code: string }>(r, 'random');
+                      visit(draw.code);
+                    }, '')
+                  }
+                >
+                  <Icon name="Mapa" /> Visitar fazenda aleatória
+                </button>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!!data.discoverable}
+                    disabled={busy}
+                    onChange={(e) => {
+                      const enabled = e.target.checked;
+                      void perform(
+                        async () => {
+                          await square(r, 'privacy', '', { open: enabled });
+                        },
+                        enabled
+                          ? 'Porteira aberta à vila.'
+                          : 'Somente amigos podem visitar.',
+                      );
+                    }}
+                  />{' '}
+                  Receber visitas aleatórias
+                </label>
+                <small>
+                  Visitantes podem tentar roubar uma colheita madura por dia.
+                  Giovanni expulsa o primeiro. Veja os detalhes em Histórico.
+                </small>
               </div>
               <form
                 className="codeSearch"
@@ -394,6 +446,9 @@ export function Village({ r, visit, refresh, initial }: Actions) {
                         ? 'Passeando · ' + Math.ceil(left / 60000) + ' min'
                         : 'Na vila'}
                     </div>
+                    {left > 0 && (
+                      <button onClick={() => meet(npc)}>Conversar</button>
+                    )}
                     {left <= 0 &&
                       data.invite !== id &&
                       action('invite', 'Convidar', '', id)}
@@ -408,9 +463,25 @@ export function Village({ r, visit, refresh, initial }: Actions) {
                 <Icon name="coin" /> {r.state.coins} moedas ·{' '}
                 <Icon name="gem" /> {r.state.crystals} cristais · Sem salários
               </p>
+              <div className="callingCard">
+                <Face person={giovanni} />
+                <div>
+                  <strong>Giovanni</strong>
+                  {data.guarded
+                    ? 'Já impedi um roubo hoje. Volto à meia-noite!'
+                    : 'De guarda até a primeira tentativa de roubo.'}
+                </div>
+                <button onClick={() => meet(giovanni)}>Conversar</button>
+              </div>
               {roles.map((job, i) => (
                 <Worker
                   key={job}
+                  meet={() =>
+                    meet({
+                      ...neighbor(27 + i, job),
+                      code: r.state.crew?.[job]?.id ?? job,
+                    })
+                  }
                   job={job}
                   index={i}
                   rates={data.rates}
@@ -429,6 +500,7 @@ export function Village({ r, visit, refresh, initial }: Actions) {
   );
 }
 function Worker({
+  meet,
   job,
   index,
   r,
@@ -436,6 +508,7 @@ function Worker({
   busy,
   send,
 }: {
+  meet: () => void;
   job: Job;
   index: number;
   r: Runtime;
@@ -484,6 +557,7 @@ function Worker({
         )}
       </div>
       <Icon name={icon} />
+      {h?.active && <button onClick={meet}>Conversar</button>}
       <div className="contract">
         <p>{role.base}</p>
         {h && (
@@ -604,5 +678,144 @@ function Worker({
         </div>
       </div>
     </div>
+  );
+}
+
+function Journal({ data }: { data: Registry }) {
+  const events = {
+    visit: 'entrou na fazenda',
+    water: 'regou',
+    heal: 'recuperou',
+    caught: 'tentou roubar e foi expulso por Giovanni',
+    steal: 'roubou',
+  };
+  return (
+    <section className="logPages">
+      <h3>Livro de visitas</h3>
+      <p>Últimos 100 registros dos últimos 30 dias · Brasília</p>
+      {!data.history?.length && (
+        <p>
+          Quando alguém entrar na fazenda, você verá aqui quem chegou e o que
+          fez.
+        </p>
+      )}
+      {data.history?.map((item) => {
+        const crop = cultures.find((c) => c.id === item.crop)?.name;
+        return (
+          <div key={item.id} className="callingCard">
+            <Art id={item.crop ? 'seed:' + item.crop : 'Casa'} />
+            <div>
+              <small>
+                {new Date(item.at).toLocaleString('pt-BR', {
+                  timeZone: 'America/Sao_Paulo',
+                  dateStyle: 'short',
+                  timeStyle: 'short',
+                })}{' '}
+                · {item.code}
+              </small>
+              <strong>{item.name}</strong>
+              {events[item.event]}
+              {crop ? ' · ' + crop : ''}
+            </div>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+export function Chat({
+  person,
+  r,
+  pulse,
+  reply,
+}: {
+  person: Walker;
+  r: Runtime;
+  pulse?: Pulse;
+  reply: (line: string, play: boolean) => void;
+}) {
+  const key = localId(person);
+  const [love, update] = useState(pulse?.hearts?.[key] ?? 0);
+  const [line, say] = useState('Como você está hoje?');
+  const [motion, animate] = useState<{ type: Interaction; at: number }>({
+    type: 'talk',
+    at: 0,
+  });
+  const [busy, wait] = useState(false);
+  const act = async (action: Interaction) => {
+    if (busy) return;
+    wait(true);
+    try {
+      const { hearts } = await square<{ hearts: number }>(r, 'memory', '', {
+        person: key,
+        action,
+      });
+      update(hearts);
+      animate({ type: action, at: performance.now() });
+      const words =
+        action === 'play'
+          ? ['Mais uma rodada?', 'Pegou! Sua vez!', 'Que divertido!']
+          : action === 'hug'
+            ? ['Que abraço bom!', 'Também gosto de você!', 'Ganhei meu dia!']
+            : key === 'giovanni'
+              ? ['De olho na porteira!', 'Que bela safra!', 'Como vai a horta?']
+              : [
+                  'Como vai seu dia?',
+                  'Sua fazenda é linda!',
+                  'Adoro estar aqui!',
+                ];
+      const message = words[Math.floor(Math.random() * words.length)]!;
+      say(message);
+      reply(message, action === 'play');
+    } catch (error) {
+      say(error instanceof Error ? error.message : 'Tente novamente.');
+    } finally {
+      wait(false);
+    }
+  };
+  return (
+    <section className="talking">
+      <div
+        className="talkPortrait"
+        style={
+          {
+            '--land': 'url(' + import.meta.env.BASE_URL + 'valley/meadow.png)',
+          } as React.CSSProperties
+        }
+      >
+        <p role="status">{line}</p>
+        <Encounter person={person} owner={r.state.appearance} action={motion} />
+      </div>
+      <h2>{person.name}</h2>
+      <p>
+        {key === 'giovanni'
+          ? 'Segurança da fazenda'
+          : person.job
+            ? jobs[person.job as Job].title
+            : 'Visitante da vila'}
+      </p>
+      <label>
+        <span>
+          <Icon name="heart" /> Carinho · {love} / 100
+        </span>{' '}
+        <meter min={0} max={100} value={love} />
+      </label>
+      <div className="postActions">
+        {(['talk', 'play', 'hug'] as const).map((action) => (
+          <button key={action} disabled={busy} onClick={() => void act(action)}>
+            <Icon
+              name={
+                action === 'talk'
+                  ? 'Missões'
+                  : action === 'play'
+                    ? 'pet'
+                    : 'heart'
+              }
+            />
+            {{ talk: 'Conversar', play: 'Brincar', hug: 'Abraçar' }[action]}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

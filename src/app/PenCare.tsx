@@ -1,3 +1,5 @@
+import { farmer, poses as frames } from '../game/farmer';
+import type { State } from '../domain/state';
 import { Icon } from './ToolArt';
 import { useEffect, useRef, useState } from 'react';
 import { hour } from '../domain/landscape';
@@ -5,6 +7,7 @@ import { animalCall } from '../game/barnSounds';
 import { drawAnimal } from '../game/companion';
 import {
   count,
+  handlerPose,
   habitatPose,
   landscape,
   normalized,
@@ -34,6 +37,7 @@ function remaining(ms: number) {
 }
 type Target = { x: number; y: number; index: number; radius: number };
 type Props = {
+  appearance: State['appearance'];
   start: number;
   o: Enclosure;
   now: number;
@@ -43,7 +47,16 @@ type Props = {
   greet: (g: Greeting) => void;
 };
 
-export function PenCare({ start, o, now, stock, coins, act, greet }: Props) {
+export function PenCare({
+  appearance,
+  start,
+  o,
+  now,
+  stock,
+  coins,
+  act,
+  greet,
+}: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const targets = useRef<Target[]>([]);
   const greeting = useRef<Greeting | undefined>(undefined);
@@ -70,6 +83,8 @@ export function PenCare({ start, o, now, stock, coins, act, greet }: Props) {
   useEffect(() => {
     const el = canvas.current!;
     const c = el.getContext('2d')!;
+    const steps = farmer(appearance, false, false, false, 1, 1);
+    const petting = farmer(appearance, false, false, false, 1, 14);
     const img = new Image();
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let timer: number | undefined;
@@ -164,9 +179,42 @@ export function PenCare({ start, o, now, stock, coins, act, greet }: Props) {
             index: p.index,
           });
         }
+        const visit = greeting.current;
+        const target = poses.find((p) => p.index === visit?.index);
+        const handler = visit && target && handlerPose(visit, t, target);
+        if (handler) {
+          const h = handler;
+          c.save();
+          c.translate(h.x, h.y + 2);
+          c.scale(h.flip ? -1 : 1, 1);
+          c.fillStyle = '#38203640';
+          c.beginPath();
+          c.ellipse(0, 0, 10, 4, 0, 0, Math.PI * 2);
+          c.fill();
+          c.drawImage(
+            h.walk ? steps : petting,
+            (h.dir * frames + (still ? 3 : h.frame)) * 64,
+            0,
+            64,
+            96,
+            -20,
+            -57,
+            40,
+            60,
+          );
+          c.restore();
+        }
+        c.save();
+        if (handler && visit?.gate?.front) {
+          c.beginPath();
+          c.rect(-cx, -cy, width, height);
+          c.rect(visit.gate.x * 0.76 - 15, visit.gate.y * 0.72 - 28, 30, 54);
+          c.clip('evenodd');
+        }
         c.drawImage(front, -cx, -cy, width, height);
+        c.restore();
         const reaction = greeting.current;
-        if (reaction && t - reaction.at < 1900) {
+        if (reaction && t >= reaction.at && t - reaction.at < 1900) {
           const f = (t - reaction.at) / 1900;
           c.globalAlpha = still ? 1 : Math.min(1, (1 - f) * 4);
           for (const p of poses) {
@@ -190,23 +238,40 @@ export function PenCare({ start, o, now, stock, coins, act, greet }: Props) {
         }
       }
       draw();
-      timer = window.setInterval(draw, still ? 200 : 70);
+      timer = window.setInterval(
+        () => {
+          draw();
+          const g = greeting.current;
+          if (g && !g.call) {
+            const age = performance.now() - g.at;
+            if (g.failed) {
+              note(g.failed);
+              greeting.current = undefined;
+            } else if (age >= 0 && age < 1900) note('Carinho recebido!');
+            else if (age > 2650) greeting.current = undefined;
+          }
+        },
+        still ? 200 : 70,
+      );
     };
     img.src = shelterUrl;
     return () => {
       img.onload = null;
       window.clearInterval(timer);
     };
-  }, [o.itemId, o.tier]);
+  }, [o.itemId, o.tier, appearance]);
   function touch(i: number, call = false) {
     if (!n || i >= n) return;
     pick(i);
     const kind = residentKind(o, i);
-    const g = { id: o.id, index: i, at: performance.now(), call };
+    const g: Greeting = { id: o.id, index: i, at: performance.now(), call };
     greeting.current = g;
     greet(g);
-    animalCall(kind);
-    note(call ? 'O grupo ouviu seu chamado!' : 'Carinho recebido!');
+    if (call) animalCall(kind);
+    note(
+      g.failed ??
+        (call ? 'O grupo ouviu seu chamado!' : 'A caminho do cercado…'),
+    );
   }
   return (
     <div className={'penCare' + (expanded ? ' near' : '')}>

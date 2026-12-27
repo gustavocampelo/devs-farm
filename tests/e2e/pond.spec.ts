@@ -21,7 +21,7 @@ test('o lago anima a água, bloqueia o segundo arremesso e registra uma única c
   await button('Pular tutorial').click();
   const field = page.locator('.field canvas');
   await expect(field).toHaveAttribute('aria-busy', 'false', { timeout: 10000 });
-  await field.click({ position: { x: 551, y: 512 } });
+  await field.dblclick({ position: { x: 551, y: 512 } });
   const pond = page.getByLabel('Pesca no lago');
   const sample = () =>
     pond.evaluate((el) => (el as HTMLCanvasElement).toDataURL());

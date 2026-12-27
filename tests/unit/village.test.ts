@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { fresh, apply, growth, rotWindow } from '../../src/domain/engine';
-import { neighbor, residents } from '../../src/game/Visitors';
+import { giovanni, neighbor, residents } from '../../src/game/Visitors';
 import { stateSchema } from '../../src/domain/state';
 
 test('um canteiro comprado não some em tentativa inválida nem se duplica ao mover', () => {
@@ -64,5 +64,7 @@ test('visitas mantêm o visual e desaparecem ao vencer o prazo', () => {
   expect(residents({ '14': { until: 300 } }, undefined, 299)[0]?.name).toBe(
     neighbor(14).name,
   );
-  expect(residents({ '14': { until: 300 } }, undefined, 300)).toEqual([]);
+  expect(residents({ '14': { until: 300 } }, undefined, 300)).toEqual([
+    giovanni,
+  ]);
 });
