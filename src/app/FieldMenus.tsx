@@ -1,3 +1,4 @@
+import { PlayerRespawn } from './Respawn';
 import { Privacy } from './Privacy';
 import { gardenIcon, sheets } from '../game/garden';
 import { habitatIds, shelterUrl, tileSize } from '../game/habitat';
@@ -547,7 +548,15 @@ export function Atlas({
     </div>
   );
 }
-export function Settings({ r, exit }: { r: Runtime; exit: () => void }) {
+export function Settings({
+  r,
+  exit,
+  recovered,
+}: {
+  r: Runtime;
+  exit: () => void;
+  recovered: () => void;
+}) {
   const [status, set] = useState('');
   const silent = localStorage.getItem('farm-muted') === 'yes';
   async function sync() {
@@ -576,7 +585,7 @@ export function Settings({ r, exit }: { r: Runtime; exit: () => void }) {
   }
   return (
     <div className="settings">
-      <article>
+      <article className="saveRow">
         <Art id="Mochila" />
         <div>
           <strong>Progresso</strong>
@@ -587,14 +596,17 @@ export function Settings({ r, exit }: { r: Runtime; exit: () => void }) {
             <small>Salvamento automático · verificação a cada 3 min</small>
           </p>
         </div>
-        <button
-          disabled={status === 'Sincronizando…'}
-          onClick={() => void sync()}
-        >
-          Sincronizar
-        </button>
-        <button onClick={() => void download()}>Exportar</button>
+        <div className="saveButtons">
+          <button
+            disabled={status === 'Sincronizando…'}
+            onClick={() => void sync()}
+          >
+            Sincronizar
+          </button>
+          <button onClick={() => void download()}>Exportar</button>
+        </div>
       </article>
+      <PlayerRespawn r={r} done={recovered} />
       <article>
         <Art id="pet-0" />
         <div>Sons do jogo</div>

@@ -33,12 +33,14 @@ const maximum = {
 const format = (n: number) => n.toLocaleString('pt-BR');
 
 export function Options({
+  recovered,
   r,
   exit,
   visit,
 }: {
   r: Runtime;
   exit: () => void;
+  recovered: () => void;
   visit: (id: string) => void;
 }) {
   const [allowed, allow] = useState(false);
@@ -100,7 +102,7 @@ export function Options({
           <b aria-hidden>›</b>
         </button>
       )}
-      <Settings r={r} exit={exit} />
+      <Settings r={r} exit={exit} recovered={recovered} />
     </>
   );
 }

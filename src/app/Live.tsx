@@ -1,3 +1,4 @@
+import { Hud, LevelSummary } from './Hud';
 import type { Walker } from '../game/Visitors';
 import { snowSeason } from '../content/christmas';
 import { Chat, Village, VillageLink, useVillage } from './Village';
@@ -37,6 +38,7 @@ import type { Payload, Task } from '../domain/state';
 import './live.css';
 import './menus.css';
 import './kit.css';
+import './hud.css';
 const labels = {
   walk: 'Andar',
   plow: 'Arar',
@@ -423,47 +425,18 @@ function Field({ r }: { r: Runtime }) {
           ★ Nível {celebrate} · +5 cristais
         </div>
       )}
-      <div className="summary" inert={!!menu || !!visiting}>
-        <button onClick={() => open('Visual')}>
-          <strong>{s.farmName}</strong>
-          <small>
-            Nível {s.level} · {s.xp} XP
-          </small>
-        </button>
-        <span>
-          <Icon name="coin" />
-          {s.coins} moedas
-          <br />
-          <Icon name="gem" />
-          {s.crystals} cristais
-        </span>
-        <span>
-          <Icon name="energy" />
-          {available(s, now)} / {s.energyMax} energia{' '}
-          <meter
-            min={0}
-            max={s.energyMax}
-            value={available(s, now)}
-            aria-label="Energia disponível"
-          />
-          <small>
-            {reserved(s)} reservada · {energy(s, now).value} total
-          </small>
-        </span>
-        <button
-          type="button"
-          className="signOut"
-          aria-haspopup="dialog"
-          onClick={exit}
-        >
-          <Art id="Sair" />
-          Sair
-        </button>
-      </div>
-      <div className="zoom" inert={!!menu || !!visiting}>
+      <Hud
+        s={s}
+        now={now}
+        inert={!!menu || !!visiting}
+        open={open}
+        exit={exit}
+      />
+      <div className="zoom fieldZoom" inert={!!menu || !!visiting}>
         {[1, -1].map((d) => (
           <button
             key={d}
+            aria-label={d > 0 ? 'Aproximar câmera' : 'Afastar câmera'}
             onClick={() => cam?.setZoom(Phaser.Math.Clamp(cam.zoom + d, 1, 4))}
           >
             {d > 0 ? '+' : '−'}
@@ -562,32 +535,36 @@ function Field({ r }: { r: Runtime }) {
             'Casa → Canteiro para começar'
           )}
         </div>
-        <div className="tools">
-          {(['walk', 'plow', 'plant', 'water', 'harvest'] as const).map((k) => (
-            <button
-              key={k}
-              aria-pressed={tool === k}
-              onClick={() => {
-                c.place = undefined;
-                r.notice = '';
-                c.tool = k;
-                select(k);
-              }}
-            >
-              <ToolArt action={k} />
-              {labels[k]}
-            </button>
-          ))}
+        <div className="farmDock">
+          <div className="tools" role="group" aria-label="Ferramentas">
+            {(['walk', 'plow', 'plant', 'water', 'harvest'] as const).map(
+              (k) => (
+                <button
+                  key={k}
+                  aria-pressed={tool === k}
+                  onClick={() => {
+                    c.place = undefined;
+                    r.notice = '';
+                    c.tool = k;
+                    select(k);
+                  }}
+                >
+                  <ToolArt action={k} />
+                  {labels[k]}
+                </button>
+              ),
+            )}
+          </div>
+          <nav aria-label="Menus da fazenda">
+            {menus.map((m) => (
+              <button key={m} onClick={() => open(m)}>
+                <Art id={m} />
+                {m}
+                {m === 'Fila' ? ' ' + s.tasks.length : ''}
+              </button>
+            ))}
+          </nav>
         </div>
-        <nav>
-          {menus.map((m) => (
-            <button key={m} onClick={() => open(m)}>
-              <Art id={m} />
-              {m}
-              {m === 'Fila' ? ' ' + s.tasks.length : ''}
-            </button>
-          ))}
-        </nav>
       </div>
       {indoors && (
         <Interior
@@ -782,6 +759,11 @@ function Field({ r }: { r: Runtime }) {
                     Resumo da última ausência
                   </button>
                 )}
+                <div className="queueEnergy">
+                  <Icon name="energy" />
+                  {available(s, now)} disponíveis · {reserved(s)} reservada ·{' '}
+                  {energy(s, now).value} total
+                </div>
                 {!s.tasks.length && (
                   <div className="empty">
                     <Art id="Fila" />
@@ -832,6 +814,7 @@ function Field({ r }: { r: Runtime }) {
             {menu === recap && r.summary && (
               <ReturnReport data={r.summary} open={open} />
             )}
+            {menu === 'Missões' && <LevelSummary s={s} />}
             {menu === 'Missões' && (
               <DailyHeader
                 now={now}
@@ -1145,7 +1128,17 @@ function Field({ r }: { r: Runtime }) {
               </>
             )}
             {menu === 'Opções' && (
-              <Options r={r} visit={visit} exit={exit} />
+              <Options
+                r={r}
+                visit={visit}
+                exit={exit}
+                recovered={() => {
+                  c.place = undefined;
+                  c.tool = 'walk';
+                  select('walk');
+                  open('');
+                }}
+              />
             )}{' '}
           </section>
         </div>

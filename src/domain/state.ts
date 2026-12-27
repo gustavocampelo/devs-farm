@@ -117,6 +117,7 @@ export const stateSchema = z
     revision: int,
     adminRevision: int,
     respawnRevision: int.optional(),
+    ownRespawn: int.optional(),
     deviceEpoch: int,
     sequence: int,
   })
@@ -137,6 +138,7 @@ export const staffSchema = z.object({
 });
 export type StaffCommand = z.infer<typeof staffSchema>;
 export const payloadSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('unstick') }),
   staffSchema,
   z.object({ type: z.literal('ride'), mounted: z.boolean(), colors }),
   z.object({

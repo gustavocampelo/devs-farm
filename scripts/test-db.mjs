@@ -1,3 +1,4 @@
+import { selfRespawn } from './self-respawn.mjs';
 import { rescueCases } from './respawn.mjs';
 import { friendship } from './friendship.mjs';
 import { visits } from './visits.mjs';
@@ -79,6 +80,7 @@ try {
     } else await db.exec(migration);
   }
   await db.exec('begin');
+  await selfRespawn(db);
   await rescueCases(db, user);
   await db.query('rollback');
   await db.query('begin');

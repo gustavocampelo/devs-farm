@@ -547,12 +547,26 @@ export class Valley extends Phaser.Scene {
     const p = this.r.state.position;
     this.actor.setPosition(iso(p.x, p.y).x, iso(p.x, p.y).y);
     const cam = this.cameras.main;
-    cam.setZoom(
-      this.scale.width >= 700 && this.scale.height >= 590
-        ? 2
-        : this.scale.width >= 490
-          ? 1.5
-          : 1.25,
+    const initialZoom = (width: number, height: number) =>
+      width >= 700 && height >= 590 ? 2 : width >= 490 ? 1.5 : 1.25;
+    cam.setZoom(initialZoom(cam.width, cam.height));
+    // Phaser resizes the canvas from the top left. Keep the same world point in view.
+    const resize = (
+      _: unknown,
+      _base: unknown,
+      _display: unknown,
+      previousWidth: number,
+      previousHeight: number,
+    ) => {
+      if (!previousWidth || !previousHeight) return;
+      cam.scrollX += (previousWidth - cam.width) / 2;
+      cam.scrollY += (previousHeight - cam.height) / 2;
+      if (cam.zoom === initialZoom(previousWidth, previousHeight))
+        cam.setZoom(initialZoom(cam.width, cam.height));
+    };
+    this.scale.on(Phaser.Scale.Events.RESIZE, resize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.scale.off(Phaser.Scale.Events.RESIZE, resize),
     );
     if (
       (this.r.state.pet && this.scale.width < 500) ||
@@ -1724,7 +1738,9 @@ export class Valley extends Phaser.Scene {
         this.actor.setPosition(p.x, p.y);
         this.cameras.main.centerOn(p.x, p.y - 16);
         this.r.notice =
-          'Respawn da administração concluído. A fila foi liberada.';
+          this.r.state.ownRespawn === reset
+            ? 'De volta à casa! Fila liberada e plantação preservada.'
+            : 'Respawn da administração concluído. A fila foi liberada.';
         this.r.emit();
       }
     }

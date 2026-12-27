@@ -278,6 +278,20 @@ test('vizinhos com contas distintas, equipe, visita e revogação', async ({
       timeout: 20000,
     });
     await expect(pc.locator('.logPages')).toContainText('recuperou');
+    await click(pc, 'Fechar');
+    await click(pc, 'Opções');
+    await click(pc, 'Respawn');
+    await expect(pc.getByText('Zerar os canteiros')).toHaveCount(0);
+    await click(pc, 'Confirmar respawn');
+    await expect(pc.locator('.belt')).toContainText('plantação preservada');
+    expect(
+      (
+        await db.query<{ ok: boolean }>(
+          "select state->>'ownRespawn'=state->>'respawnRevision' as ok from farm.player_state where user_id=$1",
+          [first],
+        )
+      ).rows[0]?.ok,
+    ).toBe(true);
     expect(errors).toEqual([]);
   } finally {
     await pc.close();

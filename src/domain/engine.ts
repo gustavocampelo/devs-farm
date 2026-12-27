@@ -267,6 +267,35 @@ export function apply(previous: State, input: Payload, now: number): State {
   s.energy = en.value;
   s.energyUpdatedAt = en.updatedAt;
   s.lastClock = now;
+  if (p.type === 'unstick') {
+    // Local preview. Connected players use the server-confirmed command.
+    const z = 8 + s.house,
+      walls = blocked(s);
+    const free = (x: number, y: number) =>
+      x >= 0 && y >= 0 && x < s.size && y < s.size && !walls.has(x + ',' + y);
+    let best = Infinity;
+    for (let y = s.size - 1; y >= 0; y--)
+      for (let x = 0; x < s.size; x++) {
+        const distance = Math.abs(x - z + 1) + Math.abs(y - z);
+        if (
+          distance < best &&
+          free(x, y) &&
+          (free(x - 1, y) || free(x + 1, y) || free(x, y - 1) || free(x, y + 1))
+        ) {
+          s.position = { x, y };
+          best = distance;
+        }
+      }
+    must(Number.isFinite(best), 'Não há espaço livre para reaparecer.');
+    s.tasks = [];
+    s.paused = false;
+    for (const worker of Object.values(s.crew ?? {})) {
+      delete worker.point;
+      worker.status = worker.active ? 'Passeando' : 'De folga';
+    }
+    s.ownRespawn = s.respawnRevision = s.revision + 1;
+    s.shared = (s.shared ?? 0) + 1;
+  }
   if (p.type === 'heal') {
     const t = s.tiles.find((t) => t.id === p.id);
     if (!t || !growth(t, now).rotten || p.readyAt !== t.readyAt)

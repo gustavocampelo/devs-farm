@@ -440,6 +440,7 @@ export class Runtime {
   }
   async dispatch(input: Payload): Promise<void> {
     const premium =
+      input.type === 'unstick' ||
       input.type === 'staff' ||
       input.type === 'heal' ||
       input.type === 'eat' ||
@@ -471,7 +472,7 @@ export class Runtime {
       const command = this.envelope(this.state, payload, now, 0);
       if (premium && !mock) {
         if ((await this.pending()).length)
-          throw new Error('Sincronize as ações antes de comprar.');
+          throw new Error('Sincronize as ações pendentes e tente de novo.');
         const { userId, ...envelope } = command;
         void userId;
         const reply = await this.rpc('sync_commands', {
@@ -481,7 +482,9 @@ export class Runtime {
         });
         if (reply.conflict || !reply.accepted.includes(command.id))
           throw new Error(
-            'Ação não confirmada. Confira seu saldo e se o alvo ainda está disponível.',
+            input.type === 'unstick'
+              ? 'Respawn não confirmado. Sincronize a fazenda e tente de novo.'
+              : 'Ação não confirmada. Confira seu saldo e se o alvo ainda está disponível.',
           );
         this.state = reply.state;
         this.confirmed = reply.state;
