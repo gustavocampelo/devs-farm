@@ -1,0 +1,375 @@
+/* A single page scrolls between the fixed chapter picker and navigation. */
+.live .veil .book[data-menu='Tutorial'] {
+  width: min(100%, 594px);
+  max-height: 100%;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+}
+.live .lesson {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+  color: var(--ink);
+}
+.guideHead,
+.guideTitle,
+.guideTip,
+.guideNav,
+.guideProgress,
+.guideIndex {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.guideHead {
+  background: var(--pine);
+  color: var(--paper);
+  padding: 10px 16px;
+}
+.live .guideHead > .kitIcon {
+  width: 34px;
+  height: 34px;
+}
+.guideHead strong {
+  font-size: 19px;
+  letter-spacing: -0.4px;
+  line-height: 1.12;
+  flex: 1;
+}
+.guideIndex {
+  position: relative;
+  font-size: 13px;
+  gap: 7px;
+}
+.guideIndex select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.live .veil [data-menu] .guideHead .filmSwitch,
+.guideIndex {
+  background: #ffffff18;
+  color: var(--paper);
+  border: none;
+  border-radius: 10px;
+  min-height: 36px;
+  padding: 0 11px;
+}
+.live .veil [data-menu] .guideHead .filmSwitch {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 36px;
+}
+.guideHead svg {
+  height: 18px;
+  width: 18px;
+}
+.live .guideIndex:focus-within,
+.live .veil [data-menu] .guideHead button:focus-visible {
+  outline: 2px solid #ffdc88;
+  outline-offset: 1px;
+}
+.guideBody {
+  padding: 16px 16px 9px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.guideScene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--sage);
+  border-radius: 12px;
+  aspect-ratio: 560 / 264;
+  container-type: inline-size;
+}
+.guideScene > img:not([hidden]),
+.guideScene > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.guideScene > img[hidden] {
+  display: none;
+}
+.guideHud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.live .guideHud .farmHud {
+  top: 9px;
+  left: 9px;
+  right: 9px;
+}
+.live .guideHud .farmHud .signOut {
+  display: none;
+}
+.live .guideHud .farmerTag {
+  width: 208px;
+}
+.live .guideHud .farmerTag,
+.live .guideHud .purses {
+  pointer-events: none;
+}
+.live .guideHud .farmerBadge canvas {
+  max-width: 100%;
+}
+.guideMissing {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 20px;
+  text-align: center;
+}
+.guideTitle {
+  justify-content: space-between;
+  margin: 14px 2px 6px;
+}
+.guideTitle h2 {
+  margin: 0;
+  font-size: clamp(19px, 4vw, 23px);
+  line-height: 1.2;
+  color: var(--pine);
+  letter-spacing: -0.6px;
+}
+.guideTitle small {
+  white-space: nowrap;
+  font-size: 13px;
+  color: #705431;
+  font-variant-numeric: tabular-nums;
+}
+.live .lesson p {
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 500;
+  margin: 0 2px 13px;
+  color: #503e2e;
+  text-wrap: pretty;
+}
+.live .lesson .guideName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px 13px;
+  color: var(--pine);
+}
+.live .lesson .guideName input {
+  min-width: 0;
+  flex: 1;
+  min-height: 42px;
+  padding: 6px 10px;
+  font-size: 16px;
+  cursor: text;
+}
+.guideTip {
+  background: #e5eecf;
+  color: #264e39;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 9px 12px;
+  border-radius: 11px;
+  font-weight: 600;
+}
+.live .guideTip .kitIcon {
+  width: 27px;
+  height: 27px;
+}
+.guideProgress {
+  gap: 4px;
+  padding: 4px 18px 12px;
+}
+.guideProgress i {
+  height: 5px;
+  flex: 1;
+  border-radius: 5px;
+  background: #e4d8b6;
+}
+.guideProgress i[data-read='true'] {
+  background: #418663;
+}
+.live .lesson [role='alert'] {
+  font-size: 13px;
+  color: #8b3020;
+  padding: 6px 14px;
+}
+.guideNav {
+  margin: 0 14px 15px;
+  background: var(--timber);
+  border: 1px solid var(--rim);
+  box-shadow: var(--ledge);
+  border-radius: 14px;
+  padding: 6px 7px 8px;
+}
+.live .veil .lesson .guideNav button {
+  padding: 7px 14px;
+  min-height: 40px;
+  font-size: 14px;
+}
+.live .veil .lesson .guideNav .primary {
+  min-width: 112px;
+}
+.live .veil .lesson .guideNav .guideSkip {
+  margin-right: auto;
+  background: none;
+  color: #482818;
+  border: none;
+  font-size: 13px;
+  padding-inline: 8px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .live .veil .lesson .guideNav .guideSkip:hover {
+    background: #fff1bf55;
+  }
+  .live .veil [data-menu] .guideHead .filmSwitch:hover,
+  .guideIndex:hover {
+    background: #ffffff30;
+  }
+}
+@container (max-width:450px) {
+  .live .guideHud .farmerTag {
+    transform: scale(0.76);
+    transform-origin: top left;
+  }
+  .live .guideHud .purses {
+    position: absolute;
+    right: 0;
+    transform: scale(0.85);
+    transform-origin: top right;
+  }
+  .live .guideHud .farmHud {
+    top: 6px;
+    left: 6px;
+    right: 6px;
+  }
+}
+@container (max-width:365px) {
+  .live .guideHud .farmerTag {
+    transform: scale(0.63);
+  }
+  .live .guideHud .purses {
+    transform: scale(0.71);
+  }
+}
+@media (max-width: 520px) {
+  .live .veil [data-menu='Tutorial'] .guideHead {
+    padding: 9px 11px;
+    gap: 6px;
+  }
+  .live .guideHead > .kitIcon {
+    width: 28px;
+    height: 28px;
+  }
+  .guideHead strong {
+    font-size: 16px;
+  }
+  .guideTitle {
+    margin-top: 12px;
+  }
+  .guideIndex {
+    padding-inline: 7px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .guideBody {
+    padding: 10px;
+  }
+  .live .lesson p {
+    font-size: 14px;
+  }
+  .live .lesson .guideName {
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .guideNav {
+    margin: 0 9px 11px;
+    gap: 5px;
+    padding: 5px 5px 7px;
+  }
+  .live .veil .lesson .guideNav button {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+  .live .veil .lesson .guideNav .guideSkip {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .live .veil .lesson .guideNav .primary {
+    min-width: 85px;
+  }
+  .guideProgress {
+    padding: 3px 12px 10px;
+    gap: 3px;
+  }
+}
+@media (max-height: 540px) and (min-width: 570px) {
+  .live .veil .book[data-menu='Tutorial'] {
+    width: min(800px, 100%);
+    height: 100%;
+  }
+  .live .veil .lesson .guideHead {
+    padding: 5px 12px;
+  }
+  .guideBody {
+    display: grid;
+    grid-template-columns: 46% minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 14px;
+    padding: 9px 14px;
+  }
+  .guideBody > * {
+    grid-column: 2;
+  }
+  .guideBody .guideScene {
+    position: sticky;
+    top: 0;
+    grid-column: 1;
+    grid-row: 1/5;
+  }
+  .live .lesson p,
+  .guideTitle,
+  .live .lesson .guideName {
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+  }
+  .guideTitle h2 {
+    font-size: 17px;
+  }
+  .guideTip {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .guideProgress {
+    padding: 3px 14px 7px;
+  }
+  .guideNav {
+    margin: 0 12px 8px;
+    padding: 3px 5px 5px;
+  }
+  .live .veil .lesson .guideNav button {
+    min-height: 34px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live[data-input='pointer'] .guideScene {
+    transition: opacity 180ms var(--ease-out);
+  }
+  @starting-style {
+    .live[data-input='pointer'] .guideScene {
+      opacity: 0;
+    }
+  }
+}

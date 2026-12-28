@@ -5,7 +5,13 @@ import { available, energy, reserved } from '../domain/engine';
 import type { State } from '../domain/state';
 import { Icon } from './ToolArt';
 
-function Miniature({ look }: { look: State['appearance'] }) {
+function Miniature({
+  look,
+  still,
+}: {
+  still: boolean;
+  look: State['appearance'];
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const outfit = JSON.stringify(look);
   useEffect(() => {
@@ -21,7 +27,7 @@ function Miniature({ look }: { look: State['appearance'] }) {
     function blink() {
       window.clearTimeout(timer);
       draw();
-      if (!motion.matches && !document.hidden) {
+      if (!still && !motion.matches && !document.hidden) {
         timer = window.setTimeout(
           () => {
             draw(5);
@@ -39,7 +45,7 @@ function Miniature({ look }: { look: State['appearance'] }) {
       motion.removeEventListener('change', blink);
       document.removeEventListener('visibilitychange', blink);
     };
-  }, [outfit]);
+  }, [outfit, still]);
   return <canvas ref={canvas} width={58} height={58} aria-hidden />;
 }
 
@@ -88,12 +94,14 @@ export function Hud({
   s,
   now,
   inert,
+  still = false,
   open,
   exit,
 }: {
   s: State;
   now: number;
   inert: boolean;
+  still?: boolean;
   open: (menu: string) => void;
   exit: () => void;
 }) {
@@ -118,7 +126,7 @@ export function Hud({
           aria-label={'Personalizar ' + s.name + ' · Nível ' + s.level}
           title={s.name + ' · Personalizar visual'}
         >
-          <Miniature look={s.appearance} />
+          <Miniature still={still} look={s.appearance} />
           <b>{s.level}</b>
         </button>
         <div className="gaugeStack">

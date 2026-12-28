@@ -1,6 +1,10 @@
 /* Keep the open field between the controls draggable. */
 .live {
   --paper: #fff6da;
+  --timber: linear-gradient(180deg, #edbc80, #d69758);
+  --ledge:
+    inset 0 2px #ffda9d, inset 0 -2px #b5733b, 0 2px #67412a,
+    0 5px 9px #35211733;
   --rim: #694930;
   --ink: #343e2e;
   --lift:
@@ -255,6 +259,8 @@
 .live .farmDock nav {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--timber);
+  box-shadow: var(--ledge);
   padding: 5px 5px 7px;
   gap: 2px;
   width: 100%;
@@ -281,8 +287,8 @@
   filter: drop-shadow(0 1px #56301338);
 }
 .live .farmDock .tools button[aria-pressed='true'] {
-  background: #ffd782;
-  box-shadow: inset 0 0 0 1.5px #c78436;
+  background: #fff0af;
+  box-shadow: inset 0 0 0 1.5px #985326;
   transform: none;
 }
 .live .farmDock nav button[data-count]:before {

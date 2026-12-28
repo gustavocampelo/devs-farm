@@ -1,3 +1,4 @@
+import { lessons } from '../src/content/guide.ts';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
@@ -45,7 +46,7 @@ try {
         'valley/decor.png',
         'assets/font.xml',
         'assets/pet-0.png',
-        'valley/guide0.gif',
+        ...lessons.map((_, i) => 'valley/guide' + i + '.gif'),
         'assets/barn.png',
       ].map(async (file) => (await fetch('./' + file)).status),
     ),

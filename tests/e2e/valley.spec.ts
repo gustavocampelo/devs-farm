@@ -1,3 +1,4 @@
+import { lessons } from '../../src/content/guide';
 import { test, expect } from '@playwright/test';
 test('a fila planta e rega, a mochila vende após a colheita', async ({
   page,
@@ -70,7 +71,7 @@ test('guia, construção do lago, álbum e reabertura do tutorial', async ({
   await page.setViewportSize({ width: 420, height: 860 });
   await page.goto('/?preview=1');
   const click = (text: string) => page.getByText(text, { exact: true }).click();
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < lessons.length; i++) {
     await expect(page.getByRole('dialog').locator('img')).toHaveJSProperty(
       'complete',
       true,
@@ -82,8 +83,9 @@ test('guia, construção do lago, álbum e reabertura do tutorial', async ({
           .locator('img')
           .evaluate((el) => (el as HTMLImageElement).naturalWidth),
       )
-      .toBe(224);
-    await click(i === 9 ? 'Começar' : 'Próximo');
+      .toBe(560);
+    await expect(page.locator('.lesson h2')).toHaveText(lessons[i]![0]);
+    await click(i === lessons.length - 1 ? 'Começar' : 'Próximo');
   }
   await click('Casa');
   await click('Lago · 4 × 4 (1)');

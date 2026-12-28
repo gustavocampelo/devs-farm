@@ -54,6 +54,7 @@
 .live
   :is(.veil [data-menu], .room, .awayField)
   :is(button, input, select):not(
+    .farmHud *,
     .swatches *,
     .dyes *,
     .stockBar input,
@@ -989,7 +990,7 @@
     scroll-margin-top: calc(var(--cap) + 174px);
   }
 }
-.live .veil [data-menu] :is(.welcomeFarm, .shift) {
+.live .veil [data-menu] .shift {
   background: var(--sage);
   border: none;
   box-shadow: none;

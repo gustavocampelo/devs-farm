@@ -15,7 +15,8 @@ import { Wardrobe, Atlas } from './FieldMenus';
 import { Art } from './Art';
 import { Stock } from './Stock';
 import { animalCall, unlockSounds } from '../game/barnSounds';
-import { Guide, Home, Actions, Album } from './Homestead';
+import { Guide } from './Guide';
+import { Home, Actions, Album } from './Homestead';
 import { trees, fish, fishValues, pens } from '../content/catalog';
 import { hour, cost } from '../domain/landscape';
 import { Icon, ToolArt } from './ToolArt';
@@ -40,6 +41,7 @@ import './menus.css';
 import './kit.css';
 import './hud.css';
 import './menus-theme.css';
+import './guide.css';
 const labels = {
   walk: 'Andar',
   plow: 'Arar',
@@ -619,40 +621,40 @@ function Field({ r }: { r: Runtime }) {
             aria-label={menu}
             onClick={(ev) => ev.stopPropagation()}
           >
-            <div className="cap">
-              <Art
-                id={
-                  menu === 'Propriedade'
-                    ? (property?.itemId ?? (plot ? 'plot' : 'Casa'))
-                    : menu === 'Conversa'
-                      ? 'Vizinhança'
-                      : menu === 'Livro de visitas'
-                        ? 'Álbum'
-                        : menu === recap
-                          ? 'Fila'
-                          : menu
-                }
-              />
-              <b>{menu === 'Propriedade' ? selectedName : menu}</b>
-              {menu !== recap &&
-                menu !== 'Propriedade' &&
-                menu !== 'Casa' &&
-                menu !== 'Sair' &&
-                menu !== 'Tutorial' && (
-                  <button className="back" onClick={() => open('Casa')}>
-                    Casa
-                  </button>
-                )}
-              <button
-                hidden={menu === 'Tutorial'}
-                className="dismiss"
-                disabled={leaving}
-                aria-label="Fechar"
-                onClick={() => open('')}
-              >
-                Fechar ×<Icon name="close" />
-              </button>
-            </div>
+            {menu !== 'Tutorial' && (
+              <div className="cap">
+                <Art
+                  id={
+                    menu === 'Propriedade'
+                      ? (property?.itemId ?? (plot ? 'plot' : 'Casa'))
+                      : menu === 'Conversa'
+                        ? 'Vizinhança'
+                        : menu === 'Livro de visitas'
+                          ? 'Álbum'
+                          : menu === recap
+                            ? 'Fila'
+                            : menu
+                  }
+                />
+                <b>{menu === 'Propriedade' ? selectedName : menu}</b>
+                {menu !== recap &&
+                  menu !== 'Propriedade' &&
+                  menu !== 'Casa' &&
+                  menu !== 'Sair' && (
+                    <button className="back" onClick={() => open('Casa')}>
+                      Casa
+                    </button>
+                  )}
+                <button
+                  className="dismiss"
+                  disabled={leaving}
+                  aria-label="Fechar"
+                  onClick={() => open('')}
+                >
+                  Fechar ×<Icon name="close" />
+                </button>
+              </div>
+            )}
             {menu === 'Sair' && (
               <div className="exitPrompt">
                 <h2>Sair da fazenda?</h2>
@@ -680,6 +682,7 @@ function Field({ r }: { r: Runtime }) {
             )}
             {r.notice &&
               menu !== 'Sair' &&
+              menu !== 'Tutorial' &&
               menu !== 'Mochila' &&
               menu !== 'Loja' && (
                 <button
@@ -693,9 +696,9 @@ function Field({ r }: { r: Runtime }) {
               )}
             {menu === 'Tutorial' && (
               <Guide
-                first={!r.state.tutorial}
-                farm={r.state.farmName}
-                finish={(farmName) => {
+                s={s}
+                now={now}
+                finish={async (farmName) => {
                   if (r.state.tutorial) {
                     open('');
                     return;
@@ -724,13 +727,11 @@ function Field({ r }: { r: Runtime }) {
                           farmName,
                         })
                       : Promise.resolve();
-                  void ready
-                    .then(() => r.dispatch({ type: 'tutorial', step: 10 }))
-                    .then(() => {
-                      open('');
-                      void r.sync();
-                    })
-                    .catch(() => {});
+                  await ready;
+                  // Completion uses the original protocol marker, independent of the number of lessons.
+                  await r.dispatch({ type: 'tutorial', step: 10 });
+                  open('');
+                  void r.sync();
                 }}
               />
             )}
