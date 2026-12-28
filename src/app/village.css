@@ -284,8 +284,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .live .knock .localFace,
-  .live .village .callingCard {
+  .live .knock .localFace {
     animation: arrive 0.22s ease-out;
   }
   .live .tonic {

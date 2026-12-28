@@ -39,6 +39,7 @@ import './live.css';
 import './menus.css';
 import './kit.css';
 import './hud.css';
+import './menus-theme.css';
 const labels = {
   walk: 'Andar',
   plow: 'Arar',
@@ -413,7 +414,13 @@ function Field({ r }: { r: Runtime }) {
   return (
     <main
       className={indoors ? 'live indoors' : 'live'}
-      onPointerDownCapture={unlockSounds}
+      onPointerDownCapture={(e) => {
+        e.currentTarget.dataset.input = 'pointer';
+        unlockSounds();
+      }}
+      onKeyDownCapture={(e) => {
+        e.currentTarget.dataset.input = 'keyboard';
+      }}
     >
       <div className="field" ref={host} />
       {visiting && <VisitField r={r} code={visiting} back={back} />}

@@ -1,3 +1,4 @@
+import { FilterStrip } from './FilterStrip';
 import { ornaments } from '../content/christmas';
 import { growth } from '../domain/engine';
 import { recipes } from '../domain/haven';
@@ -352,8 +353,8 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
       </button>
     );
     return (
-      <div className="inspect">
-        <div className="itemView" key={i.id}>
+      <div className="inspect" key={i.id}>
+        <div className="itemView">
           {i.group === 'cosmetic' ? (
             <Portrait s={{ ...s, appearance: i.appearance }} />
           ) : i.id.startsWith('pet-') || pens.includes(i.id) ? (
@@ -568,7 +569,7 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
           <input
             type="search"
             aria-label="Buscar itens"
-            placeholder="Buscar…"
+            placeholder="Buscar itens"
             value={query}
             onChange={(e) => {
               setCat('all');
@@ -601,7 +602,7 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
           {shop ? 'Mochila' : 'Loja'}
         </button>
       </div>
-      <div className="filters">
+      <FilterStrip label="Categorias" selected={cat}>
         {Object.entries(categories)
           .filter(
             ([key]) => key === 'all' || entries.some((i) => i.group === key),
@@ -620,9 +621,14 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
               {name}
             </button>
           ))}
-      </div>
+      </FilterStrip>
       <div className="shelves">
-        <div className="slots" ref={grid}>
+        <div
+          className="slots"
+          ref={grid}
+          aria-label={categories[cat]}
+          role="group"
+        >
           {list.map((i) => (
             <button
               className="slot"
@@ -665,11 +671,6 @@ export function Stock({ requested, r, shop, open, equip, plant }: Props) {
               )}
             </button>
           ))}
-          {!shop &&
-            list.length > 0 &&
-            Array.from({ length: Math.max(0, 15 - list.length) }, (_, j) => (
-              <div className="spare" aria-hidden key={j} />
-            ))}
           {!list.length && (
             <div className="empty">
               <Art id="Mochila" />

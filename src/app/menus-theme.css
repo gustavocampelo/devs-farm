@@ -1,0 +1,1028 @@
+/* Surfaces shared with the field HUD. Keep scenery and pixel sprites independent. */
+.live {
+  --pine: #245949;
+  --honey: #ffedbe;
+  --thread: #e4cf9e;
+  --milk: #fffaf0;
+  --sage: #e1edcb;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --pad: 18px;
+  --cap: 60px;
+}
+.live .veil:not(.focused) {
+  background: #152f2b88;
+  backdrop-filter: blur(3px);
+}
+.live .veil section[data-menu],
+.live .rescue {
+  border: 1.5px solid var(--rim);
+  background: var(--paper);
+  box-shadow:
+    var(--lift),
+    0 12px 36px #1d281c36;
+  border-radius: 18px;
+  color: var(--ink);
+  scrollbar-color: #c9aa72 transparent;
+  cursor: auto;
+}
+.live .veil section[data-menu] {
+  padding-inline: var(--pad);
+}
+.live .veil [data-menu] > .cap {
+  margin: 0 calc(-1 * var(--pad)) 14px;
+  padding: 8px var(--pad);
+  min-height: var(--cap);
+  background: var(--pine);
+  border: 0;
+  box-shadow: none;
+  color: var(--paper);
+  gap: 9px;
+}
+.live .veil .cap b {
+  font-size: 21px;
+  letter-spacing: -0.45px;
+  line-height: 1.15;
+  text-shadow: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.live .veil .cap > .pixel {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 2px #0a251a42);
+}
+.live
+  :is(.veil [data-menu], .room, .awayField)
+  :is(button, input, select):not(
+    .swatches *,
+    .dyes *,
+    .stockBar input,
+    .cap *,
+    .slot,
+    [type='checkbox'],
+    [type='radio'],
+    .settings *,
+    .primary,
+    .signOut
+  ) {
+  background: var(--honey);
+  color: #543a23;
+  border: 1px solid #cca46b;
+  box-shadow: none;
+  border-radius: 10px;
+}
+.live .veil .cap button:is(.back, .dismiss) {
+  border: none;
+  border-radius: 10px;
+  color: #fff9dc;
+  background: #ffffff17;
+  box-shadow: none;
+  min-height: 36px;
+}
+.live .veil .cap button.dismiss {
+  width: 36px;
+  flex: none;
+}
+.live .veil .cap button.dismiss .kitIcon {
+  width: 18px;
+  height: 18px;
+  filter: none;
+}
+.live
+  .veil
+  [data-menu]
+  :is(input:not([type='radio'], [type='checkbox']), select):not(
+    .stockBar input,
+    .settings input
+  ) {
+  border: 1px solid #d3ba8a;
+  background: var(--milk);
+  box-shadow: none;
+  border-radius: 10px;
+  color: #443827;
+}
+.live .veil [data-menu] :is(input, select):focus-visible {
+  outline: 2px solid #278269;
+  outline-offset: 1px;
+}
+.live .veil [data-menu] :is(input[type='checkbox'], input[type='radio']) {
+  accent-color: var(--pine);
+}
+.live
+  :is(.veil [data-menu], .room, .awayField)
+  button:is(
+    .primary,
+    .postActions button:first-child,
+    .returnPlay,
+    .feedHerd,
+    .roomDoors button,
+    .awayHead button:first-of-type,
+    .visitCrop button:first-of-type,
+    .rescue footer button:last-child,
+    [aria-pressed='true']
+  ):not(.slot, .swatches *, .dyes *, .settings *) {
+  color: var(--paper);
+  border: 1px solid #204839;
+  background: var(--pine);
+  box-shadow: none;
+  border-radius: 10px;
+}
+.live .veil [data-menu] button.signOut {
+  background: #a43f33;
+  border: 1px solid #862e28;
+  box-shadow: none;
+}
+.live .veil [data-menu] button.primary:disabled {
+  background: #ece1c8;
+  border-color: #d4c6a5;
+  color: #675944;
+}
+.live .veil [data-menu] article:not(.settings article) {
+  border: 0;
+  box-shadow: none;
+  background: none;
+  border-bottom: 1px solid var(--thread);
+  border-radius: 0;
+  margin: 0;
+  padding: 12px 4px;
+}
+.live .veil [data-menu] article:last-child:not(.settings article) {
+  border-bottom: 0;
+}
+.live
+  .veil
+  [data-menu]
+  :is(
+    .atlas,
+    .queueEnergy,
+    .levelSummary,
+    .farmPost,
+    .homeHero,
+    .catchTotal,
+    .tally,
+    .townOptions,
+    .callingCard,
+    .talking,
+    .logPages,
+    .ledgerName,
+    .editItem,
+    .foodClock,
+    .bondRewards,
+    .registry
+  ) {
+  border: none;
+  box-shadow: none;
+  border-radius: 13px;
+  background: #f6e9c6;
+  color: var(--ink);
+}
+.live
+  .veil
+  [data-menu]
+  :is(.farmPost, .homeHero, .ownCode, .queueEnergy, .catchTotal) {
+  background: var(--sage);
+  color: var(--pine);
+}
+.live .veil [data-menu] .homeHero {
+  font-size: 18px;
+}
+.live .veil [data-menu] .homeHero .pixel {
+  width: 74px;
+  height: 64px;
+}
+.live .veil [data-menu='Casa'] .tabs:not(.roomDoors) button {
+  border: 1px solid transparent;
+  background: var(--milk);
+  color: #503a28;
+}
+.live .veil [data-menu='Casa'] .tabs {
+  gap: 6px;
+}
+.live .veil [data-menu='Casa'] .tabs:not(.buildList, .roomDoors) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.live .veil [data-menu='Casa'] .roomDoors {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.live .veil [data-menu='Casa'] .roomDoors .pixel {
+  width: 34px;
+  height: 34px;
+}
+.live .veil [data-menu] :is(.levelSummary, .farmPost) .pixel {
+  width: 34px;
+  height: 34px;
+}
+.live .veil [data-menu] .farmPost strong {
+  font-size: 16px;
+}
+.live .veil [data-menu] .levelSummary {
+  background: none;
+  padding: 3px 4px 5px;
+}
+.live .veil [data-menu] .questSection {
+  color: var(--pine);
+  font-size: 16px;
+  margin: 20px 0 6px;
+}
+.live .veil [data-menu] .objective progress {
+  height: 7px;
+}
+.live .veil [data-menu] .objective + button:disabled {
+  color: #805421;
+  background: transparent;
+  border: 0;
+  opacity: 1;
+  font-size: 12px;
+}
+.live .veil .book :is(.logPages, .talking) {
+  width: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 8px;
+  overflow: visible;
+}
+.live .veil .book .logPages {
+  background: none;
+  padding: 0;
+}
+.live .veil .book .callingCard {
+  padding: 12px;
+  gap: 12px;
+  background: var(--milk);
+}
+.live .veil .book .callingCard.ownCode {
+  background: var(--sage);
+}
+.live .veil .book .callingCard strong {
+  font-size: 16px;
+}
+.live .veil .book .village .codeSearch {
+  padding: 8px 0;
+}
+.live .veil .book .village .codeSearch input {
+  min-width: 0;
+}
+.live .veil .book .village .townOptions {
+  padding: 12px;
+}
+.live .veil .book .village .postTabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 4px;
+  background: #f2e4bd;
+  border-radius: 13px;
+}
+.live .veil .book .village .postTabs button {
+  min-width: 0;
+  padding: 6px 2px;
+  gap: 5px;
+  border: none;
+}
+.live .veil .book .village .postTabs button[aria-pressed='false'] {
+  background: none;
+}
+.live .veil [data-menu] .village [role='status'] {
+  background: var(--sage);
+  color: var(--pine);
+  border: none;
+  box-shadow: none;
+}
+.live .veil [data-menu] .village .localFace {
+  image-rendering: pixelated;
+}
+.live .veil .book .village .contract {
+  border-color: var(--thread);
+}
+.live .veil .book .village .postActions {
+  gap: 6px;
+}
+.live .veil .book .village .callingCard .postActions button {
+  padding: 6px 10px;
+}
+.live .veil [data-menu] .stud {
+  background: #386857;
+  box-shadow: none;
+}
+.live .veil [data-menu] .swatches {
+  background: none;
+  border: none;
+  padding: 4px;
+}
+.live .veil [data-menu] :is(.dyes, .swatches) button {
+  border: 1px solid #432a2133;
+  box-shadow: inset 0 -2px #3e301720;
+  border-radius: 50%;
+  padding: 0;
+  aspect-ratio: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 36px;
+  justify-self: center;
+}
+.live .veil [data-menu] :is(.dyes, .swatches) button[aria-pressed='true'] {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+  color: white;
+  text-shadow: 0 1px 3px #321908;
+}
+.live .room :is(.roomBar, .roomDock),
+.live .awayField :is(.awayHead, .visitCrop) {
+  background: var(--paper);
+  box-shadow: var(--lift);
+  border: 1px solid var(--rim);
+  border-radius: 16px;
+  color: var(--ink);
+}
+.live .room .roomBar :is(strong, small),
+.live .awayField .awayHead :is(small, strong, b) {
+  color: var(--pine);
+  text-shadow: none;
+}
+.live .room .roomDock button[aria-pressed='true'],
+.live .room .roomBar button:last-child {
+  background: var(--pine);
+  color: var(--paper);
+}
+.live .awayField .rescue {
+  background: var(--paper);
+}
+.live .awayField .rescue label {
+  border: 1px solid var(--thread);
+  background: var(--milk);
+  box-shadow: none;
+}
+.live .awayField .rescue label:has(:checked) {
+  border: 1px solid var(--pine);
+  background: var(--sage);
+}
+
+/* Category strips, shelves and the fitting room */
+.live .veil section.ledger {
+  width: min(100%, 982px);
+  height: min(100%, 698px);
+  padding-bottom: 9px;
+}
+.live .veil .ledger .stockBar label {
+  border: 1px solid #d3ba8a;
+  box-shadow: none;
+  border-radius: 10px;
+  background: var(--milk);
+}
+.live .veil .ledger .stockBar input {
+  font-size: 14px;
+  color: var(--ink);
+  box-shadow: none;
+}
+.live .veil .ledger .stockBar :is(button, select) {
+  min-height: 40px;
+  padding: 4px 10px;
+}
+.live .strip {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  margin-block: 9px;
+  flex: none;
+}
+.live .veil [data-menu] .strip .filters {
+  display: flex;
+  flex: 1;
+  position: relative;
+  gap: 4px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  padding: 3px 0;
+}
+.live .strip:not([data-scroll]) .pageStrip {
+  display: none;
+}
+.live .strip[data-first] .pageStrip:first-child,
+.live .strip[data-last] .pageStrip:last-child {
+  visibility: hidden;
+}
+.live .veil [data-menu] .strip button.pageStrip {
+  flex: none;
+  min-height: 36px;
+  width: 31px;
+  line-height: 1;
+  font-size: 21px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--pine);
+}
+.live .veil [data-menu] .filters button {
+  flex: none;
+  white-space: nowrap;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 4px 9px;
+  border: 0;
+}
+.live .veil [data-menu] .filters button[aria-pressed='false'] {
+  background: none;
+  color: #654a31;
+}
+.live .veil [data-menu] .filters button:focus-visible {
+  outline-offset: -2px;
+}
+.live .veil [data-menu] .filters button .pixel {
+  width: 21px;
+  height: 21px;
+}
+.live .veil .ledger .slots,
+.live .veil .book .outfits {
+  padding: 3px;
+  gap: 8px;
+  border: none;
+  background: none;
+  box-shadow: none;
+  scrollbar-color: #c6aa77 transparent;
+}
+.live .veil .ledger .slots {
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+}
+.live .veil .ledger .shelves {
+  grid-template-columns: minmax(0, 1fr) minmax(258px, 31%);
+  gap: 14px;
+}
+.live .veil [data-menu] .slot {
+  padding: 9px 4px;
+  border: 1px solid #eedcb4;
+  box-shadow: none;
+  border-radius: 12px;
+  background: var(--milk);
+  color: #493524;
+}
+.live .veil [data-menu] .slot[aria-pressed='true'] {
+  background: #fff0bf;
+  box-shadow: inset 0 0 0 1px #36765b;
+  border-color: #36765b;
+}
+.live .veil [data-menu] .slot[aria-pressed='true']:before {
+  content: '';
+  position: absolute;
+  inset: 7px auto auto 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pine);
+}
+.live .veil [data-menu] .slot span {
+  min-height: 1.3em;
+  line-height: 1.25;
+  font-size: 13px;
+}
+.live .veil [data-menu] .slot small {
+  background: none;
+  padding: 0;
+  font-weight: 700;
+}
+.live .veil [data-menu] .slot[data-locked='true'] small {
+  color: #766048;
+}
+.live .veil [data-menu] .slot b {
+  border: none;
+  box-shadow: none;
+  background: var(--pine);
+  border-radius: 10px;
+}
+.live .veil .ledger .inspect {
+  background: var(--milk);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+  padding: 14px;
+  scrollbar-color: #c6aa77 transparent;
+}
+.live .veil .ledger .itemView,
+.live .veil .book .studio .portrait {
+  position: relative;
+  top: auto;
+  border-radius: 12px;
+  background:
+    radial-gradient(
+      ellipse 32% 5% at 50% 86%,
+      #4c71322b 0 95%,
+      transparent 100%
+    ),
+    linear-gradient(#cce9d9, #f0f4d3 75%, #d2e69d 75%, #c6dd93);
+  box-shadow: none;
+  border: none;
+}
+.live .veil .ledger .itemView {
+  min-height: 160px;
+}
+.live .veil .ledger .itemCopy h2 {
+  color: var(--ink);
+}
+.live .veil .ledger .stepper {
+  gap: 4px;
+}
+.live .veil .ledger .stepper button {
+  padding: 4px;
+}
+.live .veil .ledger .deal .primary {
+  font-weight: 750;
+}
+.live .veil .ledger .receipt {
+  color: var(--pine);
+  padding-top: 10px;
+}
+.live .veil .ledger .stock .empty {
+  background: none;
+}
+.live .veil .book[data-menu='Visual'] {
+  width: min(100%, 868px);
+}
+.live .veil .book .studio {
+  grid-template-columns: minmax(170px, 27%) minmax(0, 1fr);
+  gap: 20px;
+}
+.live .veil .book .studioControls {
+  min-width: 0;
+}
+.live .veil .book .studio .dressing {
+  top: var(--cap);
+  padding: 3px 0 8px;
+  background: var(--paper);
+  box-shadow: none;
+}
+.live .veil .book .studio .names input {
+  font-size: 14px;
+  padding: 8px;
+}
+.live .veil .book .studio .names input[readonly] {
+  background: none;
+  border: none;
+  padding-inline: 0;
+  color: var(--pine);
+}
+.live .veil .book .studio .portrait {
+  background: linear-gradient(#b9e2d4, #e9f6d3 66%, #bddc86 66%, #dfeca6);
+}
+.live .veil .book .studio .turntable button {
+  background: #fff9dedb;
+  color: var(--pine);
+  border: none;
+}
+.live .veil .book .studio .atelier {
+  margin: 10px 0 5px;
+  gap: 6px;
+}
+.live .veil .book .studio .atelier strong {
+  flex: 1;
+  color: var(--pine);
+}
+.live .veil .book .studio .atelier button {
+  font-size: 12px;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+.live .veil .book .studio .atelier + .filters {
+  padding: 2px 0 6px;
+  gap: 3px;
+}
+.live .veil .book .studio .strip {
+  margin: 3px 0;
+}
+.live .veil .book .studio .strip:first-child {
+  margin-top: 0;
+}
+.live .veil .book .studio .swatches {
+  max-width: 390px;
+  gap: 9px 6px;
+}
+.live .veil .book .studio .outfits {
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+}
+.live .veil .book .studio .outfits .slot {
+  min-height: 110px;
+}
+@media (max-width: 720px) {
+  .live {
+    --pad: 10px;
+    --cap: 50px;
+  }
+  .live .veil [data-menu] > .cap {
+    padding: 6px var(--pad);
+    gap: 6px;
+    margin-bottom: 9px;
+  }
+  .live .veil .cap > .pixel {
+    width: 29px;
+    height: 29px;
+  }
+  .live .veil .cap b {
+    font-size: 18px;
+  }
+  .live .veil [data-menu] .filters button {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  .live .veil .ledger .stockBar :is(button, select) {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  .live .veil .ledger .stockBar input {
+    font-size: 13px;
+  }
+  .live .veil .ledger .shelves {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .live .veil .ledger .slots,
+  .live .veil .book .studio .outfits {
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 6px;
+  }
+  .live .veil [data-menu] .slot {
+    padding: 7px 2px;
+  }
+  .live .veil [data-menu] .slot span {
+    font-size: 11px;
+  }
+  .live .veil [data-menu] .slot small {
+    font-size: 11px;
+  }
+  .live .veil .ledger .inspect {
+    padding: 9px;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 8px;
+    max-height: 38dvh;
+  }
+  .live .veil .ledger .itemView {
+    min-height: 72px;
+  }
+  .live .veil .ledger .receipt {
+    padding-top: 6px;
+  }
+  .live .veil .ledger .deal .primary {
+    min-width: 115px;
+  }
+  .live .veil .ledger .stepper {
+    gap: 2px;
+  }
+  .live .veil .ledger .stepper button {
+    padding: 2px;
+  }
+  .live .veil .book .studio {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 9px;
+  }
+  .live .veil .book .studio .atelier {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .live .veil .book .studio .atelier button {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .live .veil .book .studio .atelier strong {
+    font-size: 14px;
+  }
+  .live .veil .book .village .postTabs button {
+    font-size: 11px;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .live .veil .book .village .postTabs .pixel {
+    width: 20px;
+    height: 20px;
+  }
+  .live .veil .book .callingCard {
+    padding: 9px;
+    gap: 8px;
+  }
+  .live .veil [data-menu='Casa'] .tabs:not(.roomDoors, .buildList) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .live .veil [data-menu='Casa'] .tabs:not(.roomDoors, .buildList) button {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 9px;
+    padding: 7px 10px;
+  }
+  .live
+    .veil
+    [data-menu='Casa']
+    .tabs:not(.roomDoors, .buildList)
+    button
+    .pixel {
+    width: 24px;
+    height: 24px;
+  }
+}
+@media (max-width: 360px) {
+  .live .veil .ledger .stockBar input {
+    font-size: 12px;
+  }
+  .live .veil .book .studio .atelier strong {
+    font-size: 13px;
+    flex-basis: 100%;
+  }
+  .live .veil .book .studio .filters button {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+}
+@media (max-height: 620px) {
+  .live .veil section.ledger .stock {
+    min-height: 470px;
+  }
+  .live .veil .ledger .inspect {
+    max-height: 200px;
+  }
+}
+
+/* Leave keyboard navigation instant. Only the new panel, artwork or receipt moves. */
+@media (hover: hover) and (pointer: fine) {
+  .live .veil [data-menu] button:enabled:hover,
+  .live .room button:enabled:hover {
+    filter: brightness(0.955);
+  }
+  .live
+    .veil
+    [data-menu]
+    :is(.filters, .postTabs)
+    button[aria-pressed='false']:hover {
+    background: var(--honey);
+  }
+  .live .veil [data-menu] .slot[aria-pressed='false']:hover {
+    border-color: #c8a061;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live[data-input='pointer'] .veil {
+    transition: opacity 200ms var(--ease-out);
+  }
+  .live[data-input='pointer'] .veil > [data-menu] {
+    transition: transform 220ms var(--ease-out);
+  }
+  .live[data-input='pointer']
+    .veil
+    :is(.itemView > .pixel, .itemView > .portrait, .receipt .paid) {
+    transition:
+      transform 180ms var(--ease-out),
+      opacity 180ms var(--ease-out);
+  }
+  @starting-style {
+    .live[data-input='pointer'] .veil {
+      opacity: 0;
+    }
+    .live[data-input='pointer'] .veil > [data-menu] {
+      transform: scale(0.97);
+    }
+    .live[data-input='pointer']
+      .veil
+      :is(.itemView > .pixel, .itemView > .portrait, .receipt .paid) {
+      transform: translateY(5%) scale(0.97);
+      opacity: 0;
+    }
+  }
+  .live[data-input='pointer'] :is(.veil [data-menu], .room, .awayField) button {
+    transition: transform 120ms var(--ease-out);
+  }
+  .live[data-input='pointer']
+    :is(.veil [data-menu], .room, .awayField)
+    button:active:enabled {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .live[data-input='pointer'] .veil .slot > .pixel {
+      transition: transform 150ms var(--ease-out);
+    }
+    .live[data-input='pointer'] .veil .slot:hover > .pixel {
+      transform: translateY(-4%);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live .veil [data-menu] button:active:enabled {
+    transform: none;
+  }
+}
+
+.live .veil [data-menu='Fila'] > button {
+  display: block;
+  margin: 8px auto;
+}
+.live .veil [data-menu] .strip[data-scroll]:not([data-last]) .filters {
+  mask-image: linear-gradient(90deg, black calc(100% - 20px), transparent);
+}
+.live .veil [data-menu] .strip[data-first] .pageStrip:first-child {
+  width: 0;
+}
+.live .veil [data-menu] .strip[data-first] .filters {
+  padding-left: 0;
+}
+.live .veil [data-menu] .strip[data-scroll] .pageStrip:focus-visible {
+  visibility: visible;
+  width: 31px;
+}
+.live .veil [data-menu] .studio .filters button[aria-pressed='false'],
+.live .veil [data-menu] .stock .filters button[aria-pressed='false'] {
+  border: 1px solid transparent;
+}
+.live .veil [data-menu] .filters button[aria-pressed='true'] {
+  border: 1px solid transparent;
+}
+.live .veil [data-menu] .studio .strip .filters button,
+.live .veil .ledger .strip .filters button {
+  min-height: 36px;
+}
+.live .veil [data-menu] .studio .dressing .portrait canvas[data-motion='9'] {
+  object-fit: contain;
+}
+.live .veil .ledger .stockBar label {
+  min-height: 40px;
+}
+.live .veil .ledger .stockBar label input {
+  padding: 0;
+  height: 34px;
+  min-height: 0;
+}
+.live .veil .ledger .stockBar label:focus-within {
+  outline: 2px solid #278269;
+  outline-offset: 1px;
+}
+.live .veil .ledger .stockBar label input:focus-visible {
+  outline: none;
+}
+.live .veil .ledger .slots:has(.empty) {
+  align-content: center;
+}
+.live .veil .ledger .shelves:not(:has(.inspect)) {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr);
+}
+@media (max-height: 620px) and (min-width: 550px) {
+  .live .veil section.ledger {
+    padding-bottom: 4px;
+    overflow: hidden;
+    --cap: 42px;
+  }
+  .live .veil section.ledger > .cap {
+    padding: 3px var(--pad);
+    margin-bottom: 5px;
+  }
+  .live .veil section.ledger .stock {
+    min-height: 0;
+  }
+  .live .veil .ledger .strip {
+    margin: 2px 0;
+  }
+  .live .veil .ledger .shelves {
+    grid-template-columns: minmax(0, 1fr) minmax(248px, 39%);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .live .veil .ledger .slots {
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  }
+  .live .veil .ledger .inspect {
+    display: grid;
+    max-height: none;
+    padding: 7px;
+    gap: 6px;
+    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+  }
+  .live .veil .ledger .inspect .itemView {
+    min-height: 54px;
+  }
+  .live .veil .ledger .inspect .itemView > .pixel {
+    width: 50px;
+    height: 50px;
+  }
+  .live .veil .ledger .inspect .itemView canvas {
+    width: 46px;
+    height: 62px;
+  }
+  .live .veil .ledger .itemCopy h2 {
+    font-size: 14px;
+    margin: 2px 0;
+  }
+  .live .veil .ledger .itemCopy p,
+  .live .veil .ledger .itemCopy small {
+    font-size: 11px;
+  }
+  .live .veil .ledger .inspect .deal {
+    grid-column: 1/-1;
+    gap: 5px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+  }
+  .live .veil .ledger .deal :is(button, input) {
+    min-height: 34px;
+    height: auto;
+    padding: 4px;
+    font-size: 12px;
+  }
+  .live .veil .ledger .receipt {
+    padding: 3px;
+    min-height: 21px;
+    font-size: 11px;
+  }
+}
+
+.live .veil [data-menu] .village label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.live .veil [data-menu] .village input[type='checkbox'],
+.live .rescue input[type='radio'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--pine);
+}
+.live .veil [data-menu] .village .callingCard .localFace {
+  background: linear-gradient(#b9e2d4, #e9f6d3 66%, #bddc86 66%);
+  border: 0;
+  box-shadow: none;
+  border-radius: 10px;
+}
+.live .veil [data-menu] .village .contract p {
+  font-weight: 500;
+  line-height: 1.45;
+}
+.live .veil [data-menu] .village .townOptions small {
+  font-size: 12px;
+  font-weight: 500;
+  max-width: none;
+}
+.live .veil .book .village .postTabs {
+  position: sticky;
+  top: var(--cap);
+  z-index: 3;
+  box-shadow: 0 0 0 5px var(--paper);
+}
+.live .veil .book .village [role='status'] {
+  position: static;
+}
+.live .veil .book .village button {
+  scroll-margin-top: calc(var(--cap) + 72px);
+}
+.live .veil .book .studio .slot {
+  scroll-margin-top: calc(var(--cap) + 10px);
+}
+@media (max-width: 600px) and (min-height: 561px) {
+  .live .veil .book .studio .slot {
+    scroll-margin-top: calc(var(--cap) + 174px);
+  }
+}
+.live .veil [data-menu] :is(.welcomeFarm, .shift) {
+  background: var(--sage);
+  border: none;
+  box-shadow: none;
+  border-radius: 12px;
+}
+.live .veil [data-menu] .adminLedger button.ledgerRow {
+  background: var(--milk);
+  border: 1px solid var(--thread);
+}
+.live .awayField .awayHead {
+  width: fit-content;
+  margin: auto;
+  padding: 7px 10px;
+  max-width: min(760px, calc(100% - 16px));
+  pointer-events: auto;
+}
+.live .awayField .awayHead b {
+  border: 0;
+  background: none;
+  padding: 2px;
+}
+.live .awayField .awayTools .hint {
+  background: var(--pine);
+  border: 0;
+  color: var(--paper);
+  box-shadow: none;
+  border-radius: 12px;
+}
+.live .awayField .zoom {
+  gap: 4px;
+}
+.live .awayField .zoom button {
+  background: var(--paper);
+  box-shadow: var(--lift);
+  border: 1px solid var(--rim);
+}
+.live .veil [data-menu] .strip[data-first] .pageStrip:first-child {
+  overflow: hidden;
+}

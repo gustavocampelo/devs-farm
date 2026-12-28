@@ -1,3 +1,4 @@
+import { FilterStrip } from './FilterStrip';
 import { PlayerRespawn } from './Respawn';
 import { Privacy } from './Privacy';
 import { gardenIcon, sheets } from '../game/garden';
@@ -113,7 +114,7 @@ export function Wardrobe({
         </div>
       </div>
       <div className="studioControls">
-        <div className="filters" aria-label="Movimento do fazendeiro">
+        <FilterStrip selected={motion} label="Movimento do fazendeiro">
           {[
             'Parado',
             'Andar',
@@ -137,7 +138,7 @@ export function Wardrobe({
                 </button>
               ),
           )}
-        </div>
+        </FilterStrip>
         <div className="atelier">
           <strong>Paleta</strong>
           <button
@@ -201,7 +202,7 @@ export function Wardrobe({
             {onlyOwned ? '✓ ' : ''}Só minhas peças
           </button>
         </div>
-        <div className="filters">
+        <FilterStrip label="Peças" selected={layer}>
           {(Object.keys(labels) as Layer[]).map((k) => (
             <button
               key={k}
@@ -211,8 +212,8 @@ export function Wardrobe({
               {labels[k]}
             </button>
           ))}
-        </div>
-        <div className="outfits">
+        </FilterStrip>
+        <div className="outfits" role="group" aria-label={labels[layer]}>
           {clothing[layer].map((v, i) => {
             const id = 'cosmetic:' + layer + '-' + i,
               owned = i < 2 || s.inventory[id],

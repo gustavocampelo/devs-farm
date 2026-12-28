@@ -709,17 +709,6 @@
     max-height: 190px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .live .veil section {
-    animation: unpack 0.16s ease-out;
-  }
-}
-@keyframes unpack {
-  from {
-    opacity: 0.3;
-    transform: translateY(6px) scale(0.985);
-  }
-}
 .live .filters {
   margin-bottom: 0;
 }

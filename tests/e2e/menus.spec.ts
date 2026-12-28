@@ -121,3 +121,43 @@ test('ferramentas e menus têm arte própria e a loja respeita movimento reduzid
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);
 });
+
+test('categorias por toque, rotação da tela e provador sem sobreposição', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?preview=1');
+  const click = (name: string) =>
+    page.getByRole('button', { name, exact: true }).last().click();
+  await click('Pular tutorial');
+  await click('Loja');
+  const strip = page.getByRole('group', { name: 'Categorias' });
+  await click('Próximos · Categorias');
+  await expect(strip.locator('.filters')).not.toHaveJSProperty('scrollLeft', 0);
+  await click('Anteriores · Categorias');
+  await expect(strip.locator('.filters')).toHaveJSProperty('scrollLeft', 0);
+  await page.setViewportSize({ width: 720, height: 365 });
+  await expect(
+    page.getByRole('button', { name: 'Comprar 1 · 5 moedas' }),
+  ).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1280, height: 790 });
+  await expect(strip.locator('.pageStrip:visible')).toHaveCount(0);
+  await click('Fechar');
+  await click('Visual');
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 780 });
+    const portrait = await page.locator('.dressing .portrait').boundingBox();
+    const motion = await page
+      .getByRole('group', { name: 'Movimento do fazendeiro' })
+      .boundingBox();
+    expect(
+      portrait!.x + portrait!.width <= motion!.x ||
+        portrait!.y + portrait!.height <= motion!.y,
+    ).toBe(true);
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.veil>[data-menu]')).toHaveCSS(
+    'transition-duration',
+    '0s',
+  );
+});

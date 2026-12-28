@@ -47,43 +47,6 @@
   height: min(682px, 100%);
   width: min(904px, 100%);
 }
-.live .ledger .cap {
-  padding-block: 6px 10px;
-  background:
-    repeating-linear-gradient(0deg, #ffffff05 0 2px, transparent 2px 7px),
-    linear-gradient(#315c50, #1e423a);
-}
-.live .ledger .cap:after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -5px;
-  height: 9px;
-  background:
-    linear-gradient(#fff8ed33, #64181628),
-    repeating-linear-gradient(90deg, #ef643c 0 24px, #ffe8ac 24px 48px);
-  box-shadow:
-    0 2px #833b27,
-    0 4px #64341f2b;
-}
-.live [data-menu='Mochila'] .cap {
-  background:
-    radial-gradient(ellipse at top, #b06737, transparent),
-    linear-gradient(#8d4529, #613120);
-  box-shadow:
-    inset 0 3px #cd8750,
-    inset 0 -3px #462920,
-    0 2px #d59251;
-}
-.live [data-menu='Mochila'] .cap:after {
-  inset: auto 10px 4px;
-  height: 2px;
-  box-shadow: none;
-  background: repeating-linear-gradient(
-    90deg,
-    #fac081 0 6px,
-    transparent 6px 10px
-  );
-}
 .live .stockBar label .kitIcon {
   width: 21px;
   height: 21px;
@@ -102,36 +65,6 @@
 .live .stock .filters .kitIcon {
   width: 24px;
   height: 24px;
-}
-.live .ledger .slots {
-  background:
-    repeating-linear-gradient(
-      180deg,
-      #55250e1a 0 2px,
-      transparent 2px 7px,
-      #ffd59422 7px 9px,
-      transparent 9px 18px
-    ),
-    linear-gradient(90deg, #a25c36, #d78e51, #aa6036);
-  border-color: #743d26;
-  box-shadow:
-    inset 0 4px 0 #55230f63,
-    0 2px #fffadd;
-}
-.live [data-menu='Mochila'] .slots {
-  background:
-    repeating-linear-gradient(45deg, #152e241c 0 2px, transparent 2px 5px),
-    #376758;
-  border-color: #633621;
-  box-shadow:
-    inset 0 0 0 3px #bd7546,
-    inset 0 4px 9px #301e15;
-}
-.live [data-menu='Mochila'] .spare {
-  min-height: 108px;
-  background: #213e346e;
-  box-shadow: inset 0 3px #14352944;
-  border: 1px dashed #fce5af7a;
 }
 .live .stock .slot b {
   background: #234b41;
@@ -153,54 +86,6 @@
 .live .stock .slot[data-locked='true'] small {
   background: #754631;
   color: #fff0ce;
-}
-.live .stock .slot[aria-pressed='true'] {
-  box-shadow:
-    0 0 0 2px #ffe782,
-    inset 0 0 0 3px #fff4bd,
-    0 5px #602c1c;
-}
-.live .stock .slot[aria-pressed='true']:before {
-  content: '';
-  position: absolute;
-  top: 5px;
-  left: 5px;
-  width: 12px;
-  height: 14px;
-  background: #277257;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
-}
-.live .ledger .inspect {
-  background: linear-gradient(#fffbee, #ffedbe);
-  border-color: #bc8249;
-}
-.live .ledger .itemView {
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 50% 86%, #47331744, transparent 40%),
-    radial-gradient(
-      ellipse at center,
-      #fffaca 0%,
-      #ffe8a477 52%,
-      transparent 72%
-    ),
-    repeating-conic-gradient(
-      from 6deg,
-      #ffec8d38 0deg 12deg,
-      transparent 12deg 24deg
-    ),
-    linear-gradient(#a5d4c6 0%, #f7e6ab 76%, #b7c775 76%, #8cb15e);
-}
-.live .stock .itemView:before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 16% 36%, #fffde1 0 2px, transparent 3px),
-    radial-gradient(circle at 81% 64%, #fffde1 0 2px, transparent 3px),
-    radial-gradient(circle at 74% 21%, #fffde1 0 1px, transparent 2px),
-    radial-gradient(circle at 25% 57%, #fffde1 0 1px, transparent 2px);
 }
 .live .stock .empty {
   background: #fff2c9;
@@ -291,13 +176,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .live nav button:hover .kitIcon,
-  .live .swap:hover .kitIcon,
-  .live .filters button[aria-pressed='true'] .kitIcon,
-  .live .ledger .cap > .kitIcon,
-  .live .stock .slot[aria-pressed='true'] > .pixel {
-    animation: kitHop 0.38s ease-out;
-  }
   .live .tools button[aria-pressed='true'] .kitIcon {
     animation: kitHop 0.46s ease-out;
   }
@@ -315,25 +193,6 @@
   }
   .live .tools button[aria-pressed='true'] [data-icon='pan'] {
     animation: kitWave 0.34s ease-in-out 2;
-  }
-  .live .stock .itemView > .pixel,
-  .live .stock .itemView .portrait {
-    animation: kitHop 0.32s ease-out;
-  }
-  .live .stock .itemView:before {
-    animation: kitLight 3s ease-in-out infinite;
-  }
-  .live .stock .receipt .paid {
-    animation: kitPaid 0.46s ease-out;
-  }
-  .live .stock .receipt .paid .kitIcon {
-    animation: kitHop 0.5s ease-out;
-  }
-  .live .stock .slot:not([aria-pressed='true']):hover > .pixel {
-    transform: translateY(-2px);
-  }
-  .live .stock .slot > .pixel {
-    transition: transform 0.15s ease-out;
   }
 }
 @keyframes kitHop {
@@ -382,24 +241,6 @@
     transform: rotate(12deg);
   }
 }
-@keyframes kitLight {
-  0%,
-  100% {
-    opacity: 0.26;
-    transform: translateY(3px);
-  }
-  50% {
-    opacity: 1;
-    transform: translateY(-4px);
-  }
-}
-@keyframes kitPaid {
-  from {
-    opacity: 0.2;
-    transform: translateY(5px);
-  }
-}
-
 @media (max-width: 550px) {
   .live .tools {
     display: grid;
