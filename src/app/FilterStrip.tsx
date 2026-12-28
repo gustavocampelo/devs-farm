@@ -26,7 +26,7 @@ export function FilterStrip({
       const last = el.lastElementChild as HTMLElement | null;
       strip.toggleAttribute(
         'data-scroll',
-        !!last && last.offsetLeft + last.offsetWidth > strip.clientWidth,
+        !!last && last.offsetLeft + last.offsetWidth > strip.clientWidth + 1,
       );
       edges();
     };
