@@ -52,6 +52,14 @@ test('retrato, barras e respawn seguro pelo menu do jogador', async ({
   await click('Opções');
   await page.waitForTimeout(250);
   await page.screenshot({ path: test.info().outputPath('settings.png') });
+  const help = page.locator('.installHelp');
+  await expect(help.locator('p')).toBeHidden();
+  await help.locator('summary').click();
+  await expect(help.locator('p')).toBeVisible();
+  await help.locator('summary').click();
+  await click('Meus dados');
+  await expect(page.locator('.rights')).toBeVisible();
+  await click('Recolher');
   await click('Respawn');
   await expect(page.locator('.playerRescue')).toBeVisible();
   await expect(page.getByText('Zerar os canteiros')).toHaveCount(0);

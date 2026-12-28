@@ -30,26 +30,28 @@ try {
   await p
     .getByRole('button', { name: /Entrar com o Google/ })
     .waitFor({ timeout: 5000 });
-  const files = await p.evaluate(async () =>
-    Promise.all(
-      [
-        'valley/harvest.png',
-        'valley/stable.webp',
-        'valley/habitats.webp',
-        'valley/shoal.webp',
-        'valley/kit.webp',
-        'valley/lagoon.webp',
-        ...['grove', 'grounds', 'land', 'produce', 'sprouts', 'finishes'].map(
-          (n) => 'valley/' + n + '.webp',
-        ),
-        'valley/hayloft.webp',
-        'valley/decor.png',
-        'assets/font.xml',
-        'assets/pet-0.png',
-        ...lessons.map((_, i) => 'valley/guide' + i + '.gif'),
-        'assets/barn.png',
-      ].map(async (file) => (await fetch('./' + file)).status),
-    ),
+  const files = await p.evaluate(
+    async (movies) =>
+      Promise.all(
+        [
+          'valley/harvest.png',
+          'valley/stable.webp',
+          'valley/habitats.webp',
+          'valley/shoal.webp',
+          'valley/kit.webp',
+          'valley/lagoon.webp',
+          ...['grove', 'grounds', 'land', 'produce', 'sprouts', 'finishes'].map(
+            (n) => 'valley/' + n + '.webp',
+          ),
+          'valley/hayloft.webp',
+          'valley/decor.png',
+          'assets/font.xml',
+          'assets/pet-0.png',
+          ...movies,
+          'assets/barn.png',
+        ].map(async (file) => (await fetch('./' + file)).status),
+      ),
+    lessons.map((_, i) => 'valley/guide' + i + '.gif'),
   );
   assert.ok(files.every((status) => status === 200));
   console.log('Offline shell OK', files.length);

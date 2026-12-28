@@ -125,7 +125,7 @@ export function Privacy({ owner }: { owner: string }) {
         )}
       </div>
       <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
-        {expanded ? 'Recolher' : 'Privacidade'}
+        {expanded ? 'Recolher' : 'Meus dados'}
       </button>
     </article>
   );

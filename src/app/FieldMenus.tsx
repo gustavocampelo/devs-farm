@@ -594,7 +594,7 @@ export function Settings({
             {mock ? 'Prévia local · ' : ''}
             {status || r.status}
             <br />
-            <small>Salvamento automático · verificação a cada 3 min</small>
+            <small>Salvamento automático a cada 3 min</small>
           </p>
         </div>
         <div className="saveButtons">
@@ -610,9 +610,12 @@ export function Settings({
       <PlayerRespawn r={r} done={recovered} />
       <article>
         <Art id="pet-0" />
-        <div>Sons do jogo</div>
+        <div>
+          <strong id="gameSounds">Sons do jogo</strong>
+        </div>
         <button
           role="switch"
+          aria-labelledby="gameSounds"
           aria-checked={!silent}
           onClick={() => {
             localStorage.setItem('farm-muted', silent ? 'no' : 'yes');
@@ -624,14 +627,14 @@ export function Settings({
       </article>
       <article>
         <Art id="Casa" />
-        <div>
-          <strong>Instalar Devs Farm</strong>
+        <details className="installHelp">
+          <summary>Instalar Devs Farm</summary>
           <p>
-            No iPhone, abra o Safari e escolha Compartilhar → Adicionar à Tela
-            de Início. No Android, procure Instalar aplicativo no menu do
-            navegador.
+            No iPhone, abra o Safari e toque em Compartilhar → Adicionar à Tela
+            de Início. No Android ou computador, escolha Instalar aplicativo no
+            menu do navegador, se disponível.
           </p>
-        </div>
+        </details>
       </article>
       <Privacy owner={r.state.userId} />
       <article>

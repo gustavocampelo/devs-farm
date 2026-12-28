@@ -660,3 +660,38 @@
   width: 34px;
   height: 34px;
 }
+
+.live .installHelp {
+  flex: 1;
+  min-width: 0;
+}
+.live .installHelp summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  cursor: pointer;
+  font-weight: 800;
+  list-style: none;
+}
+.installHelp summary::-webkit-details-marker {
+  display: none;
+}
+.live .installHelp summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin: 0 16px 4px 10px;
+  border: solid #305445;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.live .installHelp[open] summary::after {
+  transform: rotate(225deg);
+  margin-bottom: -4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .installHelp summary::after {
+    transition: transform 150ms ease-out;
+  }
+}
