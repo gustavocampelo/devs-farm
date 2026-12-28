@@ -7,6 +7,9 @@ test('guia acessível, índice, nome e retorno à fazenda', async ({ page }) => 
   const button = (name: string) =>
     page.getByRole('button', { name, exact: true });
   await expect(guide).toBeVisible();
+  await expect(page.locator('.summary')).toHaveCount(1);
+  await expect(guide.locator('.farmHud')).toHaveAttribute('inert', '');
+  await expect(guide.locator('.signOut')).toHaveCount(0);
   await guide.getByLabel('Nome da fazenda').fill('Sítio dos Ipês');
   await expect(guide.locator('.farmerTag strong')).toHaveText('Sítio dos Ipês');
   const index = guide.getByLabel('Ir para uma lição');

@@ -94,14 +94,14 @@ export function Hud({
   s,
   now,
   inert,
-  still = false,
+  preview,
   open,
   exit,
 }: {
   s: State;
   now: number;
   inert: boolean;
-  still?: boolean;
+  preview?: { still: boolean };
   open: (menu: string) => void;
   exit: () => void;
 }) {
@@ -117,7 +117,10 @@ export function Hud({
     ? 'Nível máximo'
     : step.next - current + ' XP até o nível ' + (s.level + 1);
   return (
-    <header className="summary farmHud" inert={inert}>
+    <header
+      className={preview ? 'farmHud' : 'summary farmHud'}
+      inert={inert || !!preview}
+    >
       <div className="farmerTag">
         <button
           type="button"
@@ -126,7 +129,7 @@ export function Hud({
           aria-label={'Personalizar ' + s.name + ' · Nível ' + s.level}
           title={s.name + ' · Personalizar visual'}
         >
-          <Miniature still={still} look={s.appearance} />
+          <Miniature still={preview?.still ?? false} look={s.appearance} />
           <b>{s.level}</b>
         </button>
         <div className="gaugeStack">
@@ -194,16 +197,18 @@ export function Hud({
         <Balance kind="coin" n={s.coins} />
         <Balance kind="gem" n={s.crystals} />
       </div>
-      <button
-        type="button"
-        className="signOut"
-        aria-label="Sair"
-        title="Sair"
-        aria-haspopup="dialog"
-        onClick={exit}
-      >
-        <Icon name="Sair" />
-      </button>
+      {!preview && (
+        <button
+          type="button"
+          className="signOut"
+          aria-label="Sair"
+          title="Sair"
+          aria-haspopup="dialog"
+          onClick={exit}
+        >
+          <Icon name="Sair" />
+        </button>
+      )}
     </header>
   );
 }

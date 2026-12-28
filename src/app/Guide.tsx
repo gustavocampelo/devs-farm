@@ -151,7 +151,7 @@ export function Guide({
                 s={{ ...s, farmName: farm }}
                 now={now}
                 inert
-                still={still}
+                preview={{ still }}
                 open={() => {}}
                 exit={() => {}}
               />

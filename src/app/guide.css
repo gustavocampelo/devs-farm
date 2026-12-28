@@ -109,12 +109,16 @@
   pointer-events: none;
 }
 .live .guideHud .farmHud {
+  position: absolute;
+  display: flex;
   top: 9px;
   left: 9px;
   right: 9px;
 }
-.live .guideHud .farmHud .signOut {
-  display: none;
+.live .guideHud .gaugeStack strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .live .guideHud .farmerTag {
   width: 208px;
