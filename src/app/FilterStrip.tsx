@@ -16,7 +16,10 @@ export function FilterStrip({
     const strip = el.parentElement!;
     const edges = () => {
       const overflow = el.scrollWidth - el.clientWidth;
-      strip.toggleAttribute('data-first', el.scrollLeft <= 1);
+      (strip.firstElementChild as HTMLButtonElement).disabled =
+        el.scrollLeft <= 1;
+      (strip.lastElementChild as HTMLButtonElement).disabled =
+        el.scrollLeft >= overflow - 1;
       strip.toggleAttribute('data-last', el.scrollLeft >= overflow - 1);
     };
     const update = () => {
