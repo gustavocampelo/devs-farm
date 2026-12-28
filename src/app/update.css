@@ -1,0 +1,46 @@
+.farmUpdate {
+  position: fixed;
+  z-index: 100;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 36px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid #694930;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px #fffdf4,
+    inset 0 -2px #efcc93,
+    0 2px #694930,
+    0 5px 10px #35211730;
+  background: #fff6da;
+  color: #245344;
+  font:
+    700 13px/1.3 system-ui,
+    sans-serif;
+  pointer-events: none;
+}
+.farmUpdate span {
+  color: #a45d20;
+  font-size: 18px;
+}
+@media (max-width: 920px) {
+  .farmUpdate {
+    top: calc(env(safe-area-inset-top, 0px) + 82px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .farmUpdate {
+    animation: arriveUpdate 0.18s ease-out;
+  }
+  @keyframes arriveUpdate {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -5px);
+    }
+  }
+}

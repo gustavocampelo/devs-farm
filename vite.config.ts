@@ -15,10 +15,21 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'farm-release',
+        apply: 'build',
+        transformIndexHtml: () => [
+          {
+            tag: 'meta',
+            attrs: { name: 'farm-release', content: String(Date.now()) },
+            injectTo: 'head',
+          },
+        ],
+      },
       VitePWA({
         includeManifestIcons: false,
-        registerType: 'prompt',
-        injectRegister: 'auto',
+        registerType: 'autoUpdate',
+        injectRegister: false,
         manifest: {
           name: 'Devs Farm',
           short_name: 'Devs Farm',
@@ -38,6 +49,8 @@ export default defineConfig(({ command, mode }) => {
           ),
         },
         workbox: {
+          skipWaiting: true,
+          clientsClaim: true,
           dontCacheBustURLsMatching: /-[a-zA-Z0-9_]{8}[.](js|css)$/,
           globPatterns: [
             '**/*.{js,css,html,webmanifest}',

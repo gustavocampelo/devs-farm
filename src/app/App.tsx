@@ -1,3 +1,4 @@
+import { FarmUpdate } from './FarmUpdate';
 import { Sunset } from './Sunset';
 import { useEffect, useRef, useState } from 'react';
 import { currentUser, login, mock } from '../services/auth';
@@ -61,5 +62,10 @@ export function App() {
       setPending(false);
     }
   }
-  return <Sunset pending={pending} error={error} signIn={signIn} />;
+  return (
+    <>
+      <Sunset pending={pending} error={error} signIn={signIn} />
+      <FarmUpdate blocked={pending} />
+    </>
+  );
 }

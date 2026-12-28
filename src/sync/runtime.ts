@@ -438,7 +438,50 @@ export class Runtime {
       .equals(this.state.userId)
       .sortBy('sequence');
   }
+  // Also cover the preflight sync of premium actions, which runs before
+  // their transaction is appended to the local command chain.
+  private dispatching = 0;
   async dispatch(input: Payload): Promise<void> {
+    this.dispatching++;
+    try {
+      await this.execute(input);
+    } finally {
+      this.dispatching--;
+    }
+  }
+
+  async readyForUpdate() {
+    if (
+      this.disposed ||
+      this.switched ||
+      this.dispatching ||
+      this.resuming ||
+      this.away
+    )
+      return false;
+    if (!this.writer) return true;
+    await this.chain;
+    if ((await this.pending()).length) await this.sync();
+    const tail = this.chain;
+    await tail;
+    const remaining = await this.pending();
+    // Another tap or a queue tick may have added a transaction while awaiting I/O.
+    if (
+      remaining.length ||
+      tail !== this.chain ||
+      this.dispatching ||
+      this.disposed ||
+      this.switched ||
+      !this.writer ||
+      this.away ||
+      this.resuming
+    )
+      return false;
+    this.checkpoint();
+    return true;
+  }
+
+  private async execute(input: Payload): Promise<void> {
     const premium =
       input.type === 'unstick' ||
       input.type === 'staff' ||

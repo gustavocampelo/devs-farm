@@ -1,8 +1,43 @@
+import { readFileSync } from 'node:fs';
 import { lessons } from '../src/content/guide.ts';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
+// Serve the same production bundle under an older document revision first.
+// The real worker must switch both open tabs without manual reloads.
+let previous = true;
 const server = await preview({
+  plugins: [
+    {
+      name: 'previous-release',
+      configurePreviewServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (!previous) return next();
+          const path = req.url?.split('?')[0];
+          if (path === '/devs-farm/sw.js') {
+            res.setHeader('Content-Type', 'text/javascript');
+            res.end(
+              readFileSync('dist/sw.js', 'utf8').replace(
+                /"index.html",revision:"[^"]+"/,
+                '"index.html",revision:"previous"',
+              ),
+            );
+          } else if (
+            path === '/devs-farm/' ||
+            path === '/devs-farm/index.html'
+          ) {
+            res.setHeader('Content-Type', 'text/html');
+            res.end(
+              readFileSync('dist/index.html', 'utf8').replace(
+                /name="farm-release" content="[0-9]+"/,
+                'name="farm-release" content="1"',
+              ),
+            );
+          } else next();
+        });
+      },
+    },
+  ],
   base: '/devs-farm/',
   preview: { port: 4287, host: '127.0.0.1', strictPort: true },
 });
@@ -12,7 +47,43 @@ try {
     p = await ctx.newPage();
   await p.goto('http://127.0.0.1:4287/devs-farm/');
   await p.evaluate(() => navigator.serviceWorker.ready);
-  await p.reload();
+  const other = await ctx.newPage();
+  await other.goto(p.url());
+  const tabs = [p, other];
+  const reloads = [0, 0];
+  for (const [i, tab] of tabs.entries()) {
+    await tab.getByRole('button', { name: /Entrar com o Google/ }).waitFor();
+    assert.equal(
+      await tab.locator('meta[name=farm-release]').getAttribute('content'),
+      '1',
+    );
+    tab.on('framenavigated', (frame) => {
+      if (frame === tab.mainFrame()) reloads[i]++;
+    });
+  }
+  await ctx.setOffline(true);
+  previous = false;
+  await ctx.setOffline(false);
+  for (const tab of tabs) {
+    await tab.waitForFunction(
+      () =>
+        Number(document.querySelector('meta[name=farm-release]')?.content) > 1,
+      null,
+      { timeout: 20000 },
+    );
+    await tab.getByRole('button', { name: /Entrar com o Google/ }).waitFor();
+    assert.equal(
+      await tab.evaluate(
+        async () => !!(await navigator.serviceWorker.ready).waiting,
+      ),
+      false,
+    );
+  }
+  await p.waitForTimeout(3400);
+  assert.deepEqual(reloads, [1, 1]);
+  await other.close();
+  console.log('Troca automática em duas abas, uma recarga por aba');
+
   await p.waitForFunction(
     () => navigator.serviceWorker.controller !== null,
     {},

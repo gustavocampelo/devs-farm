@@ -1,3 +1,4 @@
+import { FarmUpdate } from './FarmUpdate';
 import { Hud, LevelSummary } from './Hud';
 import type { Walker } from '../game/Visitors';
 import { snowSeason } from '../content/christmas';
@@ -83,7 +84,10 @@ export function Live({ user }: { user: string }) {
   return r ? (
     <Field r={r} />
   ) : (
-    <main className="loading">{error || 'Preparando a fazenda…'}</main>
+    <main className="loading">
+      {error && <FarmUpdate blocked={false} />}
+      {error || 'Preparando a fazenda…'}
+    </main>
   );
 }
 function Field({ r }: { r: Runtime }) {
@@ -424,6 +428,11 @@ function Field({ r }: { r: Runtime }) {
         e.currentTarget.dataset.input = 'keyboard';
       }}
     >
+      <FarmUpdate
+        r={r}
+        scene={scene}
+        blocked={!!menu || !!visiting || !!placed || leaving}
+      />
       <div className="field" ref={host} />
       {visiting && <VisitField r={r} code={visiting} back={back} />}
       {!visiting && !menu && !c.place && (
