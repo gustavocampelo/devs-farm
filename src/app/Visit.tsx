@@ -143,7 +143,11 @@ export function VisitField({
           game = new Phaser.Game({
             type: Phaser.AUTO,
             parent: el.current!,
-            scale: { mode: Phaser.Scale.RESIZE },
+            // A hidden or unmounting field can measure 0 × 0 before Phaser stops.
+            scale: {
+              mode: Phaser.Scale.RESIZE,
+              min: { width: 16, height: 16 },
+            },
             pixelArt: true,
             backgroundColor: '#83ba72',
             scene: scene.current,

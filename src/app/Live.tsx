@@ -267,7 +267,8 @@ function Field({ r }: { r: Runtime }) {
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: host.current!,
-      scale: { mode: Phaser.Scale.RESIZE },
+      // A hidden or unmounting field can measure 0 × 0 before Phaser stops.
+      scale: { mode: Phaser.Scale.RESIZE, min: { width: 16, height: 16 } },
       pixelArt: true,
       backgroundColor: '#83ba72',
       scene: v,

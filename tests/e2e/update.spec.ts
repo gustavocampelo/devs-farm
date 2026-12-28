@@ -104,3 +104,32 @@ test('checkpoints preservam tarefas pausadas e uma aba de leitura não grava sob
     queue: ['plow'],
   });
 });
+
+test('a área da fazenda pode encolher e voltar sem invalidar o quadro WebGL', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto('/?preview=1');
+  await page.getByText('Pular tutorial').click();
+  const field = page.locator('.field');
+  const canvas = field.locator('canvas');
+  await expect(canvas).toHaveAttribute('aria-busy', 'false', {
+    timeout: 15000,
+  });
+  const width = await canvas.getAttribute('width');
+  await field.evaluate((el) => {
+    el.style.display = 'none';
+    window.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForTimeout(900);
+  const hiddenWidth = await canvas.getAttribute('width');
+  await field.evaluate((el) => {
+    el.style.removeProperty('display');
+    window.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForTimeout(650);
+  expect(errors).toEqual([]);
+  expect(Number(hiddenWidth)).toBeGreaterThan(0);
+  await expect(canvas).toHaveAttribute('width', width!);
+});
